@@ -1,0 +1,208 @@
+.welcome-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding:
+    calc(11.8vh + env(safe-area-inset-top))
+    40rpx
+    calc(19.1vh + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0a0a0a 0%, #09090b 100%);
+  text-align: center;
+  transition: opacity 0.12s ease;
+}
+
+.welcome-page.entering {
+  opacity: 0;
+}
+
+.welcome-body {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 段间距：52rpx × 130% ≈ 68rpx，再按 φ 分为 68 : 110 */
+  --gap-sm: 68rpx;
+  --gap-lg: 110rpx;
+}
+
+.welcome-top {
+  width: 100%;
+  flex-shrink: 0;
+  margin-bottom: var(--gap-sm);
+}
+
+.welcome-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: var(--accent-color, #d9ff00);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1rpx solid rgba(245, 158, 11, 0.2);
+}
+
+.welcome-title-wrap {
+  margin-top: 20rpx;
+}
+
+.welcome-title {
+  display: block;
+  font-size: 88rpx;
+  font-weight: 900;
+  color: var(--accent-color, #d9ff00);
+  letter-spacing: 4rpx;
+  line-height: 1.15;
+}
+
+.welcome-subtitle {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 4rpx;
+}
+
+.welcome-hero {
+  position: relative;
+  width: 390rpx;
+  height: 390rpx;
+  flex-shrink: 0;
+  margin-bottom: var(--gap-lg);
+}
+
+.welcome-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  filter: blur(40rpx);
+  opacity: 0.85;
+  animation: glow-pulse 2.8s ease-in-out infinite;
+}
+
+.welcome-avatar {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 4rpx solid rgba(217, 255, 0, 0.3);
+  box-sizing: border-box;
+}
+
+.welcome-hey-tag {
+  position: absolute;
+  top: -8rpx;
+  right: -16rpx;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--accent-color, #d9ff00);
+  color: #0a0a0a;
+  font-size: 20rpx;
+  font-weight: 900;
+  animation: hey-float 2.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.welcome-hey-wave {
+  display: inline-block;
+  animation: hey-wave 1.1s ease-in-out infinite;
+  transform-origin: 70% 70%;
+}
+
+.welcome-bottom {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.welcome-slogan {
+  display: block;
+  font-family: "STKaiti", "KaiTi", "PingFang SC", serif;
+  font-size: 44rpx;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 3rpx;
+  color: var(--accent-color, #d9ff00);
+  margin-bottom: 36rpx;
+  transform: rotate(-1.5deg);
+}
+
+.welcome-slogan.font-ready {
+  font-family: "STKaiti", "KaiTi", "PingFang SC", cursive;
+  font-size: 48rpx;
+  letter-spacing: 5rpx;
+}
+
+.welcome-enter-btn {
+  width: 100%;
+  height: 96rpx;
+  border-radius: 24rpx;
+  background: var(--accent-color, #d9ff00);
+  color: #0a0a0a;
+  font-size: 28rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  border: none;
+}
+
+.welcome-enter-btn::after {
+  border: none;
+}
+
+.welcome-enter-arrow {
+  font-size: 36rpx;
+  line-height: 1;
+  font-weight: 700;
+}
+
+@keyframes hey-float {
+  0%,
+  100% {
+    transform: rotate(10deg) translateY(0) scale(1);
+  }
+  35% {
+    transform: rotate(14deg) translateY(-14rpx) scale(1.06);
+  }
+  70% {
+    transform: rotate(8deg) translateY(-6rpx) scale(1.02);
+  }
+}
+
+@keyframes hey-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(18deg);
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}

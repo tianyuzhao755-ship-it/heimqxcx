@@ -1,0 +1,137 @@
+<view class="tab-page events-page" style="{{pageStyle}}">
+  <view class="page-header events-header-simple" style="{{navStyle}}">
+    <text class="page-header-title">发现活动</text>
+  </view>
+
+  <view wx:if="{{needsMember}}" class="member-banner" bindtap="goProfileEdit">
+    <text>完成会员登记后可发起或报名活动</text>
+    <text class="member-banner-link">去登记 ›</text>
+  </view>
+
+  <view class="loc-bar" bindtap="refreshLocation">
+    <text class="loc-label">📍 {{userLocationLabel}}</text>
+    <text class="loc-action text-accent">重新定位</text>
+  </view>
+
+  <view class="search-bar">
+    <input
+      class="search-input"
+      placeholder="搜索活动 / 地点 / 主理人"
+      value="{{searchQuery}}"
+      bindinput="onSearchInput"
+    />
+  </view>
+
+  <view class="page-tabs">
+    <view
+      wx:for="{{timeFilters}}"
+      wx:key="id"
+      class="page-tab {{selectedWhen === item.id ? 'active' : ''}}"
+      data-when="{{item.id}}"
+      bindtap="selectWhen"
+    >{{item.label}}</view>
+  </view>
+
+  <scroll-view scroll-x class="tabs" enable-flex>
+    <view
+      wx:for="{{categories}}"
+      wx:key="*this"
+      class="tab {{selectedCategory === item ? 'active' : ''}}"
+      data-cat="{{item}}"
+      bindtap="selectCategory"
+    >{{item}}</view>
+  </scroll-view>
+
+  <scroll-view
+    scroll-y
+    class="events-scroll"
+    lower-threshold="120"
+    bindscrolltolower="loadMore"
+  >
+    <view wx:if="{{loading && !events.length}}" class="empty-state">
+      <text class="loading-dot text-accent">●</text>
+      <text>正在发现附近的好局…</text>
+    </view>
+
+    <view wx:elif="{{!filteredEvents.length}}" class="empty-state">
+      <text class="empty-title">暂无匹配活动</text>
+      <text class="empty-sub">换个分类或时间试试，也可以自己发起一局 ✨</text>
+    </view>
+
+    <view wx:else class="events-list">
+      <view
+        class="event-card"
+        wx:for="{{filteredEvents}}"
+        wx:key="activityId"
+        bindtap="openDetail"
+        data-id="{{item.activityId}}"
+      >
+        <view class="event-cover-wrap">
+          <image class="event-cover" src="{{item.image}}" mode="aspectFill" />
+          <view class="event-cover-mask" />
+          <text class="event-category-tag">{{item.category}}</text>
+          <text wx:if="{{item.distanceText}}" class="event-distance">{{item.distanceText}}</text>
+          <text wx:elif="{{item.isOwner && !item.joined}}" class="event-status-tag joined">我发布的</text>
+          <text wx:elif="{{item.joined}}" class="event-status-tag joined">已报名</text>
+          <text wx:elif="{{item.isFull}}" class="event-status-tag full">已满</text>
+          <text wx:else class="event-status-tag">{{item.statusLabel}}</text>
+          <view wx:if="{{item.spotsLeftText}}" class="event-urgency">{{item.spotsLeftText}}</view>
+        </view>
+
+        <view class="event-info">
+          <text class="event-title">{{item.title}}</text>
+          <text wx:if="{{item.descriptionSnippet}}" class="event-desc">{{item.descriptionSnippet}}</text>
+
+          <view
+            wx:if="{{item.creatorName}}"
+            class="event-host-row"
+            catchtap="openHost"
+            data-id="{{item.creatorMemberId}}"
+            data-phone="{{item.creatorPhone}}"
+          >
+            <view class="event-host-avatar">{{item.creatorName[0] || '主'}}</view>
+            <view class="event-host-text">
+              <text class="event-host-name">{{item.creatorName}}</text>
+              <text class="event-host-sub">主理人</text>
+            </view>
+            <text class="event-host-arrow">›</text>
+          </view>
+
+          <text class="event-meta">📅 {{item.date}}</text>
+          <text
+            wx:if="{{item.hasMap}}"
+            class="event-meta location-meta location-link"
+            catchtap="openMapNavigation"
+            data-lat="{{item.latitude}}"
+            data-lng="{{item.longitude}}"
+            data-name="{{item.locationDisplay}}"
+          >
+            📍 {{item.locationDisplay || '待定'}} · 导航
+          </text>
+          <text wx:else class="event-meta location-meta">📍 {{item.locationDisplay || '待定'}}</text>
+
+          <view class="event-social-row">
+            <view wx:if="{{item.participantPreviewAvatars.length}}" class="avatar-stack">
+              <image
+                wx:for="{{item.participantPreviewAvatars}}"
+                wx:for-item="avatar"
+                wx:key="key"
+                class="stack-avatar"
+                src="{{avatar.avatar}}"
+                mode="aspectFill"
+              />
+            </view>
+            <text class="event-join-text">{{item.participantJoinText}}</text>
+            <text class="event-capacity-inline">{{item.capacity}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="list-footer text-muted">加载更多…</view>
+    <view wx:elif="{{!hasMore && filteredEvents.length}}" class="list-footer text-muted">— 已经到底啦 —</view>
+    <view class="list-bottom-spacer" />
+  </scroll-view>
+
+  <view class="fab-btn" bindtap="goCreate">+ 发起活动</view>
+</view>

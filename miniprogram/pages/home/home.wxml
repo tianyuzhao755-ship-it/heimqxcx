@@ -1,0 +1,63 @@
+<view class="tab-page home-page" style="{{pageStyle}}">
+  <view class="home-header" style="{{navStyle}}">
+    <view class="brand">
+      <image class="brand-logo" src="{{coalBallImage}}" mode="aspectFill" />
+      <text class="brand-name text-accent">嘿！煤球</text>
+    </view>
+    <view class="icon-btn home-profile-btn" bindtap="goProfile">👤</view>
+  </view>
+
+  <view class="home-body">
+    <view class="home-title-wrap">
+      <text class="home-title-kicker">WHO TO MEET TODAY</text>
+      <text class="home-title">今天想认识谁呢？</text>
+    </view>
+
+    <view class="hero-banner">
+      <view class="hero-glow" />
+      <view class="hero-stage">
+        <view wx:if="{{bubbleVisible}}" class="speech-bubble {{bubbleAnim}}">
+          <view class="bubble-tag">
+            <view class="ping-dot" />
+            <text class="bubble-tag-label">COAL BALL'S WHISPER</text>
+          </view>
+          <text class="bubble-text">"{{quote}}"</text>
+          <view class="bubble-tail" />
+        </view>
+        <view class="hero-ball-wrap {{bubbleOpen ? 'bubble-shift' : ''}}" bindtap="onBallTap">
+          <view class="hero-ball-shell {{ballAnim ? 'tapping' : ''}}">
+            <view class="hero-ball-frame">
+              <image class="hero-ball" src="{{coalBallImage}}" mode="aspectFill" />
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="action-list">
+      <view class="card-gradient action-card" bindtap="goMatching">
+        <view class="action-left">
+          <text class="action-tag text-accent">WEEKLY RADAR</text>
+          <view class="action-title-row">
+            <text class="action-title">周二匹配</text>
+            <view class="live-dot" />
+          </view>
+          <text class="action-desc text-muted">周三 9:00 报名 · 周二 9:00 公布 · 24h 内处理</text>
+        </view>
+        <view class="action-icon primary">♥</view>
+      </view>
+
+      <view class="card-gradient action-card" bindtap="goEvents">
+        <view class="action-left">
+          <text class="action-tag blue">CITY LIFE</text>
+          <view class="action-title-row">
+            <text class="action-title">发现活动</text>
+            <view class="title-spacer" />
+          </view>
+          <text class="action-desc text-muted">看看周末有哪些温情治愈的同城聚会</text>
+        </view>
+        <view class="action-icon secondary">📅</view>
+      </view>
+    </view>
+  </view>
+</view>

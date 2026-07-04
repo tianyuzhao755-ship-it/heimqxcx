@@ -1,0 +1,986 @@
+const { toAbsoluteUrl } = require("./media-url");
+const { parseLocationGeo, buildMapMarkers } = require("./location");
+const theme = require("./theme");
+const { ensurePrivacyAuthorize } = require("./location");
+
+const STATUS_LABELS = {
+  draft: "草稿",
+  cancelled: "已取消",
+  pending_review: "审核中",
+  upcoming: "报名中",
+  ongoing: "进行中",
+  ended: "活动结束",
+  open: "报名中",
+  closed: "活动结束"
+};
+
+/** 与后端 social-activity-categories.js 保持一致 */
+const DEFAULT_CATEGORY = "饭搭子";
+
+const DEFAULT_CATEGORIES = [
+  "饭搭子",
+  "微醺酒局",
+  "咖啡下午茶",
+  "户外露营",
+  "运动健身",
+  "剧本杀桌游",
+  "看展打卡",
+  "音乐Live",
+  "电影观影",
+  "KTV嗨唱",
+  "City Walk",
+  "宠物社交",
+  "读书会",
+  "交友脱单",
+  "其他"
+];
+
+const DEFAULT_COVER = "/assets/coal-main.jpg";
+
+const FALLBACK_COVERS = {
+  饭搭子: DEFAULT_COVER,
+  微醺酒局: DEFAULT_COVER,
+  咖啡下午茶: DEFAULT_COVER,
+  户外露营: DEFAULT_COVER,
+  运动健身: DEFAULT_COVER,
+  剧本杀桌游: DEFAULT_COVER,
+  看展打卡: DEFAULT_COVER,
+  音乐Live: DEFAULT_COVER,
+  电影观影: DEFAULT_COVER,
+  "KTV嗨唱": DEFAULT_COVER,
+  "City Walk": DEFAULT_COVER,
+  宠物社交: DEFAULT_COVER,
+  读书会: DEFAULT_COVER,
+  交友脱单: DEFAULT_COVER,
+  其他: DEFAULT_COVER,
+  // 旧分类封面兼容
+  线下聚会: DEFAULT_COVER,
+  户外运动: DEFAULT_COVER,
+  咖啡聊天: DEFAULT_COVER,
+  桌游电竞: DEFAULT_COVER,
+  兴趣交友: DEFAULT_COVER
+};
+
+function formatDateTime(iso) {
+  if (!iso) return "待定";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "待定";
+  const pad = (n) => String(n).padStart(2, "0");
+  const week = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} 周${week} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function statusLabel(activity) {
+  return activity.statusLabel || STATUS_LABELS[activity.status] || activity.status || "—";
+}
+
+function capacityLabel(activity) {
+  const count = activity.registrationCount || 0;
+  const max = activity.maxParticipants || 0;
+  if (max > 0) return `${count}/${max} 人`;
+  return `${count} 人报名`;
+}
+
+function spotsLeftLabel(activity) {
+  const count = activity.registrationCount || 0;
+  const max = activity.maxParticipants || 0;
+  if (max > 0 && count < max) {
+    const left = max - count;
+    return left <= 3 ? `仅剩 ${left} 席` : `还剩 ${left} 席`;
+  }
+  return "";
+}
+
+function descriptionSnippet(text, maxLen) {
+  const raw = String(text || "").trim().replace(/\s+/g, " ");
+  if (!raw) return "";
+  const limit = maxLen || 48;
+  return raw.length > limit ? `${raw.slice(0, limit)}…` : raw;
+}
+
+function mapPreviewAvatars(preview, themeModule) {
+  const themeRef = themeModule || theme;
+  const list = (preview && preview.participants) || [];
+  return list.map((item, index) => {
+    const color = themeRef.normalizeColor(item.avatarColor || themeRef.DEFAULT_COLOR);
+    const remote = toAbsoluteUrl(item.avatarUrl || "");
+    return {
+      key: item.memberId || `preview-${index}`,
+      name: item.memberName || "煤",
+      letter: (item.memberName && String(item.memberName).trim()[0]) || "煤",
+      avatar: remote || themeRef.getCoalBallImage(color)
+    };
+  });
+}
+
+function coverUrl(activity) {
+  const urls = activityImageUrls(activity);
+  if (urls.length) return urls[0];
+  if (activity.coverUrl) return toAbsoluteUrl(activity.coverUrl);
+  return FALLBACK_COVERS[activity.category] || FALLBACK_COVERS["其他"];
+}
+
+function activityImageUrls(activity) {
+  const items = activity.imageItems || [];
+  if (items.length) {
+    return items.map((item) => toAbsoluteUrl(item.url)).filter(Boolean);
+  }
+  const urls = (activity.imageUrls || []).map((url) => toAbsoluteUrl(url)).filter(Boolean);
+  if (urls.length) return urls;
+  if (activity.coverUrl) return [toAbsoluteUrl(activity.coverUrl)];
+  return [];
+}
+
+function mapActivityImagesForEdit(activity) {
+  const items = activity.imageItems || [];
+  if (items.length) {
+    return items.map((item, idx) => ({
+      key: `remote-${item.index}-${idx}`,
+      src: toAbsoluteUrl(item.url),
+      local: false,
+      imageIndex: item.index
+    }));
+  }
+  return activityImageUrls(activity).map((src, idx) => ({
+    key: `remote-${idx}-${activity.activityId || "act"}`,
+    src,
+    local: false,
+    imageIndex: idx + 1
+  }));
+}
+
+function mapActivityToForm(activity) {
+  const geo = parseLocationGeo(activity.location || "");
+  let locationName = geo.locationDisplay || "";
+  let locationAddress = "";
+  if (locationName.includes(" · ")) {
+    const parts = locationName.split(" · ");
+    locationName = parts[0];
+    locationAddress = parts.slice(1).join(" · ");
+  }
+  const patch = {
+    title: activity.title || "",
+    category: activity.category || DEFAULT_CATEGORY,
+    description: activity.description || "",
+    contactInfo: activity.contactInfo || "",
+    maxCount: activity.maxParticipants || 0,
+    startDate: toPickerDate(activity.startAt),
+    startTime: toPickerTime(activity.startAt),
+    endDate: activity.endAt ? toPickerDate(activity.endAt) : "",
+    endTime: activity.endAt ? toPickerTime(activity.endAt) : "15:00",
+    images: mapActivityImagesForEdit(activity)
+  };
+  if (geo.hasMap) {
+    Object.assign(patch, {
+      locationName,
+      locationAddress,
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+      hasLocation: true,
+      locationMarkers: buildMapMarkers(geo.latitude, geo.longitude, activity.activityId || 1)
+    });
+  }
+  return patch;
+}
+
+function normalizePhoneDigits(phone) {
+  return String(phone || "")
+    .replace(/\s/g, "")
+    .replace(/\D/g, "");
+}
+
+function isActivityOwner(activity, memberId, phone) {
+  const mid = String(memberId || "").trim();
+  if (!mid && !phone) return false;
+
+  const creatorMid = String(activity.creatorMemberId || "").trim();
+  if (mid && creatorMid && mid === creatorMid) return true;
+
+  const storedCreator = String(activity.creatorPhone || "").trim();
+  if (storedCreator.startsWith("mid:") && mid && storedCreator.slice(4) === mid) return true;
+  if (mid && storedCreator && storedCreator === mid) return true;
+
+  const normalized = normalizePhoneDigits(phone);
+  const creatorPhone = normalizePhoneDigits(activity.creatorPhone);
+  if (/^1\d{10}$/.test(normalized) && creatorPhone && normalized === creatorPhone) return true;
+
+  if (activity.isCreator !== undefined) return !!activity.isCreator;
+  return false;
+}
+
+/** 仅活动开始前可报名/取消 */
+function resolveRegistrationState(activity, opts) {
+  opts = opts || {};
+  const joined = !!opts.joined;
+  const isOwner = isActivityOwner(activity, opts.memberId, opts.phone);
+  const now = Date.now();
+  const startMs = activity.startAt ? new Date(activity.startAt).getTime() : NaN;
+  const endMs = activity.endAt ? new Date(activity.endAt).getTime() : NaN;
+  const stored = String(activity.status || activity.phase || "").trim();
+  const blocked = stored === "cancelled" || stored === "draft";
+  const pendingReview = stored === "pending_review";
+
+  if (pendingReview) {
+    return {
+      phase: "pending_review",
+      statusLabel: STATUS_LABELS.pending_review,
+      beforeStart: Number.isFinite(startMs) ? now < startMs : true,
+      isOwner,
+      canEdit: isOwner,
+      canCancelActivity: isOwner,
+      canRegister: false,
+    canCancel: false,
+    registrationClosedReason: "活动审核中，暂未开放报名",
+    checkedIn: false,
+    canCheckIn: false
+  };
+  }
+
+  let phase = stored || "upcoming";
+  let beforeStart = true;
+
+  if (Number.isFinite(startMs)) {
+    if (now < startMs) {
+      phase = blocked ? stored : "upcoming";
+      beforeStart = true;
+    } else if (Number.isFinite(endMs) && now >= endMs) {
+      phase = "ended";
+      beforeStart = false;
+    } else {
+      phase = "ongoing";
+      beforeStart = false;
+    }
+  }
+
+  const isFull = !!activity.isFull;
+  const serverAllowsRegister = activity.canRegister !== false && !blocked && !isFull;
+  const checkedIn = !!(activity.checkedIn || activity.checkedInAt);
+  const canCheckIn = joined && phase === "ongoing" && !checkedIn && !blocked;
+
+  return {
+    phase,
+    statusLabel: STATUS_LABELS[phase] || activity.statusLabel || phase,
+    beforeStart,
+    isOwner,
+    canEdit: isOwner && beforeStart && !blocked,
+    canCancelActivity: isOwner && beforeStart && !blocked,
+    canRegister: !isOwner && !joined && beforeStart && serverAllowsRegister,
+    canCancel: !isOwner && joined && beforeStart && !blocked,
+    checkedIn,
+    canCheckIn,
+    registrationClosedReason: beforeStart
+      ? ""
+      : phase === "ended"
+        ? "活动已结束"
+        : "活动已开始，无法报名或取消"
+  };
+}
+
+function mapActivityForList(activity, opts) {
+  opts = opts || {};
+  const joined = !!(activity.myRegistration && activity.myRegistration.status === "registered");
+  const geo = parseLocationGeo(activity.location || "");
+  const checkedIn = !!(
+    activity.checkedIn ||
+    activity.checkedInAt ||
+    (activity.myRegistration && activity.myRegistration.checkedInAt)
+  );
+  const reg = resolveRegistrationState(
+    { ...activity, checkedIn, isCreator: activity.isCreator },
+    {
+    joined,
+    memberId: opts.memberId,
+    phone: opts.phone
+  }
+  );
+  return {
+    activityId: activity.activityId,
+    title: activity.title || "",
+    category: activity.category || DEFAULT_CATEGORY,
+    description: stripRegistrationGroupsMarker(activity.description || ""),
+    location: activity.location || "",
+    locationDisplay: geo.locationDisplay || activity.location || "",
+    latitude: geo.latitude,
+    longitude: geo.longitude,
+    hasMap: geo.hasMap,
+    mapMarkers: geo.hasMap ? buildMapMarkers(geo.latitude, geo.longitude, activity.activityId) : [],
+    distanceText: "",
+    distanceKm: null,
+    startAt: activity.startAt,
+    endAt: activity.endAt,
+    date: formatDateTime(activity.startAt),
+    dateRange: activity.endAt
+      ? `${formatDateTime(activity.startAt)} – ${formatDateTime(activity.endAt)}`
+      : formatDateTime(activity.startAt),
+    capacity: capacityLabel(activity),
+    registrationCount: activity.registrationCount || 0,
+    maxParticipants: activity.maxParticipants || 0,
+    status: reg.phase,
+    statusLabel: reg.statusLabel,
+    phase: reg.phase,
+    beforeStart: reg.beforeStart,
+    canRegister: reg.canRegister,
+    canCancel: reg.canCancel,
+    checkedIn: reg.checkedIn,
+    canCheckIn: reg.canCheckIn,
+    registrationClosedReason: reg.registrationClosedReason,
+    isFull: !!activity.isFull,
+    joined,
+    creatorMemberId: activity.creatorMemberId || "",
+    creatorName: activity.creatorName || "",
+    creatorPhone: activity.creatorPhone || "",
+    isOwner: reg.isOwner,
+    canEdit: reg.canEdit,
+    canCancelActivity: reg.canCancelActivity,
+    image: coverUrl(activity),
+    imageUrls: activityImageUrls(activity),
+    contactInfo: activity.contactInfo || "",
+    contactHidden: !!activity.contactHidden,
+    canViewFullParticipants: !!activity.canViewFullParticipants,
+    canViewParticipantPhones:
+      activity.canViewParticipantPhones !== undefined
+        ? !!activity.canViewParticipantPhones
+        : !!activity.isOwner,
+    canViewCheckInStatus:
+      activity.canViewCheckInStatus !== undefined
+        ? !!activity.canViewCheckInStatus
+        : !!activity.isOwner,
+    descriptionSnippet: descriptionSnippet(
+      stripRegistrationGroupsMarker(activity.description),
+      56
+    ),
+    registrationGroups: mapRegistrationGroupsForDisplay(activity),
+    spotsLeftText: spotsLeftLabel(activity),
+    participantPreviewCount:
+      (activity.participantPreview && activity.participantPreview.count) ||
+      activity.registrationCount ||
+      0,
+    participantPreviewAvatars: mapPreviewAvatars(activity.participantPreview),
+    participantJoinText:
+      (activity.registrationCount || 0) > 0
+        ? `${activity.registrationCount} 人已报名`
+        : "等你来第一个报名"
+  };
+}
+
+function toPickerDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function toPickerTime(iso) {
+  if (!iso) return "15:00";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "15:00";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromPickerValues(dateStr, timeStr) {
+  if (!dateStr) return null;
+  const d = new Date(`${dateStr}T${timeStr || "00:00"}:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+function mapJoinedRegistration(item, opts) {
+  opts = opts || {};
+  const checkedIn = !!(item.checkedInAt || item.checkedIn);
+  const mapped = mapActivityForList({
+    activityId: item.activityId,
+    title: item.activityTitle,
+    startAt: item.activityStartAt,
+    endAt: item.activityEndAt,
+    location: item.activityLocation,
+    description: item.activityDescription || "",
+    category: item.activityCategory || DEFAULT_CATEGORY,
+    registrationCount: item.registrationCount || 0,
+    maxParticipants: item.activityMaxParticipants || 0,
+    status: item.activityStatus,
+    statusLabel: item.statusLabel,
+    phase: item.phase || item.activityStatus,
+    canRegister: false,
+    coverUrl: item.coverUrl || item.activityCoverImage || "",
+    imageItems: item.imageItems || [],
+    imageUrls: item.imageUrls || [],
+    creatorMemberId: item.creatorMemberId || "",
+    creatorName: item.creatorName || "",
+    creatorPhone: item.creatorPhone || "",
+    checkedIn,
+    myRegistration: { ...item, status: item.status || "registered", checkedInAt: item.checkedInAt }
+  }, opts);
+  return {
+    ...mapped,
+    listType: "joined",
+    joined: true,
+    checkedIn: mapped.checkedIn,
+    canCheckIn: mapped.canCheckIn,
+    canCancel: mapped.canCancel
+  };
+}
+
+function mapPublishedActivity(item, opts) {
+  opts = opts || {};
+  const mapped = mapActivityForList(
+    {
+      ...item,
+      myRegistration: null
+    },
+    { ...opts, memberId: opts.memberId, phone: opts.phone }
+  );
+  const owner = isActivityOwner(item, opts.memberId, opts.phone);
+  return {
+    ...mapped,
+    listType: "published",
+    joined: false,
+    isOwner: owner,
+    canEdit: owner && mapped.canEdit,
+    canCancelActivity: owner && mapped.canCancelActivity
+  };
+}
+
+function computeMemberActivityStats(joined) {
+  const rows = joined || [];
+  const registered = rows.filter((j) => (j.status || "registered") === "registered");
+  const eventsJoined = registered.length;
+  const peopleMet = registered.reduce(
+    (sum, item) => sum + Math.max(0, (item.registrationCount || 0) - 1),
+    0
+  );
+  return { eventsJoined, peopleMet };
+}
+
+const MY_ACTIVITY_PHASE_ORDER = {
+  upcoming: 0,
+  pending_review: 1,
+  ongoing: 2,
+  ended: 3,
+  cancelled: 4,
+  draft: 5
+};
+
+function activityStartMs(item) {
+  const raw = item.startAt || item.activityStartAt || "";
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+}
+
+/** 我的活动列表：未开始 → 进行中 → 已结束，同阶段按开始时间从早到晚 */
+function sortMyActivities(list) {
+  return (list || []).slice().sort((a, b) => {
+    const pa = MY_ACTIVITY_PHASE_ORDER[a.phase] ?? MY_ACTIVITY_PHASE_ORDER[a.status] ?? 99;
+    const pb = MY_ACTIVITY_PHASE_ORDER[b.phase] ?? MY_ACTIVITY_PHASE_ORDER[b.status] ?? 99;
+    if (pa !== pb) return pa - pb;
+    return activityStartMs(a) - activityStartMs(b);
+  });
+}
+
+function formatDisplayPhone(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length === 11) {
+    return `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`;
+  }
+  return String(phone || "");
+}
+
+function mapActivityParticipant(item, ctx, index) {
+  ctx = ctx || {};
+  const isOwner = !!ctx.isOwner;
+  const color = theme.normalizeColor(item.avatarColor || theme.DEFAULT_COLOR);
+  const remoteAvatar = toAbsoluteUrl(item.avatarUrl || "");
+  const avatar = remoteAvatar || theme.getCoalBallImage(color);
+  const phone = isOwner ? String(item.memberPhone || item.phone || "") : "";
+  const memberId = String(item.memberId || "").trim();
+  const phoneKey = phone.replace(/\D/g, "") || "unknown";
+  return {
+    key: memberId ? `${memberId}-${index || 0}` : `phone-${phoneKey}-${index || 0}`,
+    memberId,
+    name: item.memberName || item.name || "煤球会员",
+    phone,
+    phoneDisplay: phone ? formatDisplayPhone(phone) : "",
+    avatar,
+    checkedIn: isOwner ? !!item.checkedIn : false,
+    isSelf: !!item.isSelf,
+    canViewPhone: isOwner,
+    groupId: String(item.groupId || item.group_id || "").trim(),
+    groupName: String(item.groupName || item.group_name || "").trim()
+  };
+}
+
+const DEFAULT_REGISTRATION_GROUPS = [
+  { id: "default", name: "全员", maxParticipants: 0, description: "" }
+];
+
+const REGISTRATION_GROUPS_RE = /\[报名分组:([^\]]+)\]/;
+
+function nextGroupId(seed) {
+  const base = String(seed || "g")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 12);
+  return base || `g${Date.now().toString(36)}`;
+}
+
+function parseLegacyRegistrationGroupLabels(description) {
+  const match = String(description || "").match(REGISTRATION_GROUPS_RE);
+  if (!match) return [];
+  return match[1]
+    .split(/[,，]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function stripRegistrationGroupsMarker(description) {
+  return String(description || "")
+    .replace(REGISTRATION_GROUPS_RE, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function normalizeRegistrationGroupsInput(groups) {
+  const list = Array.isArray(groups) ? groups : [];
+  const normalized = [];
+  const seen = new Set();
+  list.forEach((item, index) => {
+    if (!item) return;
+    if (typeof item === "string") {
+      const name = item.trim();
+      if (!name) return;
+      let id = nextGroupId(name);
+      while (seen.has(id)) id = `${id}_${index}`;
+      seen.add(id);
+      normalized.push({ id, name, maxParticipants: 0, description: "" });
+      return;
+    }
+    const name = String(item.name || item.label || "").trim();
+    if (!name) return;
+    let id = String(item.id || name).trim() || nextGroupId(name);
+    while (seen.has(id)) id = `${id}_${index}`;
+    seen.add(id);
+    const maxRaw = parseInt(item.maxParticipants ?? item.max_participants ?? item.quota, 10);
+    const maxParticipants =
+      Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(88, maxRaw) : 0;
+    normalized.push({
+      id,
+      name,
+      maxParticipants,
+      description: String(item.description || "").trim()
+    });
+  });
+  return normalized.length ? normalized.slice(0, 8) : DEFAULT_REGISTRATION_GROUPS.slice();
+}
+
+function parseRegistrationGroupsFromActivity(activity) {
+  const raw = activity && activity.registrationGroups;
+  if (Array.isArray(raw) && raw.length) {
+    return raw
+      .map((item, index) => {
+        if (!item) return null;
+        if (typeof item === "string") {
+          const name = item.trim();
+          if (!name) return null;
+          return { id: nextGroupId(name), name, maxParticipants: 0, description: "" };
+        }
+        const name = String(item.name || item.label || "").trim();
+        if (!name) return null;
+        const id = String(item.id || name).trim() || nextGroupId(name);
+        const maxRaw = parseInt(item.maxParticipants ?? item.max_participants ?? item.quota, 10);
+        const maxParticipants =
+          Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(88, maxRaw) : 0;
+        const registrationCount = parseInt(item.registrationCount, 10) || 0;
+        const remaining =
+          item.remaining != null
+            ? item.remaining
+            : maxParticipants > 0
+              ? Math.max(0, maxParticipants - registrationCount)
+              : null;
+        const groupFull = maxParticipants > 0 && registrationCount >= maxParticipants;
+        return {
+          id,
+          name,
+          maxParticipants,
+          description: String(item.description || "").trim(),
+          registrationCount,
+          remaining,
+          isFull: groupFull || !!item.isFull,
+          canSelect: item.canSelect !== false && !groupFull,
+          previewMembers: Array.isArray(item.previewMembers) ? item.previewMembers : []
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 8);
+  }
+  const legacy = parseLegacyRegistrationGroupLabels(activity && activity.description);
+  if (legacy.length) {
+    return legacy.map((name, index) => ({
+      id: `legacy_${index + 1}`,
+      name,
+      maxParticipants: 0,
+      description: ""
+    }));
+  }
+  return DEFAULT_REGISTRATION_GROUPS.slice();
+}
+
+function formatGroupRemainingText(group) {
+  const registrationCount = group.registrationCount || 0;
+  const maxParticipants = group.maxParticipants || 0;
+  const remaining =
+    group.remaining != null
+      ? group.remaining
+      : maxParticipants > 0
+        ? Math.max(0, maxParticipants - registrationCount)
+        : null;
+  const groupFull = maxParticipants > 0 && registrationCount >= maxParticipants;
+  if (maxParticipants > 0) {
+    if (groupFull || remaining <= 0) return "已满";
+    return `剩余 ${remaining} 席`;
+  }
+  if (registrationCount > 0) return `${registrationCount} 人已报`;
+  return "名额不限";
+}
+
+function formatGroupQuotaLabel(group) {
+  const count = group.registrationCount || 0;
+  if (group.maxParticipants > 0) {
+    return `${count}/${group.maxParticipants}`;
+  }
+  return count > 0 ? `${count} 人` : "0 人";
+}
+
+function resolveParticipantGroupId(participant, groups) {
+  const list = groups || [];
+  const gid = String(participant.groupId || participant.group_id || "").trim();
+  if (gid) {
+    const found = list.find((g) => g.id === gid);
+    if (found) return found.id;
+  }
+  const name = String(participant.groupName || participant.group_name || "").trim();
+  if (name) {
+    const byName = list.find((g) => g.name === name);
+    if (byName) return byName.id;
+  }
+  if (list.length === 1) return list[0].id;
+  const def = list.find((g) => g.id === "default");
+  return def ? def.id : list[0] ? list[0].id : "";
+}
+
+function mapGroupMemberItem(item, ctx, index, options) {
+  options = options || {};
+  const isOwner = !!ctx.isOwner;
+  const color = theme.normalizeColor(item.avatarColor || theme.DEFAULT_COLOR);
+  const remoteAvatar = toAbsoluteUrl(item.avatarUrl || "");
+  const avatar = remoteAvatar || theme.getCoalBallImage(color);
+  const memberId = String(item.memberId || "").trim();
+  const phone = isOwner ? String(item.memberPhone || item.phone || "") : "";
+  const ctxMid = String(ctx.memberId || "").trim();
+  return {
+    key: memberId ? `${memberId}-${index || 0}` : `group-member-${index || 0}`,
+    memberId,
+    name: item.memberName || item.name || "煤球会员",
+    phone,
+    phoneDisplay: phone ? formatDisplayPhone(phone) : "",
+    avatar,
+    checkedIn: isOwner ? !!(item.checkedIn || item.checkedInAt) : false,
+    isSelf: !!(ctxMid && memberId && ctxMid === memberId),
+    previewOnly: !!options.previewOnly,
+    canViewPhone: isOwner
+  };
+}
+
+function mapRegistrationGroupsForDisplay(activity) {
+  const groups = parseRegistrationGroupsFromActivity(activity || {});
+  return groups.map((group) => {
+    const registrationCount = group.registrationCount || 0;
+    const maxParticipants = group.maxParticipants || 0;
+    const remaining =
+      maxParticipants > 0 ? Math.max(0, maxParticipants - registrationCount) : null;
+    const groupFull = maxParticipants > 0 && registrationCount >= maxParticipants;
+    const normalized = {
+      ...group,
+      registrationCount,
+      maxParticipants,
+      remaining,
+      isFull: groupFull,
+      previewMembers: Array.isArray(group.previewMembers) ? group.previewMembers : []
+    };
+    const progressPercent =
+      maxParticipants > 0
+        ? Math.min(100, Math.round((registrationCount / maxParticipants) * 100))
+        : 0;
+    return {
+      id: group.id,
+      name: group.name,
+      maxParticipants,
+      description: group.description || "",
+      registrationCount,
+      remaining,
+      remainingText: formatGroupRemainingText(normalized),
+      quotaLabel: formatGroupQuotaLabel(normalized),
+      progressPercent,
+      isFull: normalized.isFull,
+      canSelect: group.canSelect !== false && !groupFull,
+      previewMembers: normalized.previewMembers
+    };
+  });
+}
+
+function mapRegistrationGroupsForDetail(activity, participants, ctx, options) {
+  options = options || {};
+  const canViewAll = !!options.canViewAll;
+  const canViewCheckIn = !!options.canViewCheckIn;
+  const baseGroups = mapRegistrationGroupsForDisplay(activity);
+  const membersByGroup = {};
+  baseGroups.forEach((g) => {
+    membersByGroup[g.id] = [];
+  });
+
+  if (canViewAll && (participants || []).length) {
+    (participants || []).forEach((p, index) => {
+      const gid = resolveParticipantGroupId(p, baseGroups);
+      if (!gid) return;
+      if (!membersByGroup[gid]) membersByGroup[gid] = [];
+      membersByGroup[gid].push(p);
+    });
+  } else {
+    baseGroups.forEach((g) => {
+      const previews = g.previewMembers || [];
+      membersByGroup[g.id] = previews.map((item, index) =>
+        mapGroupMemberItem(item, ctx, index, { previewOnly: false })
+      );
+    });
+  }
+
+  return baseGroups.map((group) => {
+    const members = membersByGroup[group.id] || [];
+    const registrationCount = group.registrationCount || 0;
+    const max = group.maxParticipants || 0;
+    const remaining =
+      max > 0 ? Math.max(0, max - registrationCount) : null;
+    const groupFull = max > 0 && registrationCount >= max;
+    const emptySlotCount =
+      max > 0 && !groupFull && remaining > 0 ? Math.min(remaining, 8) : 0;
+    const emptySlots = Array.from({ length: emptySlotCount }, (_, i) => i);
+    return {
+      ...group,
+      remaining,
+      remainingText: formatGroupRemainingText({
+        ...group,
+        remaining,
+        isFull: groupFull
+      }),
+      isFull: groupFull,
+      members,
+      emptySlots
+    };
+  });
+}
+
+function parseRegistrationGroups(descriptionOrActivity) {
+  if (descriptionOrActivity && typeof descriptionOrActivity === "object") {
+    return mapRegistrationGroupsForDisplay(descriptionOrActivity).map((g) => g.name);
+  }
+  return parseLegacyRegistrationGroupLabels(descriptionOrActivity);
+}
+
+function createEmptyRegistrationGroup(name) {
+  return {
+    id: nextGroupId(name || "group"),
+    name: name || "",
+    maxParticipants: 0,
+    description: ""
+  };
+}
+
+function copyTextToClipboard(text, toastMessage) {
+  const value = String(text || "").trim();
+  if (!value) {
+    wx.showToast({ title: "暂无可复制内容", icon: "none" });
+    return Promise.resolve(false);
+  }
+  return ensurePrivacyAuthorize()
+    .then(
+      () =>
+        new Promise((resolve) => {
+          wx.setClipboardData({
+            data: value,
+            success: () => {
+              wx.showToast({ title: toastMessage || "已复制", icon: "success" });
+              resolve(true);
+            },
+            fail: () => {
+              wx.showModal({
+                title: "请长按复制",
+                content: value,
+                showCancel: false,
+                confirmText: "知道了"
+              });
+              resolve(false);
+            }
+          });
+        })
+    )
+    .catch(() => {
+      wx.showModal({
+        title: "请长按复制",
+        content: value,
+        showCancel: false,
+        confirmText: "知道了"
+      });
+      return false;
+    });
+}
+
+function copyPhoneToClipboard(phone, toastMessage) {
+  const digits = String(phone || "").replace(/\s/g, "");
+  if (!/^1\d{10}$/.test(digits)) {
+    wx.showToast({ title: "暂无有效号码", icon: "none" });
+    return Promise.resolve(false);
+  }
+  const display = formatDisplayPhone(digits);
+  return ensurePrivacyAuthorize()
+    .then(
+      () =>
+        new Promise((resolve) => {
+          wx.setClipboardData({
+            data: digits,
+            success: () => {
+              wx.showToast({ title: toastMessage || "已复制", icon: "success" });
+              resolve(true);
+            },
+            fail: () => {
+              wx.showModal({
+                title: "请长按复制",
+                content: display,
+                showCancel: false,
+                confirmText: "知道了"
+              });
+              resolve(false);
+            }
+          });
+        })
+    )
+    .catch(() => {
+      wx.showModal({
+        title: "请长按复制",
+        content: display,
+        showCancel: false,
+        confirmText: "知道了"
+      });
+      return false;
+    });
+}
+
+function promptParticipantPhone(opts) {
+  opts = opts || {};
+  const previewOnly = !!opts.previewOnly;
+  const isOwner = !!opts.isOwner;
+  const phone = String(opts.phone || "").replace(/\s/g, "");
+  const name = opts.name || "报名成员";
+
+  if (previewOnly) {
+    wx.showToast({ title: "报名后可查看搭子", icon: "none" });
+    return;
+  }
+  if (!isOwner) {
+    wx.showToast({ title: "仅主理人可查看手机号", icon: "none" });
+    return;
+  }
+  if (!phone) {
+    wx.showToast({ title: "暂无手机号", icon: "none" });
+    return;
+  }
+
+  wx.showModal({
+    title: name,
+    content: formatDisplayPhone(phone),
+    confirmText: "复制号码",
+    cancelText: "关闭",
+    complete: (res) => {
+      if (!res.confirm) return;
+      setTimeout(() => copyPhoneToClipboard(phone), 80);
+    }
+  });
+}
+
+function navigateToMemberProfile(opts) {
+  opts = opts || {};
+  const memberId = String(opts.memberId || "").trim();
+  const phone = String(opts.phone || "").trim();
+  const activityId = String(opts.activityId || "").trim();
+  if (!memberId && !phone) {
+    wx.showToast({ title: "暂无个人主页", icon: "none" });
+    return;
+  }
+  const params = [];
+  if (memberId) params.push(`id=${encodeURIComponent(memberId)}`);
+  if (phone) params.push(`phone=${encodeURIComponent(phone)}`);
+  if (activityId) params.push(`activityId=${encodeURIComponent(activityId)}`);
+  wx.navigateTo({
+    url: `/pages/host-profile/host-profile?${params.join("&")}`
+  });
+}
+
+function mapActivityParticipants(list, ctx) {
+  return (list || []).map((item, index) => mapActivityParticipant(item, ctx, index));
+}
+
+function mapPreviewParticipantsForDisplay(preview, mappedActivity) {
+  const avatars =
+    (mappedActivity && mappedActivity.participantPreviewAvatars) ||
+    mapPreviewAvatars(preview);
+  return avatars.map((item, index) => ({
+    key: item.key || `preview-${index}`,
+    memberId: item.memberId || "",
+    name: item.name || item.letter || "煤球会员",
+    phone: "",
+    phoneDisplay: "",
+    avatar: item.avatar,
+    checkedIn: false,
+    isSelf: false,
+    previewOnly: true
+  }));
+}
+
+module.exports = {
+  STATUS_LABELS,
+  DEFAULT_CATEGORY,
+  DEFAULT_CATEGORIES,
+  formatDateTime,
+  statusLabel,
+  capacityLabel,
+  spotsLeftLabel,
+  descriptionSnippet,
+  mapPreviewAvatars,
+  coverUrl,
+  activityImageUrls,
+  mapActivityToForm,
+  mapActivityForList,
+  mapJoinedRegistration,
+  mapPublishedActivity,
+  isActivityOwner,
+  computeMemberActivityStats,
+  sortMyActivities,
+  mapActivityParticipant,
+  mapActivityParticipants,
+  mapPreviewParticipantsForDisplay,
+  promptParticipantPhone,
+  copyPhoneToClipboard,
+  copyTextToClipboard,
+  navigateToMemberProfile,
+  DEFAULT_REGISTRATION_GROUPS,
+  parseRegistrationGroups,
+  parseRegistrationGroupsFromActivity,
+  normalizeRegistrationGroupsInput,
+  mapRegistrationGroupsForDisplay,
+  mapRegistrationGroupsForDetail,
+  createEmptyRegistrationGroup,
+  stripRegistrationGroupsMarker,
+  formatDisplayPhone,
+  resolveRegistrationState,
+  toPickerDate,
+  toPickerTime,
+  fromPickerValues
+};

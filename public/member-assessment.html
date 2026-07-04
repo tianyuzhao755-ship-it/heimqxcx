@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#54c5b4">
+  <title>煤球三观测评 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260630-223054">
+  <link rel="stylesheet" href="meiqiu-social-report.css?v=20260618-v19deploy">
+  <link rel="stylesheet" href="match-preview.css?v=20260608-avatar-lite">
+</head>
+<body class="mq-body" data-member-page="assessment">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+
+    <header class="mq-header">
+      <img src="assets/logo.png" alt="嘿！煤球" class="mq-logo">
+      <p class="mq-slogan-rotator" id="sloganRotator"><em>测一测找到同频的人</em></p>
+      <span class="mq-badge online">煤球三观测评</span>
+    </header>
+
+    <div id="memberNavMount"></div>
+
+    <div class="mq-offline-banner" id="offlineBanner" style="display:none" role="alert"></div>
+
+    <div id="introWrap">
+      <div class="mq-card">
+        <div class="mq-quote">
+          <strong>嘿！煤球 · 同频三观测评</strong>
+          66 道题通过你的日常选择，帮你看清相处节奏、个人三观读解与相处心愿，用于同频匹配，非心理诊断 🖤💛
+        </div>
+        <ul class="mq-assess-intro-list">
+          <li>约 12 分钟 · 手机友好 · 点选自动下一题</li>
+          <li>答案没有对错，凭第一直觉作答即可</li>
+          <li>大部分题为 5 级同意度，含一题生育期待选择，二选一底线题放最后</li>
+          <li>完成后生成专属煤球画像（16 型四轴编码）用于同频匹配参考</li>
+        </ul>
+        <div class="mq-field">
+          <label>手机号 <small>（登记时填写的 11 位号码）</small></label>
+          <input type="tel" class="mq-input" id="phoneInput" placeholder="11 位手机号" maxlength="11" inputmode="numeric" autocomplete="tel">
+        </div>
+        <button type="button" class="mq-btn mq-btn-primary" id="btnStart" style="width:100%">开始测评 ✨</button>
+        <p class="hint" style="margin-top:12px;text-align:center">
+          刚登记？<a href="member-register.html">返回登记页</a>
+        </p>
+      </div>
+      <div class="mq-error" id="introError"></div>
+    </div>
+
+    <div id="quizWrap" class="hidden">
+      <div class="mq-assess-progress">
+        <div class="mq-assess-bar"><div class="mq-assess-fill" id="progressFill"></div></div>
+        <span id="progressText">1 / 18</span>
+      </div>
+      <div class="mq-card" id="questionCard"></div>
+      <div class="mq-nav-row">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnQPrev">上一题</button>
+        <button type="button" class="mq-btn mq-btn-primary" id="btnQNext">下一题</button>
+      </div>
+      <div class="mq-error" id="quizError"></div>
+    </div>
+
+    <div id="resultWrap" class="hidden">
+      <div class="mq-card mq-card-screen mq-assess-result-screen">
+        <div id="resultAnalysis"></div>
+        <div class="match-preview-section match-preview-section-first mq-assess-match-section" id="matchPreviewAssessment" style="display:none">
+          <h3>为你精选的同频推荐</h3>
+          <p class="match-preview-hint" id="matchPreviewAssessmentHint" hidden></p>
+          <div id="matchPreviewAssessmentList"></div>
+        </div>
+        <div class="mq-assess-actions">
+          <a class="mq-btn mq-btn-primary" href="tuesday-match.html">报名周二心动配对</a>
+          <button type="button" class="mq-btn mq-btn-primary" id="btnRetake">重新测评</button>
+          <a class="mq-btn mq-btn-ghost" href="member-register.html">返回登记页</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="member-nav.js?v=20260618-v19deploy"></script>
+  <script src="member-api.js?v=20260630-223054"></script>
+  <script src="assessment-view.js?v=20260618-v19deploy"></script>
+  <script src="match-preview.js?v=20260608-avatar-blur"></script>
+  <script src="member-assessment.js?v=20260630-223054"></script>
+</body>
+</html>

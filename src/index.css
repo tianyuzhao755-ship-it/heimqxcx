@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Ma+Shan+Zheng&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fredoka", "Inter", sans-serif;
+  --font-handwriting: "Ma Shan Zheng", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-coal-dark: #0a0a0a;
+  --color-coal-medium: #111112;
+  --color-coal-light: #1f1f23;
+  --color-coal-yellow: #D9FF00;
+  --color-coal-yellow-dark: #b8d900;
+}
+
+@layer base {
+  body {
+    background-color: #060607;
+    color: #f2f2f2;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(217, 255, 0, 0.02) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.01) 0%, transparent 50%);
+  }
+}

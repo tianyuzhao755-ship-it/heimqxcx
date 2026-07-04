@@ -1,0 +1,117 @@
+<view class="matches-page">
+  <view class="page-header" style="{{navStyle}}">
+    <view class="icon-btn" bindtap="goHome">←</view>
+    <text class="page-header-title">🏆 我的匹配结果</text>
+    <view class="icon-btn placeholder" />
+  </view>
+
+  <scroll-view scroll-y class="matches-scroll">
+    <view class="section-head">
+      <text class="section-title">📡 周二匹配</text>
+      <text class="text-muted text-small">与 Web 端 tuesday-match 同步 · 周二 9:00 公布结果</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="empty-card">
+      <text class="text-muted">加载中…</text>
+    </view>
+
+    <view wx:elif="{{view === 'empty'}}" class="empty-card">
+      <text class="empty-icon">📭</text>
+      <text class="empty-title">暂无匹配记录</text>
+      <text class="empty-desc text-muted text-small">{{emptyText}}</text>
+      <view wx:if="{{hasPhone}}" class="btn-primary empty-btn" bindtap="goMatching">去报名周二匹配</view>
+      <view wx:else class="btn-primary empty-btn" bindtap="goProfileEdit">去登记资料</view>
+    </view>
+
+    <view wx:elif="{{view === 'waiting'}}" class="empty-card">
+      <text class="empty-icon">⏳</text>
+      <text class="empty-title">{{waitingTitle}}</text>
+      <text class="empty-desc text-muted text-small">请留意周二 9:00 结果公布</text>
+      <view class="btn-primary empty-btn" bindtap="goMatching">查看报名状态</view>
+    </view>
+
+    <view wx:elif="{{view === 'blocked'}}" class="empty-card">
+      <text class="empty-icon">🚫</text>
+      <text class="empty-title">匹配已暂停</text>
+      <text class="empty-desc text-muted text-small">{{blockedMessage}}</text>
+    </view>
+
+    <view wx:else class="match-card">
+      <view class="match-body card match-body-compact">
+        <text class="panel-kicker text-accent">{{weekLabel}}</text>
+        <text class="reveal-line">{{revealLines.greeting}}</text>
+        <text class="reveal-line strong">{{revealLines.objectLine}}</text>
+        <text class="reveal-line">{{revealLines.scoreLine}}</text>
+        <text wx:if="{{revealLines.moodLine}}" class="reveal-line mood">{{revealLines.moodLine}}</text>
+        <text class="reveal-line highlights">{{revealLines.highlightsLine}}</text>
+        <text wx:if="{{feedbackTitle}}" class="status-badge">{{feedbackTitle}}</text>
+        <text wx:if="{{feedbackMessage}}" class="text-muted text-small">{{feedbackMessage}}</text>
+        <view class="btn-primary match-action-btn" bindtap="onActionTap">{{actionBtnText}}</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{showFeedbackModal}}" class="modal-mask feedback-mask" bindtap="closeFeedbackModal">
+    <view class="modal-card feedback-modal feedback-modal-compact" catchtap="noop">
+      <text class="section-title">修改约会反馈</text>
+      <text class="text-muted text-small feedback-modal-hint">你的感受会被认真记录，帮助系统更懂你</text>
+
+      <view class="match-feedback-emojis">
+        <view
+          wx:for="{{emojis}}"
+          wx:key="*this"
+          class="match-emoji {{selectedOverall === index + 1 ? 'on' : ''}}"
+          data-score="{{index + 1}}"
+          bindtap="selectEmoji"
+        >{{item}}</view>
+      </view>
+
+      <view wx:for="{{scoreDims}}" wx:key="key" class="match-dim-row match-dim-row-stack">
+        <text class="match-dim-label">{{item.label}}</text>
+        <view class="match-dim-stars">
+          <view
+            wx:for="{{[1,2,3,4,5]}}"
+            wx:for-item="star"
+            wx:key="*this"
+            class="match-dim-star-btn {{dimScores[item.key] >= star ? 'on' : ''}}"
+            data-dim="{{item.key}}"
+            data-val="{{star}}"
+            bindtap="selectDimScore"
+          >
+            <text class="match-dim-star-icon">★</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="match-continue-row match-continue-row-stack">
+        <text class="match-dim-label">是否希望继续了解对方？</text>
+        <radio-group class="match-continue-group" bindchange="onContinueChange">
+          <label class="match-continue-opt"><radio value="yes" checked="{{continueInterest === 'yes'}}" color="{{customColor}}" /> 愿意</label>
+          <label class="match-continue-opt"><radio value="no" checked="{{continueInterest === 'no'}}" color="{{customColor}}" /> 暂不需要</label>
+        </radio-group>
+      </view>
+
+      <textarea
+        class="feedback-textarea feedback-textarea-compact"
+        placeholder="印象深刻的点（选填）"
+        value="{{interestedPoints}}"
+        maxlength="200"
+        auto-height
+        bindinput="onInterestedInput"
+      />
+      <textarea
+        class="feedback-textarea feedback-textarea-compact"
+        placeholder="顾虑或建议（选填）"
+        value="{{concernPoints}}"
+        maxlength="200"
+        auto-height
+        bindinput="onConcernInput"
+      />
+
+      <view class="btn-row modal-actions">
+        <view class="btn-secondary flex1" bindtap="closeFeedbackModal">取消</view>
+        <view class="btn-primary flex1 {{submitting ? 'disabled' : ''}}" bindtap="submitFeedback">保存修改</view>
+      </view>
+    </view>
+  </view>
+</view>

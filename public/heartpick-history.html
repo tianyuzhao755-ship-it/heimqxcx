@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js" data-admin-page="heartpick-history"></script>
+  <title>心动互选 · 历史记录 · 嘿！煤球</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <link rel="stylesheet" href="member-features.css">
+</head>
+<body class="mq-admin mq-ami-page mq-hp-history-page" data-admin-page="heartpick-history">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="container mq-manage-wrap">
+
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">心动互选 · 历史记录</h1>
+      <p>查看过往场次互选数据、双向匹配与会员累计统计</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div class="mq-card" id="pinGate">
+      <h2>🔐 管理 PIN</h2>
+      <p class="hint">默认 PIN：<strong>8888</strong>（可在配置中修改）</p>
+      <div class="mq-pin-gate">
+        <div class="mq-field">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
+        </div>
+        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入历史记录</button>
+        <div class="error" id="pinError"></div>
+      </div>
+    </div>
+
+    <div id="historyMain" hidden>
+      <div class="hp-new-alert hidden" id="hpNewAlert" role="status" aria-live="polite">
+        <span class="hp-new-alert-dot" aria-hidden="true"></span>
+        <div class="hp-new-alert-body">
+          <strong id="hpNewAlertTitle">有新的互选提交</strong>
+          <p class="hint" id="hpNewAlertSub"></p>
+        </div>
+        <div class="hp-new-alert-actions">
+          <button type="button" class="mq-prompt-dismiss" id="btnHpDismissAlert">知道了</button>
+          <button type="button" class="btn-primary mq-btn-sm" id="btnHpRefreshAlert">刷新列表</button>
+        </div>
+      </div>
+
+      <div class="mq-dash-hero">
+        <div class="mq-dash-hero-bg" aria-hidden="true"></div>
+        <div class="mq-dash-hero-inner">
+          <img src="assets/meiqiu-mascot-overview.png" alt="" class="mq-dash-mascot" width="72" height="72">
+          <div class="mq-dash-hero-text">
+            <p class="mq-dash-hero-tag"><span class="mq-sparkle" aria-hidden="true">✦</span> 互选档案</p>
+            <h2 class="mq-dash-hero-title mq-dash-display">嘿！MeetU · 心动互选</h2>
+            <p class="mq-dash-hero-sub" id="hpHeroSub">加载数据中…</p>
+          </div>
+          <div class="mq-dash-hero-sparkles" aria-hidden="true">✦ ✦ ✦</div>
+        </div>
+      </div>
+
+      <div class="mq-dash-kpi-row">
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">📅</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiEvents">0</div>
+            <div class="l">历史场次</div>
+            <div class="sub" id="kpiEventsSub">进行中 0 场</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">👥</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiSubmissions">0</div>
+            <div class="l">累计提交</div>
+            <div class="sub">参与人次</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">💘</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiPicks">0</div>
+            <div class="l">累计选择</div>
+            <div class="sub">心动次数</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi mq-dash-kpi-alert">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">✨</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiMatches">0</div>
+            <div class="l">双向匹配</div>
+            <div class="sub">互选成功对数</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mq-tabs" id="tabNav">
+        <button type="button" class="mq-tab on" data-tab="sessions">场次列表</button>
+        <button type="button" class="mq-tab" data-tab="detail">场次详情</button>
+        <button type="button" class="mq-tab" data-tab="members">会员统计</button>
+      </nav>
+
+      <!-- 场次列表 -->
+      <section class="mq-tab-panel on" id="panel-sessions">
+        <div class="mq-card mq-dash-panel">
+          <div class="mq-list-head">
+            <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 筛选场次</h2>
+            <button type="button" class="mq-dash-head-btn" id="btnRefreshSessions">刷新</button>
+          </div>
+          <div class="ami-filter-section">
+            <span class="ami-filter-label">状态</span>
+            <div class="ami-filters" id="statusFilters">
+              <button type="button" class="mq-chip-filter on" data-status="">全部</button>
+              <button type="button" class="mq-chip-filter" data-status="closed">已结束</button>
+              <button type="button" class="mq-chip-filter" data-status="open">进行中</button>
+            </div>
+          </div>
+          <div class="mq-toolbar">
+            <input type="search" id="sessionSearch" placeholder="搜活动 ID / 标题…" autocomplete="off" aria-label="搜索场次">
+            <div class="mq-filter-row ami-advanced-filter-row" id="sessionAdvancedPanel" hidden>
+              <input type="date" id="sessionDateFrom" class="ami-adv-ctl" aria-label="开始日期">
+              <input type="date" id="sessionDateTo" class="ami-adv-ctl" aria-label="结束日期">
+            </div>
+            <div class="mq-result-bar">
+              <span id="sessionResultCount">共 0 场</span>
+              <button type="button" class="link-btn" id="btnToggleSessionAdvanced" aria-expanded="false">高级筛选</button>
+            </div>
+          </div>
+          <div class="ami-advanced-actions" id="sessionAdvancedActions" hidden>
+            <button type="button" class="btn-primary mq-btn-sm" id="btnApplySessionFilter">应用筛选</button>
+            <button type="button" class="link-btn" id="btnClearSessionFilter">重置</button>
+          </div>
+        </div>
+
+        <div class="mq-card mq-dash-panel mq-dash-recent-card">
+          <div class="mq-list-head">
+            <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 历史场次</h2>
+          </div>
+          <p class="hint mq-dash-hint">点击行查看该场互选详情 · 含参与人数、匹配对数</p>
+          <div class="hp-table-wrap">
+            <table class="hp-data-table" id="sessionsTable">
+              <thead>
+                <tr>
+                  <th>活动 ID</th>
+                  <th>标题</th>
+                  <th>日期</th>
+                  <th>状态</th>
+                  <th>参与</th>
+                  <th>选择</th>
+                  <th>互选</th>
+                  <th>绑定</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="sessionsBody">
+                <tr><td colspan="9" class="hint hp-empty">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mq-admin-pagination" id="sessionsPagination" hidden>
+            <span class="hint" id="sessionsPageInfo">第 1 / 1 页</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="sessionsPagePrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="sessionsPageNext">下一页</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 场次详情 -->
+      <section class="mq-tab-panel" id="panel-detail">
+        <div class="mq-card mq-dash-panel" id="detailPicker">
+          <div class="mq-list-head">
+            <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 选择场次</h2>
+          </div>
+          <div class="hp-detail-picker-row">
+            <select id="detailEventSelect" class="mq-select" aria-label="选择活动">
+              <option value="">— 请从列表选择或下拉选择 —</option>
+            </select>
+            <button type="button" class="btn-primary mq-btn-sm" id="btnLoadDetail">加载详情</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnExportDetail">导出 CSV</button>
+            <a class="btn-secondary mq-btn-sm" id="btnOpenLiveAdmin" href="#" target="_blank" rel="noopener" hidden>打开现场后台</a>
+          </div>
+        </div>
+
+        <div id="detailContent" hidden>
+          <div class="mq-dash-kpi-row hp-detail-kpi">
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="dKpiParticipants">0</div><div class="l">参与人数</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="dKpiPicks">0</div><div class="l">选择次数</div></div></div>
+            <div class="mq-dash-kpi mq-dash-kpi-alert"><div class="mq-dash-kpi-body"><div class="n" id="dKpiMatches">0</div><div class="l">双向匹配</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="dKpiLinked">0</div><div class="l">已绑定会员</div></div></div>
+          </div>
+
+          <div class="mq-card mq-dash-panel">
+            <div class="mq-list-head"><h2>双向匹配</h2></div>
+            <div class="hp-table-wrap">
+              <table class="hp-data-table">
+                <thead><tr><th>#</th><th>编号 A</th><th>联系人 A</th><th></th><th>编号 B</th><th>联系人 B</th><th>资料</th></tr></thead>
+                <tbody id="detailMatchesBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="mq-card mq-dash-panel">
+            <div class="mq-list-head"><h2>全部选择记录</h2></div>
+            <div class="hp-table-wrap">
+              <table class="hp-data-table">
+                <thead><tr><th>选择方</th><th>→</th><th>被选择方</th><th>方向</th></tr></thead>
+                <tbody id="detailOneWayBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="mq-card mq-dash-panel">
+            <div class="mq-list-head"><h2>参与者一览</h2></div>
+            <div class="hp-table-wrap">
+              <table class="hp-data-table">
+                <thead><tr><th>编号</th><th>性别</th><th>联系人</th><th>心动对象</th><th>被谁选择</th><th>互选</th><th>资料</th></tr></thead>
+                <tbody id="detailParticipantsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p class="hint hp-detail-empty" id="detailEmpty">请从「场次列表」点击某场，或上方下拉选择活动后加载详情。</p>
+      </section>
+
+      <!-- 会员统计 -->
+      <section class="mq-tab-panel" id="panel-members">
+        <div class="mq-card mq-dash-panel">
+          <div class="mq-list-head">
+            <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 搜索会员</h2>
+            <button type="button" class="mq-dash-head-btn" id="btnRefreshMembers">刷新</button>
+          </div>
+          <p class="hint mq-dash-hint">按姓名、手机号、会员 ID 或城市筛选 · 展示跨场次累计数据</p>
+          <div class="mq-toolbar">
+            <input type="search" id="memberSearch" placeholder="搜姓名 / 手机 / 会员 ID…" autocomplete="off" aria-label="搜索会员">
+            <input type="text" id="memberCityFilter" placeholder="城市筛选（可选）" class="ami-adv-ctl" aria-label="城市">
+          </div>
+          <div class="ami-list-meta">
+            <label class="ami-page-size">
+              每页
+              <select id="memberPageSize" class="mq-select mq-sort-select">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="30">30</option>
+              </select>
+            </label>
+            <span class="hint" id="memberResultCount">共 0 人</span>
+          </div>
+        </div>
+
+        <div class="mq-card mq-dash-panel mq-dash-recent-card">
+          <div class="mq-list-head"><h2>累计统计</h2></div>
+          <div class="hp-table-wrap">
+            <table class="hp-data-table">
+              <thead>
+                <tr>
+                  <th>会员</th>
+                  <th>手机</th>
+                  <th>城市</th>
+                  <th>参与场次</th>
+                  <th>主动选择</th>
+                  <th>被选择</th>
+                  <th>互选成功</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="membersBody">
+                <tr><td colspan="8" class="hint hp-empty">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mq-admin-pagination" id="membersPagination" hidden>
+            <span class="hint" id="membersPageInfo">第 1 / 1 页</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="membersPagePrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="membersPageNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mq-card mq-dash-panel" id="memberSessionsCard" hidden>
+          <div class="mq-list-head">
+            <h2 id="memberSessionsTitle">参与场次明细</h2>
+            <button type="button" class="link-btn" id="btnCloseMemberSessions">收起</button>
+          </div>
+          <div class="hp-table-wrap">
+            <table class="hp-data-table">
+              <thead><tr><th>活动</th><th>日期</th><th>编号</th><th>心动</th><th>被选择</th><th>互选</th><th></th></tr></thead>
+              <tbody id="memberSessionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  </main>
+
+  <script src="admin-nav.js"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="api.js"></script>
+  <script src="heartpick-history.js"></script>
+</body>
+</html>

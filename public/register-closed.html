@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>登记暂未开放 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="register-closed.css?v=20260605">
+  <link rel="stylesheet" href="mobile.css?v=20260605">
+</head>
+<body class="mq-body">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+
+    <header class="mq-header">
+      <img src="assets/logo.png" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false">
+      <span class="mq-brand-fallback" hidden>嘿！煤球</span>
+      <h1 class="mq-title">会员资料登记</h1>
+      <div class="mq-badge-muted">登记暂未开放</div>
+      <ul class="mq-rules">
+        <li>本场<strong>自助登记</strong>尚未开启，请稍后再试</li>
+        <li>如需登记请联系<strong>活动主理人</strong>或现场工作人员</li>
+        <li>开放后请点击<strong>刷新页面</strong>重新尝试登记，或重新扫描活动二维码</li>
+      </ul>
+    </header>
+
+    <div class="mq-card mq-closed-card">
+      <div class="mq-done-icon" aria-hidden="true">🔒</div>
+      <h2>登记暂未开放</h2>
+      <p class="mq-sub">主理人尚未开启本场客户登记，请向现场工作人员咨询或改日再来。</p>
+      <div class="mq-closed-actions">
+        <button type="button" class="mq-btn mq-btn-primary" onclick="location.href='member-register.html'+location.search+location.hash">刷新页面</button>
+      </div>
+      <p class="mq-closed-foot">如有疑问请联系活动主理人</p>
+    </div>
+  </div>
+</body>
+</html>

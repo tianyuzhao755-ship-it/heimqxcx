@@ -1,0 +1,19 @@
+---
+description: 重启开发服务时不得停止 Docker
+alwaysApply: true
+---
+
+# 开发服务重启 — 禁止停止 Docker
+
+本地 PostgreSQL 等依赖 Docker Desktop（`com.docker.backend`）。8080 端口可能同时被 Docker、WSL relay 与 Node 开发服务占用。
+
+## 禁止
+
+- **禁止** 使用 `Get-NetTCPConnection -LocalPort 8080 | Stop-Process` 或类似「按端口杀进程」的方式重启服务
+- **禁止** 执行 `docker stop`、`docker compose down`、停止 Docker Desktop 等操作，除非用户明确要求
+
+## 正确做法
+
+- 只停止命令行包含 `server.ts` 的 **node.exe** 进程
+- 优先使用项目脚本：`npm run dev:restart` 或 `powershell -File scripts/restart-dev.ps1`
+- 若 8080 被占用且无法启动，先查进程名；仅当确认是重复的 `node server.ts` 实例时才结束该 node 进程

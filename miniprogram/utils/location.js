@@ -1,0 +1,444 @@
+const GEO_SUFFIX = /\s*\[geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\]\s*$/;
+const { isMockLocationEnabled, getMockLocation } = require("./config");
+
+const USER_LOC_KEY = "coal_user_location";
+const ACTIVITY_LOC_DRAFT_KEY = "coal_activity_location_draft";
+const MAP_MARKER_ICON = "/assets/match-trio-heart.png";
+const MAP_MARKER_SIZE = 36;
+
+function markerNumericId(id) {
+  if (typeof id === "number" && Number.isFinite(id)) {
+    return Math.abs(Math.floor(id)) % 1000000 || 1;
+  }
+  const text = String(id || "0");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) % 1000000;
+  }
+  return hash || 1;
+}
+
+function buildMapMarkers(latitude, longitude, id) {
+  const lat = normalizeCoord(latitude);
+  const lng = normalizeCoord(longitude);
+  if (lat == null || lng == null) return [];
+  return [
+    {
+      id: markerNumericId(id),
+      latitude: lat,
+      longitude: lng,
+      iconPath: MAP_MARKER_ICON,
+      width: MAP_MARKER_SIZE,
+      height: MAP_MARKER_SIZE,
+      anchor: { x: 0.5, y: 1 },
+      callout: {
+        content: "活动地点",
+        display: "ALWAYS",
+        padding: 8,
+        borderRadius: 6,
+        fontSize: 12,
+        color: "#ffffff",
+        bgColor: "#1c1c1e",
+        borderWidth: 1,
+        borderColor: "#333333"
+      }
+    }
+  ];
+}
+
+function normalizeCoord(value) {
+  const n = typeof value === "number" ? value : parseFloat(String(value || ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+function formatLocationWithGeo(name, latitude, longitude) {
+  const label = String(name || "").trim();
+  const lat = normalizeCoord(latitude);
+  const lng = normalizeCoord(longitude);
+  if (!label) return "";
+  if (lat == null || lng == null) return label;
+  return `${label} [geo:${lat},${lng}]`;
+}
+
+function parseLocationGeo(raw) {
+  const text = String(raw || "").trim();
+  if (!text) {
+    return { locationDisplay: "", latitude: null, longitude: null, hasMap: false };
+  }
+  const match = text.match(GEO_SUFFIX);
+  if (!match) {
+    return { locationDisplay: text, latitude: null, longitude: null, hasMap: false };
+  }
+  const latitude = parseFloat(match[1]);
+  const longitude = parseFloat(match[2]);
+  const locationDisplay = text.replace(GEO_SUFFIX, "").trim();
+  const hasMap = Number.isFinite(latitude) && Number.isFinite(longitude);
+  return { locationDisplay, latitude, longitude, hasMap };
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistance(km) {
+  if (km == null || !Number.isFinite(km)) return "";
+  if (km < 0.1) return "<100m";
+  if (km < 1) return `${Math.round(km * 1000)}m`;
+  if (km < 10) return `${km.toFixed(1)}km`;
+  return `${Math.round(km)}km`;
+}
+
+function buildMockUserLocation() {
+  const mock = getMockLocation();
+  return {
+    latitude: normalizeCoord(mock.latitude),
+    longitude: normalizeCoord(mock.longitude),
+    label: mock.label || "开发假定位"
+  };
+}
+
+function buildMockChooseLocationResult() {
+  const mock = getMockLocation();
+  return {
+    name: mock.name || mock.label || "开发假定位",
+    address: mock.address || mock.label || "",
+    latitude: normalizeCoord(mock.latitude),
+    longitude: normalizeCoord(mock.longitude)
+  };
+}
+
+function resolveMockUserLocation() {
+  const loc = buildMockUserLocation();
+  if (loc.latitude == null || loc.longitude == null) {
+    return Promise.reject(new Error("假定位坐标无效"));
+  }
+  saveUserLocation(loc);
+  return Promise.resolve(loc);
+}
+
+function saveUserLocation(loc) {
+  if (!loc || !Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude)) return;
+  try {
+    wx.setStorageSync(USER_LOC_KEY, {
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      label: loc.label || "我的位置",
+      updatedAt: Date.now()
+    });
+  } catch (e) {}
+}
+
+function getCachedUserLocation() {
+  try {
+    const raw = wx.getStorageSync(USER_LOC_KEY);
+    if (!raw || !Number.isFinite(raw.latitude) || !Number.isFinite(raw.longitude)) return null;
+    return raw;
+  } catch (e) {
+    return null;
+  }
+}
+
+function formatLocationError(err) {
+  const msg = String((err && err.errMsg) || (err && err.message) || "");
+  if (!msg || /cancel/i.test(msg)) return "";
+  if (/privacy|errno:\s*112|api scope is not declared/i.test(msg)) {
+    return "需同意隐私协议，并在后台声明位置权限";
+  }
+  if (/auth deny|auth denied|authorize|permission|未授权/i.test(msg)) {
+    return "请授权位置信息";
+  }
+  if (/requiredPrivateInfos/i.test(msg)) {
+    return "位置接口未在 app.json 声明";
+  }
+  if (/system permission denied|gps/i.test(msg)) {
+    return "请开启手机定位服务";
+  }
+  return "定位失败，请重试";
+}
+
+function openLocationSettings(onGranted, onDenied) {
+  wx.showModal({
+    title: "需要位置权限",
+    content: "使用地图选点与距离排序需要开启位置信息权限",
+    confirmText: "去设置",
+    success(res) {
+      if (!res.confirm) {
+        if (onDenied) onDenied(new Error("未授权位置权限"));
+        return;
+      }
+      wx.openSetting({
+        success(settingRes) {
+          if (settingRes.authSetting && settingRes.authSetting["scope.userLocation"]) {
+            if (onGranted) onGranted();
+          } else if (onDenied) {
+            onDenied(new Error("未授权位置权限"));
+          }
+        },
+        fail: () => {
+          if (onDenied) onDenied(new Error("无法打开设置"));
+        }
+      });
+    }
+  });
+}
+
+function ensurePrivacyAuthorize() {
+  return new Promise((resolve, reject) => {
+    if (typeof wx.getPrivacySetting !== "function") {
+      resolve();
+      return;
+    }
+    wx.getPrivacySetting({
+      success(res) {
+        if (!res.needAuthorization) {
+          resolve();
+          return;
+        }
+        require("./privacy-auth").requestAuthorization().then(resolve).catch(reject);
+      },
+      fail: (err) => reject(err || new Error("无法读取隐私设置"))
+    });
+  });
+}
+
+function ensureLocationPermission() {
+  return ensurePrivacyAuthorize().then(
+    () =>
+      new Promise((resolve, reject) => {
+        wx.getSetting({
+          success(setting) {
+            const auth = (setting && setting.authSetting) || {};
+            const locAuth = auth["scope.userLocation"];
+            if (locAuth === true) {
+              resolve();
+              return;
+            }
+            if (locAuth === false) {
+              openLocationSettings(resolve, reject);
+              return;
+            }
+            wx.authorize({
+              scope: "scope.userLocation",
+              success: () => resolve(),
+              fail: () => openLocationSettings(resolve, reject)
+            });
+          },
+          fail: (err) => reject(err || new Error("无法读取权限设置"))
+        });
+      })
+  );
+}
+
+function getCurrentCoords() {
+  if (isMockLocationEnabled()) {
+    const mock = buildMockUserLocation();
+    return Promise.resolve({
+      latitude: mock.latitude,
+      longitude: mock.longitude
+    });
+  }
+  return new Promise((resolve, reject) => {
+    wx.getLocation({
+      type: "gcj02",
+      isHighAccuracy: true,
+      success(res) {
+        resolve({
+          latitude: normalizeCoord(res.latitude),
+          longitude: normalizeCoord(res.longitude)
+        });
+      },
+      fail: reject
+    });
+  });
+}
+
+function chooseMapLocation() {
+  if (isMockLocationEnabled()) {
+    return Promise.resolve(buildMockChooseLocationResult());
+  }
+
+  const openPicker = (coords) =>
+    new Promise((resolve, reject) => {
+      const opts = {
+        success: resolve,
+        fail: reject
+      };
+      if (coords && coords.latitude != null && coords.longitude != null) {
+        opts.latitude = coords.latitude;
+        opts.longitude = coords.longitude;
+      }
+      wx.chooseLocation(opts);
+    });
+
+  return ensurePrivacyAuthorize()
+    .then(() => ensureLocationPermission())
+    .then(() => getCurrentCoords().catch(() => null))
+    .then((coords) => openPicker(coords));
+}
+
+function requestUserLocation() {
+  if (isMockLocationEnabled()) {
+    return resolveMockUserLocation();
+  }
+
+  return ensureLocationPermission().then(
+    () =>
+      new Promise((resolve, reject) => {
+        wx.getLocation({
+          type: "gcj02",
+          isHighAccuracy: true,
+          success(res) {
+            const loc = {
+              latitude: normalizeCoord(res.latitude),
+              longitude: normalizeCoord(res.longitude),
+              label: "我的位置"
+            };
+            if (loc.latitude == null || loc.longitude == null) {
+              reject(new Error("定位坐标无效"));
+              return;
+            }
+            saveUserLocation(loc);
+            resolve(loc);
+          },
+          fail(err) {
+            const cached = getCachedUserLocation();
+            if (cached) {
+              resolve(cached);
+              return;
+            }
+            reject(err || new Error("无法获取定位"));
+          }
+        });
+      })
+  );
+}
+
+function attachDistanceFields(item, userLat, userLng) {
+  if (!item) return item;
+  const next = { ...item };
+  if (next.hasMap && Number.isFinite(userLat) && Number.isFinite(userLng)) {
+    const km = haversineKm(userLat, userLng, next.latitude, next.longitude);
+    next.distanceKm = km;
+    next.distanceText = formatDistance(km);
+  } else {
+    next.distanceKm = null;
+    next.distanceText = "";
+  }
+  if (next.hasMap) {
+    next.mapMarkers = buildMapMarkers(next.latitude, next.longitude, next.activityId || 1);
+  }
+  return next;
+}
+
+function sortByDistance(list) {
+  const rows = (list || []).slice();
+  rows.sort((a, b) => {
+    const da = a.distanceKm;
+    const db = b.distanceKm;
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return da - db;
+  });
+  return rows;
+}
+
+function saveActivityLocationDraft(payload) {
+  if (!payload) return;
+  const lat = normalizeCoord(payload.latitude);
+  const lng = normalizeCoord(payload.longitude);
+  if (lat == null || lng == null) return;
+  try {
+    wx.setStorageSync(ACTIVITY_LOC_DRAFT_KEY, {
+      locationName: String(payload.locationName || "").trim(),
+      locationAddress: String(payload.locationAddress || "").trim(),
+      latitude: lat,
+      longitude: lng,
+      updatedAt: Date.now()
+    });
+  } catch (e) {}
+}
+
+function loadActivityLocationDraft() {
+  try {
+    const raw = wx.getStorageSync(ACTIVITY_LOC_DRAFT_KEY);
+    if (!raw) return null;
+    const lat = normalizeCoord(raw.latitude);
+    const lng = normalizeCoord(raw.longitude);
+    if (lat == null || lng == null) return null;
+    return {
+      locationName: String(raw.locationName || "").trim(),
+      locationAddress: String(raw.locationAddress || "").trim(),
+      latitude: lat,
+      longitude: lng
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearActivityLocationDraft() {
+  try {
+    wx.removeStorageSync(ACTIVITY_LOC_DRAFT_KEY);
+  } catch (e) {}
+}
+
+function buildLocationPagePatch(draft) {
+  if (!draft) return { hasLocation: false, locationMarkers: [] };
+  const lat = normalizeCoord(draft.latitude);
+  const lng = normalizeCoord(draft.longitude);
+  if (lat == null || lng == null) {
+    return { hasLocation: false, locationMarkers: [] };
+  }
+  return {
+    locationName: draft.locationName || "",
+    locationAddress: draft.locationAddress || "",
+    latitude: lat,
+    longitude: lng,
+    hasLocation: true,
+    locationMarkers: buildMapMarkers(lat, lng, 1)
+  };
+}
+
+function parseChooseLocationResult(res) {
+  if (!res) return null;
+  const latitude = normalizeCoord(res.latitude);
+  const longitude = normalizeCoord(res.longitude);
+  if (latitude == null || longitude == null) return null;
+  const locationName = String(res.name || res.address || "已选位置").trim();
+  const locationAddress = String(res.address || res.name || "").trim();
+  return { locationName, locationAddress, latitude, longitude };
+}
+
+module.exports = {
+  MAP_MARKER_ICON,
+  formatLocationWithGeo,
+  parseLocationGeo,
+  parseChooseLocationResult,
+  formatLocationError,
+  haversineKm,
+  formatDistance,
+  buildMapMarkers,
+  saveUserLocation,
+  getCachedUserLocation,
+  ensurePrivacyAuthorize,
+  ensureLocationPermission,
+  chooseMapLocation,
+  requestUserLocation,
+  attachDistanceFields,
+  sortByDistance,
+  normalizeCoord,
+  saveActivityLocationDraft,
+  loadActivityLocationDraft,
+  clearActivityLocationDraft,
+  buildLocationPagePatch,
+  isMockLocationEnabled,
+  getMockLocation
+};

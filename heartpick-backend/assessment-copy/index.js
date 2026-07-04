@@ -1,0 +1,34 @@
+const { VALUES_OPENERS, VALUES_CLOSERS, VALUES_MONEY_SCENES, VALUES_FAMILY_SCENES, VALUES_CAREER_SCENES } = require('./values-pools');
+const { HOPE_OPENERS, HOPE_CLOSERS, HOPE_FRAGMENTS } = require('./hope-pools');
+const { LOVE_STYLE_SCENES, LOVE_RESPONSIBILITY } = require('./love-pools');
+const { SOCIAL_ENERGY_SCENES, SOCIAL_STATE_SCENES } = require('./social-pools');
+const { ATTRACTION_SCENES, ATTRACTION_TYPE_LABELS } = require('./attraction-pools');
+const { INTERACTION_SCENES, INTERACTION_OPENERS } = require('./interaction-pools');
+const { GROWTH_SCENES, GROWTH_OPENERS } = require('./growth-pools');
+const { validateAllPools } = require('./pool-validator');
+
+const pools = {
+  VALUES_OPENERS,
+  VALUES_CLOSERS,
+  VALUES_MONEY_SCENES,
+  VALUES_FAMILY_SCENES,
+  VALUES_CAREER_SCENES,
+  HOPE_OPENERS,
+  HOPE_CLOSERS,
+  HOPE_FRAGMENTS,
+  LOVE_STYLE_SCENES,
+  LOVE_RESPONSIBILITY,
+  SOCIAL_ENERGY_SCENES,
+  SOCIAL_STATE_SCENES,
+  ATTRACTION_SCENES,
+  ATTRACTION_TYPE_LABELS,
+  INTERACTION_SCENES,
+  INTERACTION_OPENERS,
+  GROWTH_SCENES,
+  GROWTH_OPENERS,
+};
+
+module.exports = {
+  ...pools,
+  validateAllPools,
+};

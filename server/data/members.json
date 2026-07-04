@@ -1,0 +1,844 @@
+[
+  {
+    "memberId": "MQ202606038A4988",
+    "token": "67253b6f2ace3c8c6a1bb6d983f146ac",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T16:26:10.094Z",
+    "expiresAt": "2026-06-12T16:26:10.094Z",
+    "profile": {
+      "name": "sdfsdf",
+      "gender": "男",
+      "birthYear": "",
+      "age": "",
+      "phone": "18501358059",
+      "wechat": "eee",
+      "city": "s",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "互选联动",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "eventBinding": {
+        "eventId": "E20250602-01",
+        "number": 3,
+        "linkedAt": "2026-06-02T16:26:10.094Z"
+      },
+      "updatedAt": "2026-06-02T16:26:10.094Z"
+    }
+  },
+  {
+    "memberId": "MQ202606030E47CE",
+    "token": "a8a3453ca543674c3c52355b4e539de4",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T16:19:29.295Z",
+    "expiresAt": "2026-06-12T16:19:29.295Z",
+    "profile": {
+      "name": "ds",
+      "gender": "男",
+      "birthYear": "",
+      "age": "",
+      "phone": "18501358056",
+      "wechat": "dsesss",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-03T14:27:05.847Z",
+      "eventBinding": {
+        "eventId": "E20250602-01",
+        "number": 3,
+        "linkedAt": "2026-06-03T14:27:05.847Z"
+      }
+    }
+  },
+  {
+    "memberId": "MQ202606033EC116",
+    "token": "f7a3b3599bbb1206118d422f02a8f638",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T16:15:15.501Z",
+    "expiresAt": "2026-06-12T16:15:15.501Z",
+    "profile": {
+      "name": "测试五",
+      "gender": "男",
+      "birthYear": "",
+      "age": "",
+      "phone": "13800138005",
+      "wechat": "wx_test_5",
+      "city": "",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "互选联动",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T16:15:15.501Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602036D7B",
+    "token": "c31b8174b4904587f50d9b992e1c6e44",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T12:50:13.241Z",
+    "expiresAt": "2026-08-31T12:50:13.241Z",
+    "profile": {
+      "name": "dd",
+      "gender": "男",
+      "birthYear": "1996",
+      "age": "",
+      "phone": "18501358055",
+      "wechat": "sd",
+      "city": "太原",
+      "hometown": "太原",
+      "height": "175",
+      "weight": "65",
+      "education": "高中及以下",
+      "school": "",
+      "occupation": "软件开发",
+      "industry": "",
+      "income": "10 万以下",
+      "housing": "自有",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [
+        "理性",
+        "幽默",
+        "行动派"
+      ],
+      "personalityDesc": "慢热",
+      "redLines": "冷暴力",
+      "hobbies": "剑圣"
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "善良",
+      "acceptLongDistance": "可以",
+      "marriagePlan": "尽快",
+      "wantChildren": "想要",
+      "ageRange": "25-32"
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T12:53:19.446Z"
+    },
+    "assessment": {
+      "dimensions": {
+        "romantic": 61,
+        "pragmatic": 70,
+        "independent": 73,
+        "familyOriented": 65,
+        "adventurous": 63,
+        "stable": 57,
+        "communicative": 62,
+        "traditional": 66
+      },
+      "analysis": {
+        "worldviewSummary": "重视现实与可行性；认同主流价值与传统规范；强调个人边界与自主。",
+        "loveStyle": "独立慢热型：需要空间与尊重，关系宜循序渐进。",
+        "matchAdvice": "适合与愿意正面沟通的伴侣相处；「独立+浪漫」组合：需要既给空间又懂表达的对象；优先匹配同样认真考虑长期承诺的对象；传统价值较高，建议确认双方对婚姻与家庭节奏的预期一致。",
+        "highlights": [
+          "独立自主（73）",
+          "务实理性（70）",
+          "传统保守（66）"
+        ],
+        "growthAreas": [
+          "稳定求安",
+          "浪漫感性"
+        ],
+        "personalityBrief": "核心特质：独立自主、务实理性、传统保守。独立慢热型：需要空间与尊重，关系宜循序渐进。"
+      },
+      "answers": {
+        "q01": 5,
+        "q02": 2,
+        "q03": 5,
+        "q04": 4,
+        "q05": 1,
+        "q06": 5,
+        "q07": 3,
+        "q08": 3,
+        "q09": 0,
+        "q10": 3,
+        "q11": 5,
+        "q12": 3,
+        "q13": 2,
+        "q14": 1,
+        "q15": 5,
+        "q16": 5,
+        "q17": 5,
+        "q18": 5
+      },
+      "completedAt": "2026-06-02T12:53:19.445Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602309555",
+    "token": "3c41e416109551ccc5dff38224bb2b13",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T11:50:46.366Z",
+    "expiresAt": "2026-08-31T11:50:46.366Z",
+    "profile": {
+      "name": "UpsertUpdated",
+      "gender": "女",
+      "birthYear": "",
+      "age": "",
+      "phone": "13900000002",
+      "wechat": "",
+      "city": "深圳",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "设计师",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "结婚",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T11:50:57.087Z"
+    },
+    "assessment": {
+      "dimensions": {
+        "romantic": 66,
+        "pragmatic": 82,
+        "independent": 78,
+        "familyOriented": 68,
+        "adventurous": 52,
+        "stable": 65,
+        "communicative": 83,
+        "traditional": 57
+      },
+      "analysis": {
+        "worldviewSummary": "偏好可预期、踏实的生活节奏；重视现实与可行性；强调个人边界与自主。",
+        "loveStyle": "务实稳定型：更看重靠谱、承诺与可预期的相处。",
+        "matchAdvice": "适合与愿意正面沟通的伴侣相处；「独立+浪漫」组合：需要既给空间又懂表达的对象；优先匹配同样认真考虑长期承诺的对象。",
+        "highlights": [
+          "沟通表达（83）",
+          "务实理性（82）",
+          "独立自主（78）"
+        ],
+        "growthAreas": [
+          "冒险探索",
+          "传统保守"
+        ],
+        "personalityBrief": "核心特质：沟通表达、务实理性、独立自主。务实稳定型：更看重靠谱、承诺与可预期的相处。"
+      },
+      "answers": {
+        "q01": 4,
+        "q02": 0,
+        "q03": 4,
+        "q04": 4,
+        "q05": 0,
+        "q06": 4,
+        "q07": 0,
+        "q08": 4,
+        "q09": 0,
+        "q10": 4,
+        "q11": 4,
+        "q12": 4,
+        "q13": 0,
+        "q14": 0,
+        "q15": 4,
+        "q16": 4,
+        "q17": 4,
+        "q18": 4
+      },
+      "completedAt": "2026-06-02T11:50:57.087Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602B4D612",
+    "token": "eecf820076d9986139ca5ff9107df83b",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T11:49:46.528Z",
+    "expiresAt": "2026-08-31T11:49:46.528Z",
+    "profile": {
+      "name": "DebugTest",
+      "gender": "男",
+      "birthYear": "",
+      "age": "",
+      "phone": "13900000001",
+      "wechat": "",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T11:49:46.528Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602ABDAF0",
+    "token": "358a5059a7c32c07158e8e3795be4982",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T11:25:24.730Z",
+    "expiresAt": "2027-01-28T15:59:59.999Z",
+    "profile": {
+      "name": "快测B",
+      "gender": "女",
+      "birthYear": "",
+      "age": "",
+      "phone": "13516308060",
+      "wechat": "",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "现场录入",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T11:34:17.028Z",
+      "followLogs": [
+        {
+          "id": "284d88d7",
+          "time": "2026-06-02T11:26:42.737Z",
+          "type": "备注",
+          "content": "API test"
+        }
+      ],
+      "lastFollowAt": "2026-06-02T11:26:42.737Z"
+    },
+    "assessment": {
+      "dimensions": {
+        "romantic": 66,
+        "pragmatic": 82,
+        "independent": 78,
+        "familyOriented": 68,
+        "adventurous": 52,
+        "stable": 65,
+        "communicative": 83,
+        "traditional": 57
+      },
+      "analysis": {
+        "worldviewSummary": "偏好可预期、踏实的生活节奏；重视现实与可行性；强调个人边界与自主。",
+        "loveStyle": "务实稳定型：更看重靠谱、承诺与可预期的相处。",
+        "matchAdvice": "适合与愿意正面沟通的伴侣相处；「独立+浪漫」组合：需要既给空间又懂表达的对象；优先匹配同样认真考虑长期承诺的对象。",
+        "highlights": [
+          "沟通表达（83）",
+          "务实理性（82）",
+          "独立自主（78）"
+        ],
+        "growthAreas": [
+          "冒险探索",
+          "传统保守"
+        ],
+        "personalityBrief": "核心特质：沟通表达、务实理性、独立自主。务实稳定型：更看重靠谱、承诺与可预期的相处。"
+      },
+      "answers": {
+        "q16": 4,
+        "q14": 0,
+        "q09": 0,
+        "q07": 0,
+        "q03": 4,
+        "q11": 4,
+        "q15": 4,
+        "q02": 0,
+        "q08": 4,
+        "q06": 4,
+        "q04": 4,
+        "q10": 4,
+        "q18": 4,
+        "q05": 0,
+        "q01": 4,
+        "q13": 0,
+        "q17": 4,
+        "q12": 4
+      },
+      "completedAt": "2026-06-02T11:34:17.028Z"
+    }
+  },
+  {
+    "memberId": "MQ202606028F917A",
+    "token": "8f45d86fd268d00ea291fa5b776d0396",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T08:51:52.490Z",
+    "expiresAt": "2026-12-31T15:59:59.999Z",
+    "profile": {
+      "name": "TestB",
+      "gender": "女",
+      "birthYear": "1992",
+      "age": "",
+      "phone": "13700137002",
+      "wechat": "",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [
+        "幽默",
+        "慢热"
+      ],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": "28～35"
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T11:24:45.597Z",
+      "followLogs": [
+        {
+          "id": "fe08facd",
+          "time": "2026-06-02T11:24:45.597Z",
+          "type": "备注",
+          "content": "????"
+        }
+      ],
+      "lastFollowAt": "2026-06-02T11:24:45.597Z"
+    }
+  },
+  {
+    "memberId": "MQ2026060208DCD5",
+    "token": "ed138f98d0abf42226be644e9202718d",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T08:51:52.463Z",
+    "expiresAt": "2026-08-31T08:51:52.463Z",
+    "profile": {
+      "name": "TestA",
+      "gender": "男",
+      "birthYear": "1990",
+      "age": "",
+      "phone": "13700137001",
+      "wechat": "",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [
+        "幽默"
+      ],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "followStatus": "新登记",
+      "adminNotes": "",
+      "updatedAt": "2026-06-02T11:34:26.626Z"
+    },
+    "assessment": {
+      "dimensions": {
+        "romantic": 76,
+        "pragmatic": 53,
+        "independent": 38,
+        "familyOriented": 63,
+        "adventurous": 54,
+        "stable": 44,
+        "communicative": 32,
+        "traditional": 43
+      },
+      "analysis": {
+        "worldviewSummary": "世界观较为均衡，在不同情境下都能灵活适应。",
+        "loveStyle": "平衡发展型：感情中既重感受也重现实，灵活度较高。",
+        "matchAdvice": "建议寻找能尊重你节奏、不过度追问的伴侣。",
+        "highlights": [
+          "浪漫感性（76）",
+          "家庭导向（63）",
+          "冒险探索（54）"
+        ],
+        "growthAreas": [
+          "沟通表达",
+          "独立自主"
+        ],
+        "personalityBrief": "核心特质：浪漫感性、家庭导向、冒险探索。平衡发展型：感情中既重感受也重现实，灵活度较高。"
+      },
+      "answers": {
+        "q16": 2,
+        "q14": 1,
+        "q09": 1,
+        "q07": 1,
+        "q03": 2,
+        "q11": 2,
+        "q15": 2,
+        "q02": 1,
+        "q08": 2,
+        "q06": 2,
+        "q04": 2,
+        "q10": 2,
+        "q18": 2,
+        "q05": 1,
+        "q01": 2,
+        "q13": 1,
+        "q17": 2,
+        "q12": 2
+      },
+      "completedAt": "2026-06-02T11:34:26.626Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602D29C79",
+    "token": "cb659ed4cd67a4aff921b38c28b44a91",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T08:26:23.877Z",
+    "expiresAt": "2026-09-30T08:26:23.877Z",
+    "profile": {
+      "name": "11",
+      "gender": "男",
+      "birthYear": "1996",
+      "age": "",
+      "phone": "18501358054",
+      "wechat": "18501358054",
+      "city": "太原",
+      "hometown": "太原",
+      "height": "185",
+      "weight": "65",
+      "education": "本科",
+      "school": "",
+      "occupation": "软件开发",
+      "industry": "互联网",
+      "income": "10 万以下",
+      "housing": "自有",
+      "car": "有",
+      "marital": "未婚",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [
+        "慢热",
+        "独立",
+        "幽默",
+        "社交达人"
+      ],
+      "personalityDesc": "有点搞笑",
+      "redLines": "",
+      "hobbies": "健身打游戏"
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "善良，情绪稳定",
+      "acceptLongDistance": "不接受",
+      "marriagePlan": "尽快",
+      "wantChildren": "看情况",
+      "ageRange": "25-32"
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "updatedAt": "2026-06-02T11:45:52.803Z"
+    },
+    "assessment": {
+      "dimensions": {
+        "romantic": 43,
+        "pragmatic": 36,
+        "independent": 39,
+        "familyOriented": 53,
+        "adventurous": 51,
+        "stable": 68,
+        "communicative": 58,
+        "traditional": 34
+      },
+      "analysis": {
+        "worldviewSummary": "偏好可预期、踏实的生活节奏。",
+        "loveStyle": "平衡发展型：感情中既重感受也重现实，灵活度较高。",
+        "matchAdvice": "建议寻找能尊重你节奏、不过度追问的伴侣。",
+        "highlights": [
+          "稳定求安（68）",
+          "沟通表达（58）",
+          "家庭导向（53）"
+        ],
+        "growthAreas": [
+          "传统保守",
+          "务实理性"
+        ],
+        "personalityBrief": "核心特质：稳定求安、沟通表达、家庭导向。平衡发展型：感情中既重感受也重现实，灵活度较高。"
+      },
+      "answers": {
+        "q01": 1,
+        "q02": 0,
+        "q03": 2,
+        "q04": 3,
+        "q05": 2,
+        "q06": 1,
+        "q07": 1,
+        "q08": 2,
+        "q09": 3,
+        "q10": 1,
+        "q11": 2,
+        "q12": 2,
+        "q13": 1,
+        "q14": 1,
+        "q15": 2,
+        "q16": 1,
+        "q17": 1,
+        "q18": 3
+      },
+      "completedAt": "2026-06-02T11:45:52.803Z"
+    }
+  },
+  {
+    "memberId": "MQ20260602A59308",
+    "token": "8cfd449e4c5b43313693a301aae6390d",
+    "tier": "体验会员",
+    "status": "active",
+    "registeredAt": "2026-06-02T07:59:14.933Z",
+    "expiresAt": "2026-08-31T07:59:14.933Z",
+    "profile": {
+      "name": "测试用户",
+      "gender": "女",
+      "birthYear": "",
+      "age": "",
+      "phone": "13800138000",
+      "wechat": "",
+      "city": "太原",
+      "hometown": "",
+      "height": "",
+      "weight": "",
+      "education": "",
+      "school": "",
+      "occupation": "",
+      "industry": "",
+      "income": "",
+      "housing": "",
+      "car": "",
+      "marital": "",
+      "children": "",
+      "photoNote": ""
+    },
+    "values": {
+      "personalityTags": [
+        "慢热",
+        "独立"
+      ],
+      "personalityDesc": "",
+      "redLines": "",
+      "hobbies": ""
+    },
+    "match": {
+      "seekingType": "认真恋爱",
+      "partnerTraits": "",
+      "acceptLongDistance": "",
+      "marriagePlan": "",
+      "wantChildren": "",
+      "ageRange": ""
+    },
+    "meta": {
+      "source": "线上登记",
+      "slogan": "让每一次相遇自然发生",
+      "updatedAt": "2026-06-02T07:59:14.933Z"
+    }
+  }
+]

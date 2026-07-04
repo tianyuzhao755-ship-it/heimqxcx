@@ -1,0 +1,29 @@
+<view class="welcome-page {{entering ? 'entering' : ''}}" style="{{pageStyle}}">
+  <view class="welcome-body">
+    <view class="welcome-top">
+      <view class="welcome-badge">Hey! New Social Vibe</view>
+      <view class="welcome-title-wrap">
+        <text class="welcome-title">嘿！煤球</text>
+        <text class="welcome-subtitle">轻社交 · 真实连接</text>
+      </view>
+    </view>
+
+    <view class="welcome-hero">
+      <view class="welcome-glow" style="{{welcomeGlowStyle}}" />
+      <image class="welcome-avatar" src="{{coalBallImage}}" mode="aspectFill" style="{{welcomeAvatarStyle}}" />
+      <view class="welcome-hey-tag" style="{{welcomeHeyStyle}}">
+        <text class="welcome-hey-text">Hey!</text>
+        <text class="welcome-hey-wave">👋</text>
+      </view>
+    </view>
+
+    <view class="welcome-bottom">
+      <text class="welcome-slogan {{fontLoaded ? 'font-ready' : ''}}" style="{{welcomeSloganStyle}}">嘿~一起去认识有趣的人吧！</text>
+
+      <button class="welcome-enter-btn" style="{{welcomeBtnStyle}}" bindtap="onEnterTap">
+        <text>立即进入</text>
+        <text class="welcome-enter-arrow">›</text>
+      </button>
+    </view>
+  </view>
+</view>

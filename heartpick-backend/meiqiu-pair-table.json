@@ -1,0 +1,954 @@
+[
+  {
+    "a": "ENFJ",
+    "b": "ENFJ",
+    "name": "同型·Beacon",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ENFJ",
+    "b": "ENFP",
+    "name": "灯塔寻风邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENFJ",
+    "b": "ENTJ",
+    "name": "灯塔锻火邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENFJ",
+    "b": "ENTP",
+    "name": "灯塔搭档焰游",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ESFJ",
+    "name": "双巢引路",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENFJ",
+    "b": "ESFP",
+    "name": "灯塔相逢暖光",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "ENFJ",
+    "b": "ESTJ",
+    "name": "灯塔相逢潮汐",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ESTP",
+    "name": "灯塔相逢闪燃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "INFJ",
+    "name": "双灯远照",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENFJ",
+    "b": "INFP",
+    "name": "灯塔梦行心光伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ENFJ",
+    "b": "INTJ",
+    "name": "灯塔搭档罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "INTP",
+    "name": "灯塔搭档星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ISFJ",
+    "name": "灯塔相逢绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ISFP",
+    "name": "灯塔相逢夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ISTJ",
+    "name": "灯塔相逢稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFJ",
+    "b": "ISTP",
+    "name": "澄明与灯塔",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ENFP",
+    "b": "ENFP",
+    "name": "同型·Wander",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ENFP",
+    "b": "ENTJ",
+    "name": "寻风搭档锻火",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "ENTP",
+    "name": "寻风焰游邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENFP",
+    "b": "ESFJ",
+    "name": "寻风相逢营巢",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "ENFP",
+    "b": "ESFP",
+    "name": "寻风暖光邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENFP",
+    "b": "ESTJ",
+    "name": "寻风相逢潮汐",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "ESTP",
+    "name": "寻风相逢闪燃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "INFJ",
+    "name": "寻风心灯心光伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ENFP",
+    "b": "INFP",
+    "name": "双梦同频",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENFP",
+    "b": "INTJ",
+    "name": "寻风搭档罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "INTP",
+    "name": "寻风搭档星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "ISFJ",
+    "name": "寻风相逢绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "ISFP",
+    "name": "寻风相逢夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENFP",
+    "b": "ISTJ",
+    "name": "稳锚与星火",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ENFP",
+    "b": "ISTP",
+    "name": "寻风相逢澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "ENTJ",
+    "name": "同型·Forge",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ENTJ",
+    "b": "ENTP",
+    "name": "锻火焰游邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENTJ",
+    "b": "ESFJ",
+    "name": "锻火同路营巢",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "ESFP",
+    "name": "锻火同路暖光",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "ESTJ",
+    "name": "双潮驱策",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENTJ",
+    "b": "ESTP",
+    "name": "锻火同路闪燃",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "ENTJ",
+    "b": "INFJ",
+    "name": "锻火并肩心灯",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "INFP",
+    "name": "锻火并肩梦行",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "INTJ",
+    "name": "双罗盘策",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENTJ",
+    "b": "INTP",
+    "name": "锻火星潮星策伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ENTJ",
+    "b": "ISFJ",
+    "name": "锻火同路绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "ISFP",
+    "name": "夜灯与锻心",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ENTJ",
+    "b": "ISTJ",
+    "name": "锻火同路稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTJ",
+    "b": "ISTP",
+    "name": "锻火同路澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "ENTP",
+    "name": "同型·Blaze",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ENTP",
+    "b": "ESFJ",
+    "name": "焰游同路营巢",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "ESFP",
+    "name": "焰游同路暖光",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "ESTJ",
+    "name": "焰游同路潮汐",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "ENTP",
+    "b": "ESTP",
+    "name": "焰游闪燃邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ENTP",
+    "b": "INFJ",
+    "name": "焰游并肩心灯",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "INFP",
+    "name": "焰游并肩梦行",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "INTJ",
+    "name": "焰游罗盘星策伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ENTP",
+    "b": "INTP",
+    "name": "双焰思辨",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ENTP",
+    "b": "ISFJ",
+    "name": "绒窝与焰游",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ENTP",
+    "b": "ISFP",
+    "name": "焰游同路夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "ISTJ",
+    "name": "焰游同路稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ENTP",
+    "b": "ISTP",
+    "name": "焰游同路澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "ESFJ",
+    "name": "同型·Nest",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ESFJ",
+    "b": "ESFP",
+    "name": "营巢暖光邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ESFJ",
+    "b": "ESTJ",
+    "name": "营巢潮汐邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ESFJ",
+    "b": "ESTP",
+    "name": "营巢相逢闪燃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "INFJ",
+    "name": "营巢搭档心灯",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "INFP",
+    "name": "营巢搭档梦行",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "INTJ",
+    "name": "营巢搭档罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "INTP",
+    "name": "星云与营巢",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ESFJ",
+    "b": "ISFJ",
+    "name": "双巢守温",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ESFJ",
+    "b": "ISFP",
+    "name": "营巢相逢夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFJ",
+    "b": "ISTJ",
+    "name": "营巢稳锚稳阵伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ESFJ",
+    "b": "ISTP",
+    "name": "营巢相逢澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "ESFP",
+    "name": "同型·Glow",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ESFP",
+    "b": "ESTJ",
+    "name": "暖光相逢潮汐",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "ESTP",
+    "name": "双光闪动",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ESFP",
+    "b": "INFJ",
+    "name": "暖光搭档心灯",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "INFP",
+    "name": "暖光搭档梦行",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "INTJ",
+    "name": "罗盘与暖光",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ESFP",
+    "b": "INTP",
+    "name": "暖光搭档星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "ISFJ",
+    "name": "暖光相逢绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "ISFP",
+    "name": "暖光夜暖邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ESFP",
+    "b": "ISTJ",
+    "name": "暖光相逢稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESFP",
+    "b": "ISTP",
+    "name": "暖光澄刃游侠伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ESTJ",
+    "b": "ESTJ",
+    "name": "同型·Tide",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ESTJ",
+    "b": "ESTP",
+    "name": "潮汐闪燃邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ESTJ",
+    "b": "INFJ",
+    "name": "潮汐并肩心灯",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTJ",
+    "b": "INFP",
+    "name": "梦行与潮汐",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ESTJ",
+    "b": "INTJ",
+    "name": "潮汐并肩罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTJ",
+    "b": "INTP",
+    "name": "潮汐并肩星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTJ",
+    "b": "ISFJ",
+    "name": "潮汐绒窝稳阵伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ESTJ",
+    "b": "ISFP",
+    "name": "潮汐同路夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTJ",
+    "b": "ISTJ",
+    "name": "双锚并肩",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ESTJ",
+    "b": "ISTP",
+    "name": "潮汐同路澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "ESTP",
+    "name": "同型·Spark",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ESTP",
+    "b": "INFJ",
+    "name": "心灯与闪燃",
+    "tier": "灵魂互补",
+    "bonus": 8
+  },
+  {
+    "a": "ESTP",
+    "b": "INFP",
+    "name": "闪燃并肩梦行",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "INTJ",
+    "name": "闪燃并肩罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "INTP",
+    "name": "闪燃并肩星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "ISFJ",
+    "name": "闪燃同路绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "ISFP",
+    "name": "闪燃夜暖游侠伴",
+    "tier": "气场相近",
+    "bonus": 2
+  },
+  {
+    "a": "ESTP",
+    "b": "ISTJ",
+    "name": "闪燃同路稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ESTP",
+    "b": "ISTP",
+    "name": "闪燃澄刃邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFJ",
+    "b": "INFJ",
+    "name": "同型·Lumen",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "INFJ",
+    "b": "INFP",
+    "name": "心灯梦行邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFJ",
+    "b": "INTJ",
+    "name": "心灯罗盘邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFJ",
+    "b": "INTP",
+    "name": "心灯之盟星潮",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INFJ",
+    "b": "ISFJ",
+    "name": "心灯绒窝邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFJ",
+    "b": "ISFP",
+    "name": "心灯之约夜暖",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "INFJ",
+    "b": "ISTJ",
+    "name": "心灯之约稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INFJ",
+    "b": "ISTP",
+    "name": "心灯之约澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INFP",
+    "b": "INFP",
+    "name": "同型·Dreamwalk",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "INFP",
+    "b": "INTJ",
+    "name": "梦行之盟罗盘",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INFP",
+    "b": "INTP",
+    "name": "梦行星潮邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFP",
+    "b": "ISFJ",
+    "name": "梦行之约绒窝",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "INFP",
+    "b": "ISFP",
+    "name": "梦行夜暖邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INFP",
+    "b": "ISTJ",
+    "name": "梦行之约稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INFP",
+    "b": "ISTP",
+    "name": "梦行之约澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INTJ",
+    "b": "INTJ",
+    "name": "同型·Compass",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "INTJ",
+    "b": "INTP",
+    "name": "罗盘星潮邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INTJ",
+    "b": "ISFJ",
+    "name": "罗盘相逢绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INTJ",
+    "b": "ISFP",
+    "name": "罗盘相逢夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INTJ",
+    "b": "ISTJ",
+    "name": "罗盘稳锚邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "INTJ",
+    "b": "ISTP",
+    "name": "罗盘相逢澄刃",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "INTP",
+    "b": "INTP",
+    "name": "同型·Nebula",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "INTP",
+    "b": "ISFJ",
+    "name": "星潮相逢绒窝",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INTP",
+    "b": "ISFP",
+    "name": "星潮相逢夜暖",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "INTP",
+    "b": "ISTJ",
+    "name": "星潮相逢稳锚",
+    "tier": "情绪共鸣",
+    "bonus": 3
+  },
+  {
+    "a": "INTP",
+    "b": "ISTP",
+    "name": "星潮澄刃邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ISFJ",
+    "b": "ISFJ",
+    "name": "同型·Cocoon",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ISFJ",
+    "b": "ISFP",
+    "name": "绒窝夜暖邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ISFJ",
+    "b": "ISTJ",
+    "name": "绒窝稳锚邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ISFJ",
+    "b": "ISTP",
+    "name": "绒窝之约澄刃",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ISFP",
+    "b": "ISFP",
+    "name": "同型·Ember",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ISFP",
+    "b": "ISTJ",
+    "name": "夜暖之约稳锚",
+    "tier": "慢热相遇",
+    "bonus": 0
+  },
+  {
+    "a": "ISFP",
+    "b": "ISTP",
+    "name": "静夜双柔",
+    "tier": "命定同频",
+    "bonus": 5
+  },
+  {
+    "a": "ISTJ",
+    "b": "ISTJ",
+    "name": "同型·Bedrock",
+    "tier": "同魂共振",
+    "bonus": 6
+  },
+  {
+    "a": "ISTJ",
+    "b": "ISTP",
+    "name": "稳锚澄刃邻频",
+    "tier": "能量同频",
+    "bonus": 4
+  },
+  {
+    "a": "ISTP",
+    "b": "ISTP",
+    "name": "同型·Flint",
+    "tier": "同魂共振",
+    "bonus": 6
+  }
+]

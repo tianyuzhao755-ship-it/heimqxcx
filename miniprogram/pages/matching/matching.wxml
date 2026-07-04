@@ -1,0 +1,379 @@
+<view class="matching-page {{orbitKey === 'result' ? 'result-mode' : 'enroll-mode'}}" style="{{pageStyle}};{{heroPadStyle}}">
+  <view wx:if="{{loading}}" class="match-loading">
+    <text class="text-muted">加载中…</text>
+  </view>
+
+  <view wx:elif="{{view === 'blocked'}}" class="match-blocked">
+    <text class="match-blocked-icon">🚫</text>
+    <text class="match-blocked-title">{{blockedMessage}}</text>
+    <text class="text-muted text-small">{{blockedMeta}}</text>
+    <view class="btn-secondary match-action-btn" bindtap="goHome">返回首页</view>
+  </view>
+
+  <block wx:else>
+    <!-- 匹配成功（参考 嘿煤球(1) matched 屏） -->
+    <view wx:if="{{orbitKey === 'result' && feedbackStep === 'consent'}}" class="match-success-wrap">
+      <view class="match-success-header">
+        <text class="match-success-title">匹配成功！</text>
+        <text class="match-success-sub">
+          本周为你匹配到<text class="match-success-name">「{{partnerName || 'TA'}}」</text>
+        </text>
+        <text wx:if="{{consentRemaining}}" class="match-success-deadline">{{consentRemaining}}内请确认意向</text>
+      </view>
+
+      <view class="match-success-hero">
+        <view class="match-trio-stage {{trioPlay ? 'trio-play' : ''}}">
+          <view class="match-trio-track">
+            <view class="match-trio-cluster">
+              <view class="match-trio-flash" />
+              <image class="match-trio-ball left" src="{{matchTrioLeft}}" mode="aspectFit" lazy-load="{{false}}" />
+              <image class="match-trio-ball right" src="{{matchTrioRight}}" mode="aspectFit" lazy-load="{{false}}" />
+              <image class="match-trio-heart" src="{{matchTrioHeart}}" mode="aspectFit" lazy-load="{{false}}" />
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{recommendReason}}" class="match-fit-bubble {{fitBubbleShow ? 'fit-bubble-show' : ''}}">
+        <view class="match-fit-arrow" />
+        <text class="match-fit-lead">推荐理由</text>
+        <text class="match-fit-tags">{{recommendReason}}</text>
+      </view>
+
+      <view wx:if="{{consentStatusTitle}}" class="match-consent-status {{consentStatus === 'partner_rejected' ? 'is-reject' : ''}}">
+        <text class="match-consent-status-title">{{consentStatusTitle}}</text>
+        <text wx:if="{{consentStatusMessage}}" class="match-consent-status-msg">{{consentStatusMessage}}</text>
+      </view>
+
+      <view wx:if="{{showConsentActions}}" class="match-success-actions">
+        <view
+          class="match-success-primary"
+          data-action="{{orbitPrimaryAction}}"
+          bindtap="onOrbitPrimary"
+        >{{orbitPrimaryBtn}}</view>
+        <view
+          class="match-success-link"
+          data-action="{{orbitSecondaryAction}}"
+          bindtap="onOrbitSecondary"
+        >{{orbitSecondaryBtn}}</view>
+      </view>
+    </view>
+
+    <!-- 报名 / 自动匹配（参考设计稿：三层椭圆轨道动画） -->
+    <block wx:else>
+    <view class="match-enroll-wrap {{orbitKey}} {{orbitAutoGlow ? 'auto-glow' : ''}} {{orbitEnrollPulse ? 'enroll-pulse' : ''}}">
+      <view class="match-enroll-header">
+        <view class="match-deco-star">✦</view>
+        <text class="match-enroll-title">{{orbitHeaderTitle}}</text>
+        <text class="match-enroll-time">{{orbitHeaderTime}}</text>
+      </view>
+
+      <view class="match-journey-stage {{orbitEnrollPulse ? 'enroll-pulse' : ''}} {{orbitAutoGlow ? 'auto-glow' : ''}} {{profileGateActive ? 'is-disabled' : ''}}">
+        <view class="match-journey-frame">
+          <image
+            class="match-journey-bg"
+            src="{{matchJourneyImage}}"
+            mode="widthFix"
+            lazy-load="{{false}}"
+            bindload="onJourneyImageLoad"
+            binderror="onJourneyImageError"
+          />
+          <canvas wx:if="{{journeyCanvasEnabled}}" type="2d" id="journeyCanvas" class="match-journey-canvas" />
+          <view wx:if="{{journeyPathDevMode}}" class="journey-path-dev-layer">
+            <view
+              wx:for="{{journeyPathHandles}}"
+              wx:key="key"
+              class="journey-path-handle journey-path-handle--{{item.pathId}} journey-path-handle--{{item.pointId}}"
+              style="left: {{item.leftPct}}%; top: {{item.topPct}}%;"
+              data-path-id="{{item.pathId}}"
+              data-point-id="{{item.pointId}}"
+              catchtouchstart="onJourneyPathHandleTouchStart"
+              catchtouchmove="onJourneyPathHandleTouchMove"
+              catchtouchend="onJourneyPathHandleTouchEnd"
+              catchtouchcancel="onJourneyPathHandleTouchEnd"
+            >
+              <text class="journey-path-handle-label">{{item.label}}</text>
+            </view>
+          </view>
+          <view wx:if="{{profileGateActive}}" class="match-review-overlay">
+            <view class="match-review-vignette" />
+            <view class="match-review-card {{profileIncomplete ? 'match-review-card--compact' : ''}}">
+              <view wx:if="{{!profileIncomplete && profileGateBadge}}" class="match-review-badge">
+                <view class="match-review-dot" />
+                <text class="match-review-badge-text">{{profileGateBadge}}</text>
+              </view>
+              <view class="match-review-icon-wrap">
+                <view class="match-review-icon-glow" />
+                <view class="match-review-icon-ring">
+                  <text class="match-review-icon">{{profileIncomplete ? '📝' : '🔒'}}</text>
+                </view>
+              </view>
+              <text class="match-review-title">{{profileGateTitle}}</text>
+              <text wx:if="{{profileGateMessage}}" class="match-review-desc">{{profileGateMessage}}</text>
+              <view wx:if="{{!profileIncomplete && profileGateLinkText}}" class="match-review-divider" />
+              <text wx:if="{{!profileIncomplete && profileReviewPending}}" class="match-review-tip">审核通过后即可报名周二匹配</text>
+              <view wx:if="{{!profileIncomplete && profileGateLinkText}}" class="match-review-link" bindtap="goProfileEdit">{{profileGateLinkText}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{journeyPathDevMode}}" class="journey-path-dev-panel">
+        <view class="journey-path-dev-head">
+          <text class="journey-path-dev-title">路径调试（仅开发）</text>
+          <view class="journey-path-dev-actions">
+            <view class="journey-path-dev-btn" catchtap="toggleJourneyPathDevPanel">{{journeyPathDevOpen ? '收起' : '展开'}}</view>
+            <view class="journey-path-dev-btn" catchtap="copyJourneyPathExport">复制代码</view>
+            <view class="journey-path-dev-btn" catchtap="resetJourneyPathDraft">重置</view>
+          </view>
+        </view>
+        <text class="journey-path-dev-hint">拖动 main/return 的 p0·p1·p2 圆点，对齐后复制粘贴到 match-journey-flow.js</text>
+        <scroll-view wx:if="{{journeyPathDevOpen}}" scroll-y class="journey-path-dev-code-scroll" enable-flex>
+          <text class="journey-path-dev-code" selectable user-select>{{journeyPathExport}}</text>
+        </scroll-view>
+      </view>
+
+      <view class="match-enroll-status" wx:if="{{view !== 'matched' && (progressLabel || orbitStatusText || orbitShowProgress)}}">
+        <view wx:if="{{orbitShowProgress}}" class="match-journey-progress match-journey-progress--{{progressBallMode}}">
+          <text wx:if="{{progressLabel}}" class="match-journey-progress-label">{{progressLabel}}</text>
+          <text wx:if="{{progressStatusText}}" class="match-journey-progress-sub">{{progressStatusText}}</text>
+          <view class="match-journey-progress-track">
+            <view class="match-journey-progress-fill" style="width: {{orbitProgressPct}}%;"></view>
+            <view class="match-journey-progress-balls">
+              <view
+                wx:for="{{progressBalls}}"
+                wx:key="key"
+                class="match-coal-blob match-coal-blob--{{item.mode}} match-coal-blob--shape-{{item.shape}}"
+                style="left: {{item.leftPct}}%; width: {{item.size}}rpx; height: {{item.sizeH}}rpx; margin-left: {{item.marginOffset}}rpx; margin-top: {{item.marginOffsetY}}rpx; animation-delay: {{item.delay}}; animation-duration: {{item.dur}};"
+              />
+            </view>
+            <view class="match-journey-progress-glow" style="left: {{orbitProgressPct}}%;"></view>
+            <view class="match-journey-progress-shimmer" style="width: {{orbitProgressPct}}%;"></view>
+          </view>
+        </view>
+        <text wx:elif="{{orbitStatusText}}" class="match-enroll-status-text">{{orbitStatusText}}</text>
+      </view>
+
+      <text wx:if="{{formError && !profileGateActive}}" class="match-error match-enroll-error">{{formError}}</text>
+    </view>
+
+    <view wx:if="{{showWeeklyMood && !profileGateActive}}" class="match-mood-card">
+      <text class="match-mood-label">本周心情</text>
+      <text class="match-mood-hint">用一句话说说这周的状态（选填，最多 80 字）</text>
+      <textarea
+        class="match-mood-input"
+        placeholder="例如：这周想认识能一起散步的人…"
+        value="{{weeklyMood}}"
+        maxlength="80"
+        bindinput="onMoodInput"
+        show-confirm-bar="{{false}}"
+        disabled="{{submitting}}"
+      />
+      <text class="match-mood-count">{{moodCharCount}}/80</text>
+    </view>
+
+    <view wx:if="{{orbitKey !== 'result' && view !== 'matched'}}" class="match-actions">
+      <view wx:if="{{orbitWaiting}}" class="btn-secondary match-action-btn disabled">{{orbitWaitingText || '煤球崽核对同频名单···'}}</view>
+
+      <view
+        wx:if="{{showResultsClosedBtn}}"
+        class="btn-primary match-action-btn disabled"
+      >{{resultsClosedBtnText}}</view>
+
+      <view
+        wx:if="{{canCancel}}"
+        class="btn-secondary match-action-btn {{submitting ? 'disabled' : ''}}"
+        bindtap="cancelEnrollment"
+      >取消本次报名</view>
+
+      <view
+        wx:if="{{orbitPrimaryBtn || matchDisabled}}"
+        class="btn-primary match-action-btn {{orbitPrimaryDisabled || matchDisabled ? 'disabled' : ''}}"
+        data-action="{{orbitPrimaryAction}}"
+        bindtap="onOrbitPrimary"
+      >{{orbitPrimaryBtn || disabledBtnText}}</view>
+
+      <view
+        wx:if="{{orbitSecondaryBtn}}"
+        class="btn-secondary match-action-btn"
+        data-action="{{orbitSecondaryAction}}"
+        bindtap="onOrbitSecondary"
+      >{{orbitSecondaryBtn}}</view>
+
+      <view
+        wx:if="{{orbitShowAuto && !profileGateActive}}"
+        class="match-auto-row {{!canToggleAuto || submitting ? 'is-disabled' : ''}}"
+        bindtap="toggleAutoEnroll"
+      >
+        <view class="match-auto-copy">
+          <text class="match-auto-title">自动参加</text>
+          <text class="match-auto-desc">{{manualCancelThisWeek ? '本期已取消 · 下期报名时段自动续报' : (autoEnroll ? '已开启 · 不影响本期，下期报名时段自动续报' : '开启后仅在下期报名时段自动报名')}}</text>
+        </view>
+        <switch
+          class="match-auto-switch"
+          checked="{{autoEnroll}}"
+          disabled="{{!canToggleAuto || submitting}}"
+          color="{{customColor}}"
+          catchchange="onAutoSwitchChange"
+        />
+      </view>
+
+    </view>
+    </block>
+
+    <view wx:if="{{view === 'matched' && feedbackStep === 'date'}}" class="match-feedback card match-feedback-compact">
+      <text class="section-title">约会反馈</text>
+      <text class="text-muted text-small feedback-form-hint">见面感受如何？你的反馈帮助系统更懂你</text>
+
+      <view class="match-feedback-emojis">
+        <view
+          wx:for="{{emojis}}"
+          wx:key="*this"
+          class="match-emoji {{selectedOverall === index + 1 ? 'on' : ''}}"
+          data-score="{{index + 1}}"
+          bindtap="selectEmoji"
+        >{{item}}</view>
+      </view>
+
+      <view wx:for="{{scoreDims}}" wx:key="key" class="match-dim-row match-dim-row-inline">
+        <text class="match-dim-label">{{item.label}}</text>
+        <view class="match-dim-stars">
+          <text
+            wx:for="{{[1,2,3,4,5]}}"
+            wx:for-item="star"
+            wx:key="*this"
+            class="match-dim-star {{dimScores[item.key] >= star ? 'on' : ''}}"
+            data-dim="{{item.key}}"
+            data-val="{{star}}"
+            bindtap="selectDimScore"
+          >★</text>
+        </view>
+      </view>
+
+      <view class="match-continue-row match-continue-row-inline">
+        <text class="match-dim-label">继续了解？</text>
+        <radio-group class="match-continue-group" bindchange="onContinueChange">
+          <label class="match-continue-opt"><radio value="yes" color="{{customColor}}" /> 愿意</label>
+          <label class="match-continue-opt"><radio value="no" color="{{customColor}}" /> 暂不需要</label>
+        </radio-group>
+      </view>
+
+      <textarea
+        class="match-mood-input compact feedback-textarea-compact"
+        placeholder="印象深刻的点（选填）"
+        value="{{interestedPoints}}"
+        maxlength="200"
+        auto-height="{{false}}"
+        bindinput="onInterestedInput"
+      />
+      <textarea
+        class="match-mood-input compact feedback-textarea-compact"
+        placeholder="顾虑或建议（选填）"
+        value="{{concernPoints}}"
+        maxlength="200"
+        auto-height="{{false}}"
+        bindinput="onConcernInput"
+      />
+
+      <view class="btn-primary match-action-btn {{submitting ? 'disabled' : ''}}" bindtap="submitDateFeedback">提交反馈</view>
+    </view>
+
+    <view wx:elif="{{view === 'matched' && feedbackStep !== 'consent' && feedbackStep !== 'date'}}" class="match-extra card">
+      <text class="panel-kicker text-accent">{{matchWeekLabel}}</text>
+      <text wx:if="{{pendingBanner}}" class="banner-warn">{{pendingBanner}}</text>
+      <text class="reveal-line strong">{{revealLines.objectLine}}</text>
+      <text class="reveal-line">{{revealLines.scoreLine}}</text>
+      <text wx:if="{{revealLines.moodLine}}" class="reveal-line mood">{{revealLines.moodLine}}</text>
+      <text wx:if="{{partnerRejectBadge}}" class="banner-warn">{{partnerRejectBadge}}</text>
+      <text wx:if="{{feedbackTitle}}" class="panel-kicker">{{feedbackTitle}}</text>
+      <text wx:if="{{feedbackMessage}}" class="text-muted text-small">{{feedbackMessage}}</text>
+
+      <view wx:if="{{feedbackStep === 'meeting'}}" class="match-meeting-timer">
+        <text class="match-meeting-label">双方已到场 · 见面计时</text>
+        <text class="match-meeting-time">{{meetingTimerLabel}}</text>
+        <text class="match-meeting-hint text-muted text-small">时间结束后可填写反馈</text>
+      </view>
+
+      <view wx:elif="{{feedbackStep === 'waiting_arrival'}}" class="match-wait-arrival">
+        <text class="match-wait-arrival-title">{{feedbackTitle || '等待对方确认到场'}}</text>
+        <text class="text-muted text-small">{{feedbackMessage}}</text>
+        <view class="btn-row match-wait-arrival-actions">
+          <view class="btn-secondary flex1" bindtap="loadResult">刷新</view>
+        </view>
+      </view>
+
+      <view wx:elif="{{feedbackStep === 'pairing'}}" class="btn-row">
+        <view
+          class="btn-secondary flex1 {{submitting ? 'disabled' : ''}}"
+          bindtap="openNoShowModal"
+        >未到场</view>
+        <view
+          class="btn-primary flex1 {{submitting ? 'disabled' : ''}}"
+          bindtap="confirmArrival"
+        >确认到场</view>
+      </view>
+
+      <view wx:elif="{{feedbackStep === 'done'}}" class="btn-row">
+        <view class="btn-primary flex1" bindtap="goMatches">查看更多</view>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{showMicroGateModal}}" class="modal-mask">
+    <view class="modal-card micro-gate-card" catchtap="noop">
+      <text class="section-title">报名前小问卷</text>
+      <text class="text-muted text-small">{{microGateMessage || '回答几道简短偏好题，能帮助系统更精准地为你匹配（不影响测评分与配对算法）'}}</text>
+      <view class="btn-primary modal-btn" bindtap="onMicroGateAnswer">去答题</view>
+      <view class="btn-secondary modal-btn" bindtap="onMicroGateSkip">暂不答题，直接报名</view>
+    </view>
+  </view>
+
+  <view wx:if="{{showMicroQuestionsModal}}" class="modal-mask">
+    <view class="modal-card micro-questions-card" catchtap="noop">
+      <text class="micro-q-progress">第 {{microQuestionStep}}/{{microQuestionTotal}} 题</text>
+      <text class="section-title micro-q-title">{{microCurrentQuestion.text}}</text>
+      <text class="text-muted text-small">凭第一直觉选择，用于提升匹配精准度</text>
+      <view class="micro-q-options micro-q-options--stack">
+        <view
+          wx:for="{{microCurrentQuestion.options}}"
+          wx:key="id"
+          class="micro-q-option {{microSelectedOption === item.id ? 'on' : ''}}"
+          data-option="{{item.id}}"
+          bindtap="onMicroOptionSelect"
+        >{{item.id}}. {{item.label}}</view>
+      </view>
+      <view
+        class="btn-primary modal-btn {{microSelectedOption ? '' : 'disabled'}}"
+        bindtap="onMicroQuestionNext"
+      >{{microQuestionStep >= microQuestionTotal ? '完成' : '下一题'}}</view>
+      <view class="match-success-link micro-q-skip" bindtap="onMicroGateSkip">暂不答题，直接报名</view>
+    </view>
+  </view>
+
+  <view wx:if="{{showRejectModal}}" class="modal-mask" bindtap="closeRejectModal">
+    <view class="modal-card" catchtap="noop">
+      <text class="section-title">确认先不见啦？</text>
+      <text class="text-muted text-small">可以选择原因，方便系统为你安排后续匹配</text>
+      <view class="btn-secondary modal-btn" data-type="busy" bindtap="rejectConsent">有事无法赴约</view>
+      <view class="btn-secondary modal-btn" data-type="no_rematch" bindtap="rejectConsent">不再匹配对方</view>
+      <view class="btn-primary modal-btn" bindtap="closeRejectModal">再想想</view>
+    </view>
+  </view>
+
+  <view wx:if="{{showNoShowModal}}" class="modal-mask" bindtap="closeNoShowModal">
+    <view class="modal-card" catchtap="noop">
+      <text class="section-title">确认未到场？</text>
+      <text class="text-muted text-small">确认后将记录本期未到场，并返回首页。你仍可参与后续匹配。</text>
+      <view class="btn-secondary modal-btn" bindtap="closeNoShowModal">再想想</view>
+      <view class="btn-primary modal-btn {{submitting ? 'disabled' : ''}}" bindtap="submitNoShow">确认未到场</view>
+    </view>
+  </view>
+
+  <view wx:if="{{showThankYouModal}}" class="modal-mask" bindtap="closeThankYouModal">
+    <view class="modal-card" catchtap="noop">
+      <text class="section-title">{{thankYouTitle}}</text>
+      <text class="text-muted text-small">{{thankYouMessage}}</text>
+      <view class="btn-primary modal-btn" bindtap="closeThankYouModal">知道了</view>
+    </view>
+  </view>
+</view>

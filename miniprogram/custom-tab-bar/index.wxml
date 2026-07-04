@@ -1,0 +1,33 @@
+<view wx:if="{{!hidden}}" class="tab-bar-shell" style="{{tabBarStyle}}">
+  <view class="tab-bar-panel">
+    <view class="tab-notch-bg" />
+
+    <view class="tab-wing tab-wing-left">
+      <view class="tab-item" bindtap="switchTab" data-index="0" data-path="/pages/events/events">
+        <text class="tab-label {{selected === 0 ? 'active' : ''}}">活动</text>
+      </view>
+    </view>
+
+    <view class="tab-center-wrap">
+      <view wx:if="{{showHint}}" class="tab-hint {{hintAnim}}">
+        <text>💡 长按进入互动舱</text>
+        <view class="tab-hint-arrow" />
+      </view>
+      <view class="tab-center-ring" />
+      <view
+        class="tab-center"
+        catchtouchstart="onCenterTouchStart"
+        catchtouchend="onCenterTouchEnd"
+        catchtouchcancel="onCenterTouchCancel"
+      >
+        <image class="tab-center-img" src="{{coalMain}}" mode="aspectFill" />
+      </view>
+    </view>
+
+    <view class="tab-wing tab-wing-right">
+      <view class="tab-item" bindtap="switchTab" data-index="2" data-path="/pages/profile/profile">
+        <text class="tab-label {{selected === 2 ? 'active' : ''}}">我的</text>
+      </view>
+    </view>
+  </view>
+</view>

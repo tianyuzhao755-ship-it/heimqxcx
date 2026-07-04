@@ -1,0 +1,227 @@
+<view class="create-page" style="{{pageStyle}}">
+  <view class="page-header" style="{{navStyle}}">
+    <view class="icon-btn" bindtap="goBack">←</view>
+    <text class="page-header-title">{{pageTitle}}</text>
+    <view class="icon-btn placeholder" />
+  </view>
+
+  <scroll-view scroll-y class="create-scroll" enable-back-to-top>
+    <view class="form-group">
+      <text class="form-label text-muted text-small">活动标题</text>
+      <input class="input" placeholder="例如：周末咖啡局 · 认识新朋友" value="{{title}}" bindinput="onTitle" maxlength="80" />
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">活动分类</text>
+      <view class="category-grid">
+        <view
+          wx:for="{{categories}}"
+          wx:key="*this"
+          class="category-btn {{category === item ? 'active' : ''}}"
+          data-cat="{{item}}"
+          bindtap="pickCategory"
+        >{{item}}</view>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">活动介绍</text>
+      <textarea class="textarea" placeholder="活动内容、注意事项等" value="{{description}}" bindinput="onDescription" maxlength="2000" />
+    </view>
+
+    <view class="form-group location-panel">
+      <text class="form-label text-muted text-small">活动地点</text>
+      <view class="location-search-row">
+        <input
+          class="input location-search-input"
+          placeholder="搜索地点名称或地址，如「天府广场」"
+          value="{{locationKeyword}}"
+          bindinput="onLocationKeywordInput"
+          confirm-type="search"
+          bindconfirm="searchLocation"
+          maxlength="80"
+        />
+        <view class="location-search-btn {{locationSearching ? 'disabled' : ''}}" bindtap="searchLocation">
+          {{locationSearching ? '搜索中' : '搜索'}}
+        </view>
+      </view>
+      <view wx:if="{{locationResults.length}}" class="location-result-list">
+        <view
+          wx:for="{{locationResults}}"
+          wx:key="id"
+          class="location-result-item"
+          data-index="{{index}}"
+          bindtap="pickLocationResult"
+        >
+          <text class="location-result-name">{{item.name}}</text>
+          <text wx:if="{{item.address}}" class="location-result-address text-muted text-small">{{item.address}}</text>
+        </view>
+      </view>
+      <view wx:elif="{{locationSearchAttempted && !locationSearching}}" class="location-search-empty text-muted text-small">
+        未找到相关地点，请换关键词或改用地图选点
+      </view>
+      <view class="location-actions">
+        <view class="btn-secondary location-choose-btn" bindtap="chooseLocation">
+          {{hasLocation ? '地图重新选点' : '在地图上选点'}}
+        </view>
+        <text wx:if="{{hasLocation}}" class="location-saved-tag text-accent">已保存</text>
+      </view>
+      <view wx:if="{{hasLocation}}" class="location-map-wrap" bindtap="previewChosenLocation">
+        <map
+          id="activityLocationMap"
+          class="location-map"
+          latitude="{{latitude}}"
+          longitude="{{longitude}}"
+          markers="{{locationMarkers}}"
+          scale="16"
+          enable-scroll="{{false}}"
+          enable-zoom="{{false}}"
+          show-location="{{true}}"
+        />
+        <view class="location-map-overlay">
+          <text class="location-map-name">{{locationName}}</text>
+          <text wx:if="{{locationAddress}}" class="location-map-address text-muted text-small">{{locationAddress}}</text>
+        </view>
+      </view>
+      <view wx:else class="location-map-wrap location-map-wrap--empty" bindtap="chooseLocation">
+        <view class="location-map-placeholder">
+          <text class="cover-placeholder">点击选择地图位置</text>
+        </view>
+      </view>
+      <text wx:if="{{locationName}}" class="location-selected">{{locationName}}</text>
+      <text wx:if="{{locationAddress}}" class="location-address text-muted text-small">{{locationAddress}}</text>
+      <text wx:if="{{hasLocation}}" class="location-hint text-muted text-small">点击地图可全屏查看</text>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">开始时间</text>
+      <view class="datetime-row">
+        <picker mode="date" value="{{startDate}}" start="{{startDateMin}}" bindchange="onStartDate">
+          <view class="picker-box">{{startDate || '选择日期'}}</view>
+        </picker>
+        <picker mode="time" value="{{startTime}}" bindchange="onStartTime">
+          <view class="picker-box">{{startTime || '选择时间'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">结束时间（建议填写）</text>
+      <view class="datetime-row">
+        <picker mode="date" value="{{endDate}}" bindchange="onEndDate">
+          <view class="picker-box">{{endDate || '选择日期'}}</view>
+        </picker>
+        <picker mode="time" value="{{endTime}}" bindchange="onEndTime">
+          <view class="picker-box">{{endTime || '选择时间'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">活动图片（最多 9 张）</text>
+      <view class="image-actions">
+        <view class="btn-secondary image-choose-btn" catchtap="chooseImages">选择图片</view>
+        <text class="image-count text-muted text-small">{{images.length}}/9</text>
+      </view>
+      <view class="image-grid">
+        <view class="image-item" wx:for="{{images}}" wx:key="key">
+          <image
+            class="image-thumb"
+            src="{{item.displaySrc || item.src}}"
+            mode="aspectFill"
+            bindtap="previewImages"
+            data-index="{{index}}"
+          />
+          <view class="image-remove" data-key="{{item.key}}" data-index="{{index}}" catchtap="removeImage">×</view>
+        </view>
+        <view wx:if="{{images.length < 9}}" class="image-add" catchtap="chooseImages" hover-class="image-add-hover">
+          <text class="image-add-plus">+</text>
+          <text class="image-add-text">添加</text>
+        </view>
+      </view>
+      <text class="text-muted text-small image-hint">支持 JPG / PNG / WebP，单张 5MB 以内</text>
+    </view>
+
+    <view wx:if="{{editMode}}" class="form-group">
+      <view class="group-editor-head">
+        <text class="form-label text-muted text-small">活动影集</text>
+        <view class="group-add-btn" bindtap="goActivityDetail">去详情管理</view>
+      </view>
+      <view wx:if="{{albumLoading}}" class="album-edit-empty text-muted text-small">加载影集中…</view>
+      <view wx:elif="{{!albumPhotos.length}}" class="album-edit-empty text-muted text-small">暂无影集照片，活动现场可在活动详情上传</view>
+      <view wx:else class="album-edit-grid">
+        <image
+          wx:for="{{albumPhotos}}"
+          wx:key="id"
+          class="album-edit-thumb"
+          src="{{item.url}}"
+          mode="aspectFill"
+          bindtap="previewAlbumPhoto"
+          data-index="{{index}}"
+        />
+      </view>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">人数上限（0 表示不限，最高 88 人）</text>
+      <slider min="0" max="88" value="{{maxCount}}" activeColor="#D9FF00" backgroundColor="#1c1c1e" block-color="#D9FF00" show-value bindchange="onMaxCount" />
+    </view>
+
+    <view class="form-group">
+      <view class="group-editor-head">
+        <text class="form-label text-muted text-small">报名分组</text>
+        <view class="group-add-btn" bindtap="addRegistrationGroup">+ 添加</view>
+      </view>
+      <view class="group-editor-list">
+        <view wx:for="{{registrationGroups}}" wx:key="id" class="group-editor-row">
+          <view class="group-editor-fields">
+            <input
+              class="input group-name-input"
+              placeholder="分组名称，如早鸟票 / 男生席"
+              value="{{item.name}}"
+              data-index="{{index}}"
+              bindinput="onGroupNameInput"
+              maxlength="20"
+            />
+            <view class="group-quota-row">
+              <text class="text-muted text-small">名额</text>
+              <input
+                class="input group-quota-input"
+                type="number"
+                placeholder="0=不限"
+                value="{{item.maxParticipants}}"
+                data-index="{{index}}"
+                bindinput="onGroupQuotaInput"
+              />
+            </view>
+            <input
+              class="input group-desc-input"
+              placeholder="分组说明（选填）"
+              value="{{item.description}}"
+              data-index="{{index}}"
+              bindinput="onGroupDescInput"
+              maxlength="40"
+            />
+          </view>
+          <view
+            wx:if="{{registrationGroups.length > 1}}"
+            class="group-remove"
+            data-index="{{index}}"
+            bindtap="removeRegistrationGroup"
+          >删除</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label text-muted text-small">联系方式</text>
+      <input class="input" placeholder="默认使用登录手机号" value="{{contactInfo}}" bindinput="onContact" maxlength="80" />
+    </view>
+
+    <view class="scroll-bottom-spacer" />
+    <view class="btn-primary submit-btn {{submitting || loading ? 'disabled' : ''}}" bindtap="submit">
+      {{submitting ? '保存中...' : (loading ? '加载中...' : submitLabel)}}
+    </view>
+  </scroll-view>
+  <privacy-popup show="{{showPrivacyPopup}}" />
+</view>

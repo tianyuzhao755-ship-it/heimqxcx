@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js" data-admin-page="assessment-interests"></script>
+  <title>测评了解意向 · 嘿！煤球</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <link rel="stylesheet" href="member-features.css">
+</head>
+<body class="mq-admin mq-admin-verify mq-ami-page" data-admin-page="assessment-interests">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="container mq-manage-wrap">
+
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">测评 · 想了解意向</h1>
+      <p>会员完成煤球三观测评后，对<strong>第 2、3 名</strong>模糊匹配点击「想了解」的记录会出现在此（第 1 名在测评结果页处理）</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div class="mq-card" id="pinGate">
+      <h2>🔐 管理 PIN</h2>
+      <p class="hint">默认 PIN：<strong>8888</strong>（可在配置中修改）</p>
+      <div class="mq-pin-gate">
+        <div class="mq-field">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
+        </div>
+        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入意向管理</button>
+        <div class="error" id="pinError"></div>
+      </div>
+    </div>
+
+    <div id="interestsMain" hidden>
+      <div class="mq-dash-hero">
+        <div class="mq-dash-hero-bg" aria-hidden="true"></div>
+        <div class="mq-dash-hero-inner">
+          <img src="assets/meiqiu-mascot-overview.png" alt="" class="mq-dash-mascot" width="72" height="72">
+          <div class="mq-dash-hero-text">
+            <p class="mq-dash-hero-tag"><span class="mq-sparkle" aria-hidden="true">✦</span> 测评跟进</p>
+            <h2 class="mq-dash-hero-title mq-dash-display">嘿！MeetU · 想了解意向</h2>
+            <p class="mq-dash-hero-sub" id="amiHeroSub">加载数据中…</p>
+          </div>
+          <div class="mq-dash-hero-sparkles" aria-hidden="true">✦ ✦ ✦</div>
+        </div>
+      </div>
+
+      <div class="mq-dash-insights" id="amiInsights" role="list" aria-label="跟进提醒" hidden></div>
+
+      <div class="mq-dash-kpi-row">
+        <div class="mq-dash-kpi mq-dash-kpi-warn" id="kpiPendingCard">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">💫</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiPending">0</div>
+            <div class="l">待处理</div>
+            <div class="sub" id="kpiPendingSub">需跟进记录</div>
+          </div>
+          <span class="mq-badge mq-dash-kpi-badge hidden mq-badge-pulse" id="badgeKpiPending" aria-hidden="true">!</span>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">✅</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiProcessed">0</div>
+            <div class="l">已处理</div>
+            <div class="sub" id="kpiProcessedSub">已联系 / 安排 / 忽略</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">📋</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiTotal">0</div>
+            <div class="l">累计意向</div>
+            <div class="sub" id="kpiTotalSub">全部记录</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">🆕</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="kpiToday">0</div>
+            <div class="l">今日新增</div>
+            <div class="sub" id="kpiTodaySub">今日提交</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mq-card mq-dash-panel">
+        <div class="mq-list-head">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 筛选与搜索</h2>
+        </div>
+        <p class="hint mq-dash-hint">按状态、关键词、日期与模糊排名缩小范围</p>
+
+        <div class="ami-filter-section">
+          <span class="ami-filter-label">状态</span>
+          <div class="ami-filters" id="statusFilters">
+            <button type="button" class="mq-chip-filter on" data-status="">全部</button>
+            <button type="button" class="mq-chip-filter" data-status="pending">待处理</button>
+            <button type="button" class="mq-chip-filter" data-status="contacted">已联系</button>
+            <button type="button" class="mq-chip-filter" data-status="matched">已安排</button>
+            <button type="button" class="mq-chip-filter" data-status="dismissed">已忽略</button>
+          </div>
+        </div>
+
+        <div class="mq-toolbar">
+          <input type="search" id="amiSearch" placeholder="搜会员姓名 / 手机 / ID / 意向对象…" autocomplete="off" aria-label="搜索了解意向">
+          <div class="mq-filter-row ami-advanced-filter-row" id="amiAdvancedPanel" hidden>
+            <input type="date" id="amiDateFrom" class="ami-adv-ctl" aria-label="开始日期">
+            <input type="date" id="amiDateTo" class="ami-adv-ctl" aria-label="结束日期">
+            <select id="amiRankFilter" class="ami-adv-ctl" aria-label="模糊排名">
+              <option value="">全部排名</option>
+              <option value="2">第 2 名</option>
+              <option value="3">第 3 名</option>
+            </select>
+          </div>
+          <div class="mq-result-bar">
+            <span id="amiResultCount">共 0 条</span>
+            <button type="button" class="link-btn" id="btnToggleAdvanced" aria-expanded="false" aria-controls="amiAdvancedPanel">高级筛选</button>
+          </div>
+        </div>
+
+        <div class="ami-advanced-actions" id="amiAdvancedActions" hidden>
+          <button type="button" class="btn-primary mq-btn-sm" id="btnApplyAdvanced">应用筛选</button>
+          <button type="button" class="link-btn" id="btnClearAdvanced">重置高级</button>
+        </div>
+
+        <div class="ami-active-chips" id="amiActiveChips" hidden aria-live="polite"></div>
+      </div>
+
+      <div class="mq-card mq-dash-panel mq-dash-recent-card">
+        <div class="mq-list-head">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 了解意向列表</h2>
+          <button type="button" class="mq-dash-head-btn" id="btnRefresh">刷新</button>
+        </div>
+        <p class="hint mq-dash-hint">仅收录测评后<strong>第 2、3 名</strong>模糊匹配的「想了解」点击；默认按提交时间倒序，支持分页浏览</p>
+
+        <div class="ami-table-wrap" aria-live="polite">
+          <table class="ami-data-table" id="interestsTable">
+            <thead>
+              <tr>
+                <th>想了解会员</th>
+                <th>意向对象（第 2/3 名）</th>
+                <th>提交时间</th>
+                <th>联系</th>
+                <th>状态</th>
+                <th class="ami-col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="interestsBody">
+              <tr><td colspan="6" class="hint ami-empty-cell">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ami-list-footer">
+          <label class="ami-page-size">
+            每页
+            <select id="amiPageSize" class="mq-select mq-sort-select" aria-label="每页条数">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <div class="mq-admin-pagination" id="amiPagination" hidden>
+            <span class="hint" id="amiPageInfo">第 1 / 1 页</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="amiPagePrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="amiPageNext">下一页</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </main>
+
+  <!-- 会员详情抽屉（复用 member-pool） -->
+  <div class="mq-drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="mq-drawer hidden" id="memberDrawer">
+    <div class="mq-drawer-head">
+      <div>
+        <h2 id="drawerName">—</h2>
+        <p id="drawerSub">—</p>
+      </div>
+      <button type="button" class="mq-drawer-close" id="drawerClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="mq-drawer-badges" id="drawerBadges"></div>
+    <nav class="mq-drawer-tabs" id="drawerTabs">
+      <button type="button" class="on" data-dtab="profile">资料</button>
+      <button type="button" data-dtab="match">择偶</button>
+      <button type="button" data-dtab="assessment">测评</button>
+      <button type="button" data-dtab="photos">照片</button>
+      <button type="button" data-dtab="follow">跟进</button>
+    </nav>
+    <div class="mq-drawer-body" id="drawerBody"></div>
+    <div class="mq-drawer-foot">
+      <button type="button" class="btn-primary" id="drawerMatch">查看匹配建议</button>
+      <a class="btn-secondary" id="drawerEdit" href="member-register.html" target="_blank" rel="noopener">编辑资料</a>
+    </div>
+  </aside>
+
+  <script src="admin-nav.js"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="assessment-view.js"></script>
+  <script src="member-pool.js?v=20260611-match-fields"></script>
+  <script src="assessment-interests.js?v=20260608-phone-profile"></script>
+</body>
+</html>

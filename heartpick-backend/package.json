@@ -1,0 +1,19 @@
+{
+  "name": "meiqiu-backend",
+  "version": "2.0.0",
+  "description": "嘿！煤球 API 服务（PostgreSQL）",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "migrate": "node migrate.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jpeg-js": "^0.4.4",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.1",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,372 @@
+<view class="detail-page" style="{{pageStyle}}">
+  <view class="page-header detail-header" style="{{navStyle}}">
+    <view class="icon-btn" bindtap="goBack">←</view>
+    <text class="page-header-title">活动详情</text>
+    <view class="icon-btn" bindtap="onShare">↗</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="detail-loading">
+    <text class="text-muted">加载中…</text>
+  </view>
+
+  <view wx:elif="{{loadError}}" class="detail-loading">
+    <text class="text-muted">{{loadError}}</text>
+    <view class="retry-btn" bindtap="loadActivity">重试</view>
+  </view>
+
+  <block wx:else>
+    <swiper
+      wx:if="{{activity.imageUrls.length}}"
+      class="detail-gallery"
+      indicator-dots
+      circular
+      autoplay="{{false}}"
+    >
+      <swiper-item wx:for="{{activity.imageUrls}}" wx:key="*this">
+        <image class="detail-cover" src="{{item}}" mode="aspectFill" bindtap="previewImages" data-index="{{index}}" />
+      </swiper-item>
+    </swiper>
+    <image wx:else class="detail-cover solo" src="{{activity.image}}" mode="aspectFill" />
+
+    <view class="detail-tabs">
+      <view
+        class="detail-tab {{activeTab === 'info' ? 'active' : ''}}"
+        data-tab="info"
+        bindtap="switchTab"
+      >详情</view>
+      <view
+        class="detail-tab {{activeTab === 'feed' ? 'active' : ''}}"
+        data-tab="feed"
+        bindtap="switchTab"
+      >动态 {{feedCount ? feedCount : ''}}</view>
+      <view
+        class="detail-tab {{activeTab === 'album' ? 'active' : ''}}"
+        data-tab="album"
+        bindtap="switchTab"
+      >影集 {{albumCount ? albumCount : ''}}</view>
+    </view>
+
+    <scroll-view scroll-y class="detail-scroll" enhanced show-scrollbar="{{false}}">
+      <!-- 详情 -->
+      <view wx:if="{{activeTab === 'info'}}" class="detail-panel">
+        <view class="detail-tags">
+          <text class="detail-tag">{{activity.category}}</text>
+          <text class="detail-tag status">{{activity.statusLabel}}</text>
+          <text wx:if="{{activity.isOwner}}" class="detail-tag joined">我发布的</text>
+          <text wx:elif="{{activity.joined}}" class="detail-tag joined">已报名</text>
+          <text wx:if="{{activity.isFull}}" class="detail-tag full">已满员</text>
+        </view>
+        <text class="detail-title">{{activity.title}}</text>
+
+        <view
+          wx:if="{{activity.creatorName}}"
+          class="host-card"
+          bindtap="goHost"
+        >
+          <view class="host-avatar">主</view>
+          <view class="host-info">
+            <text class="host-name">{{activity.creatorName}}</text>
+            <text wx:if="{{activity.contactInfo}}" class="host-sub text-muted text-small">{{activity.contactInfo}}</text>
+            <text wx:elif="{{activity.contactHidden}}" class="host-sub text-muted text-small">报名后可查看联系方式</text>
+            <text wx:else class="host-sub text-muted text-small">活动主理人</text>
+          </view>
+          <view class="host-side">
+            <text wx:if="{{activity.contactInfo}}" class="host-copy" catchtap="copyContact">复制</text>
+            <text class="host-arrow">›</text>
+          </view>
+        </view>
+
+        <view class="info-rows">
+          <text class="info-row">📅 {{activity.dateRange}}</text>
+          <text
+            wx:if="{{activity.hasMap}}"
+            class="info-row location-link"
+            bindtap="openMapNavigation"
+          >📍 {{activity.locationDisplay}}<text wx:if="{{activity.distanceText}}"> · {{activity.distanceText}}</text> · 导航</text>
+          <text wx:else class="info-row">📍 {{activity.locationDisplay || '待定'}}</text>
+          <text class="info-row">👥 {{activity.capacity}}</text>
+        </view>
+
+        <view wx:if="{{registrationGroups.length}}" class="group-status-section">
+          <view class="group-status-head">
+            <text class="group-status-title">报名情况</text>
+            <text class="group-status-total text-muted text-small">{{activity.registrationCount || 0}} 人已报</text>
+          </view>
+          <text wx:if="{{participantsError}}" class="group-members-error text-muted text-small">{{participantsError}}</text>
+          <view class="group-status-list">
+            <view
+              class="group-status-card {{item.isFull ? 'full' : ''}}"
+              wx:for="{{registrationGroups}}"
+              wx:key="id"
+            >
+              <view class="group-status-row">
+                <view class="group-status-main">
+                  <text class="group-status-name">{{item.name}}</text>
+                </view>
+                <view class="group-status-side">
+                  <text class="group-status-count">{{item.quotaLabel}}</text>
+                  <text class="group-status-remain {{item.isFull ? 'full' : ''}}">{{item.remainingText}}</text>
+                </view>
+              </view>
+
+              <view wx:if="{{participantsLoading && !item.members.length}}" class="group-members-loading text-muted text-small">加载中…</view>
+              <view wx:else class="group-members-grid">
+                <view
+                  class="participant-item"
+                  wx:for="{{item.members}}"
+                  wx:for-item="member"
+                  wx:key="key"
+                  data-member-id="{{member.memberId}}"
+                  data-phone="{{member.phone}}"
+                  data-preview="{{member.previewOnly}}"
+                  bindtap="openParticipantProfile"
+                >
+                  <view class="participant-avatar-wrap">
+                    <image class="participant-avatar" src="{{member.avatar}}" mode="aspectFill" />
+                    <view wx:if="{{activity.canViewCheckInStatus && member.checkedIn}}" class="participant-check">✓</view>
+                  </view>
+                  <text class="participant-name">{{member.name}}</text>
+                  <text wx:if="{{member.isSelf}}" class="participant-self">我</text>
+                </view>
+                <view
+                  wx:for="{{item.emptySlots}}"
+                  wx:for-item="slot"
+                  wx:key="*this"
+                  class="group-empty-slot"
+                >
+                  <text class="group-empty-plus">+</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <text wx:if="{{activity.description}}" class="detail-desc">{{activity.description}}</text>
+
+        <map
+          wx:if="{{activity.hasMap}}"
+          class="detail-map"
+          latitude="{{activity.latitude}}"
+          longitude="{{activity.longitude}}"
+          markers="{{activity.mapMarkers}}"
+          scale="15"
+          show-location="{{locationReady}}"
+          enable-scroll="{{false}}"
+          enable-zoom="{{false}}"
+          bindtap="openMapNavigation"
+        />
+        <view wx:if="{{activity.hasMap}}" class="detail-map-bar" bindtap="openMapNavigation">
+          <text class="detail-map-name">{{activity.locationDisplay}}</text>
+          <text class="detail-map-nav">导航 ›</text>
+        </view>
+      </view>
+
+      <view wx:elif="{{activeTab === 'feed'}}" class="detail-panel">
+        <view wx:if="{{communitySupported === false}}" class="empty-block">
+          <text class="empty-title">动态功能暂不可用</text>
+          <text class="text-muted text-small">请确认线上服务 https://heimq.cn 可用，或检查网络连接</text>
+        </view>
+        <block wx:else>
+        <view wx:if="{{communityError}}" class="empty-block">
+          <text class="empty-title">动态加载失败</text>
+          <text class="text-muted text-small">{{communityError}}</text>
+          <view class="retry-btn" data-tab="feed" bindtap="retryCommunity">重试</view>
+        </view>
+        <block wx:else>
+        <view wx:if="{{canPostFeed}}" class="feed-compose">
+          <input
+            class="feed-input"
+            placeholder="说点什么，让搭子们看见你～"
+            maxlength="200"
+            value="{{feedDraft}}"
+            bindinput="onFeedInput"
+          />
+          <view class="feed-send {{feedDraft ? 'ready' : ''}}" bindtap="submitFeed">发送</view>
+        </view>
+        <view wx:elif="{{!sessionReady}}" class="feed-hint text-muted text-small">登录后可发布动态</view>
+        <view wx:else class="feed-hint text-muted text-small">报名后可发布活动动态</view>
+
+        <view wx:if="{{feedLoading}}" class="empty-block text-muted">加载动态中…</view>
+        <view wx:elif="{{!feedList.length}}" class="empty-block">
+          <text class="empty-title">还没有动态</text>
+          <text class="text-muted text-small">报名后可以说说你的期待，和搭子们热聊起来</text>
+        </view>
+        <view wx:else class="feed-list">
+          <view class="feed-item" wx:for="{{feedList}}" wx:key="id">
+            <view class="feed-avatar">{{item.avatarLetter}}</view>
+            <view class="feed-body">
+              <view class="feed-meta">
+                <text class="feed-name">{{item.memberName}}</text>
+                <text class="feed-time text-muted text-small">{{item.timeLabel}}</text>
+              </view>
+              <text class="feed-content">{{item.content}}</text>
+              <text
+                wx:if="{{item.isSelf}}"
+                class="feed-delete text-muted text-small"
+                data-id="{{item.id}}"
+                bindtap="deleteFeed"
+              >删除</text>
+            </view>
+          </view>
+        </view>
+        </block>
+        </block>
+      </view>
+
+      <!-- 影集 -->
+      <view wx:else class="detail-panel">
+        <view wx:if="{{communitySupported === false}}" class="empty-block">
+          <text class="empty-title">影集功能暂不可用</text>
+          <text class="text-muted text-small">请确认线上服务 https://heimq.cn 可用，或检查网络连接</text>
+        </view>
+        <block wx:else>
+        <view wx:if="{{communityError}}" class="empty-block">
+          <text class="empty-title">影集加载失败</text>
+          <text class="text-muted text-small">{{communityError}}</text>
+          <view class="retry-btn" data-tab="album" bindtap="retryCommunity">重试</view>
+        </view>
+        <block wx:else>
+        <view wx:if="{{canUploadAlbum}}" class="album-actions">
+          <view class="album-upload-btn" bindtap="chooseAlbumPhoto">+ 上传现场照片</view>
+        </view>
+        <view wx:elif="{{albumPhase === 'upcoming'}}" class="feed-hint text-muted text-small">活动开始后可上传影集</view>
+        <view wx:else class="feed-hint text-muted text-small">报名后可在活动现场上传影集</view>
+
+        <view wx:if="{{albumLoading}}" class="empty-block text-muted">加载影集中…</view>
+        <view wx:elif="{{!albumList.length}}" class="empty-block">
+          <text class="empty-title">影集还是空的</text>
+          <text class="text-muted text-small">活动结束后上传精彩瞬间，留住这次出门的记忆</text>
+        </view>
+        <view wx:else class="album-grid">
+          <view class="album-item" wx:for="{{albumList}}" wx:key="id">
+            <image
+              class="album-photo"
+              src="{{item.url}}"
+              mode="aspectFill"
+              bindtap="previewAlbum"
+              data-index="{{index}}"
+            />
+            <view class="album-meta">
+              <text class="album-author text-small">{{item.memberName}}</text>
+              <text
+                wx:if="{{item.isSelf}}"
+                class="album-delete text-small"
+                data-id="{{item.id}}"
+                catchtap="deleteAlbumPhoto"
+              >删除</text>
+            </view>
+            <text wx:if="{{item.caption}}" class="album-caption text-small text-muted">{{item.caption}}</text>
+          </view>
+        </view>
+        </block>
+        </block>
+      </view>
+      <view class="scroll-bottom-spacer" />
+    </scroll-view>
+
+    <view class="detail-footer">
+      <view
+        wx:if="{{activity.canCheckIn}}"
+        class="btn-primary footer-btn checkin"
+        bindtap="confirmCheckIn"
+      >{{checkInSubmitting ? '提交中…' : '确认到场'}}</view>
+      <view
+        wx:elif="{{activity.isOwner && activity.canEdit}}"
+        class="btn-primary footer-btn"
+        bindtap="goEdit"
+      >编辑活动</view>
+      <view
+        wx:elif="{{activity.isOwner}}"
+        class="btn-primary footer-btn disabled"
+      >{{activity.registrationClosedReason || '活动已开始'}}</view>
+      <view
+        wx:elif="{{activity.checkedIn}}"
+        class="btn-secondary footer-btn disabled"
+      >✓ 已确认到场</view>
+      <view
+        wx:elif="{{activity.canRegister}}"
+        class="btn-primary footer-btn"
+        bindtap="toggleJoin"
+      >立即报名</view>
+      <view
+        wx:elif="{{activity.joined && activity.canCancel}}"
+        class="btn-primary footer-btn joined"
+        bindtap="toggleJoin"
+      >取消报名</view>
+      <view
+        wx:elif="{{activity.joined}}"
+        class="btn-primary footer-btn disabled"
+      >{{activity.registrationClosedReason || '已报名'}}</view>
+      <view
+        wx:elif="{{activity.isFull}}"
+        class="btn-primary footer-btn disabled"
+      >名额已满</view>
+      <view wx:else class="btn-primary footer-btn disabled">
+        {{activity.registrationClosedReason || '活动已开始'}}
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{showRegisterSheet}}" class="sheet-mask" catchtap="closeRegisterSheet">
+    <view class="sheet-panel" catchtap="noop">
+      <text class="sheet-title">确认报名</text>
+      <text class="sheet-sub text-muted text-small">{{activity.title}}</text>
+      <view class="sheet-meta">
+        <text>📅 {{activity.date}}</text>
+        <text>👥 {{activity.capacity}}</text>
+      </view>
+      <view wx:if="{{registrationGroups.length}}" class="sheet-groups">
+        <text class="sheet-groups-label">选择报名分组</text>
+        <view class="sheet-group-list">
+          <view
+            class="sheet-group-card {{registerGroupId === item.id ? 'active' : ''}} {{item.isFull || !item.canSelect ? 'disabled' : ''}}"
+            wx:for="{{registrationGroups}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            data-disabled="{{item.isFull || !item.canSelect ? '1' : '0'}}"
+            bindtap="selectRegisterGroup"
+          >
+            <view class="sheet-group-card-main">
+              <text class="sheet-group-name">{{item.name}}</text>
+            </view>
+            <view class="sheet-group-card-side">
+              <text class="sheet-group-quota {{item.isFull ? 'full' : ''}}">{{item.remainingText}}</text>
+              <text wx:if="{{item.maxParticipants > 0}}" class="sheet-group-total text-muted text-small">/{{item.maxParticipants}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <textarea
+        class="sheet-textarea"
+        placeholder="给主理人留言（选填）：为什么想参加？"
+        maxlength="120"
+        value="{{registerNote}}"
+        bindinput="onRegisterNoteInput"
+      />
+      <view class="sheet-actions">
+        <view class="sheet-btn ghost" bindtap="closeRegisterSheet">取消</view>
+        <view class="sheet-btn primary {{joinSubmitting ? 'disabled' : ''}}" bindtap="confirmRegister">
+          {{joinSubmitting ? '提交中…' : '确认报名'}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showAlbumCaption}}" class="sheet-mask" catchtap="closeAlbumCaption">
+    <view class="sheet-panel" catchtap="noop">
+      <text class="sheet-title">添加照片说明</text>
+      <textarea
+        class="sheet-textarea"
+        placeholder="写一句现场感受（选填）"
+        maxlength="100"
+        value="{{albumCaptionDraft}}"
+        bindinput="onAlbumCaptionInput"
+      />
+      <view class="sheet-actions">
+        <view class="sheet-btn ghost" bindtap="closeAlbumCaption">取消</view>
+        <view class="sheet-btn primary" bindtap="confirmAlbumUpload">上传</view>
+      </view>
+    </view>
+  </view>
+  <privacy-popup show="{{showPrivacyPopup}}" />
+</view>

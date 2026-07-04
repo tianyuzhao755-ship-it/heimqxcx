@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <title>社交活动 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <style>
+    .sa-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0 12px;
+    }
+    .sa-tab {
+      flex: 1;
+      min-width: 72px;
+      min-height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.85);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sa-tab.is-active {
+      background: linear-gradient(135deg, #ffe066, #ffc400);
+      border-color: rgba(230,168,0,.45);
+      color: #5c3d00;
+    }
+    .sa-card {
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.06);
+      background: rgba(255,255,255,.92);
+    }
+    .sa-card h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+    .sa-meta {
+      font-size: 0.78rem;
+      color: var(--mq-muted, #888);
+      line-height: 1.55;
+      margin: 0 0 8px;
+    }
+    .sa-desc {
+      font-size: 0.84rem;
+      color: #444;
+      line-height: 1.55;
+      margin: 0 0 10px;
+      white-space: pre-wrap;
+    }
+    .sa-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .sa-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(255,196,0,.18);
+      color: #7c5200;
+    }
+    .sa-tag.full { background: rgba(239,68,68,.12); color: #b91c1c; }
+    .sa-tag.joined { background: rgba(22,163,74,.12); color: #166534; }
+    .sa-tag.status-upcoming { background: rgba(59,130,246,.12); color: #1d4ed8; }
+    .sa-tag.status-review { background: rgba(255,159,67,.18); color: #c2410c; }
+    .sa-tag.status-ongoing { background: rgba(234,179,8,.18); color: #854d0e; }
+    .sa-tag.status-ended { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-cover {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: rgba(0,0,0,.04);
+    }
+    .sa-cover-preview {
+      width: 100%;
+      max-height: 140px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 8px;
+      display: none;
+    }
+    .sa-cover-preview.visible { display: block; }
+    .sa-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sa-actions .mq-btn { flex: 1; min-width: 96px; min-height: 42px; }
+    .sa-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--mq-muted, #888);
+      font-size: 0.86rem;
+    }
+    .sa-form-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .sa-form-grid textarea.mq-input {
+      min-height: 88px;
+      resize: vertical;
+    }
+    .sa-phone-bar {
+      margin-bottom: 12px;
+    }
+    .sa-list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sa-list-head span {
+      font-size: 0.8rem;
+      color: var(--mq-muted, #888);
+    }
+  </style>
+</head>
+<body class="mq-member" data-member-page="social-activities">
+  <header class="mq-member-hero">
+    <img src="assets/logo-member.png" alt="嘿！煤球" class="mq-logo" width="180" height="auto">
+    <div id="memberNavMount"></div>
+  </header>
+  <main class="mq-member-body">
+    <div class="container">
+      <div class="mq-card">
+        <h1 class="mq-page-title">社交活动</h1>
+        <p class="hint">发布饭搭子、户外、桌游等组局活动，或报名参加其他会员发起的局</p>
+        <div id="offlineBanner" class="mq-error" style="display:none"></div>
+
+        <div class="sa-phone-bar">
+          <div class="mq-field">
+            <label>我的手机号 <small style="font-weight:400;color:var(--mq-muted,#888)">需已完成会员登记</small></label>
+            <input type="tel" class="mq-input" id="phoneInput" placeholder="11 位手机号" maxlength="11" inputmode="numeric" autocomplete="tel">
+          </div>
+        </div>
+
+        <div class="sa-tabs" role="tablist">
+          <button type="button" class="sa-tab is-active" data-tab="browse">浏览活动</button>
+          <button type="button" class="sa-tab" data-tab="publish">发布活动</button>
+          <button type="button" class="sa-tab" data-tab="mine">我的</button>
+        </div>
+
+        <div id="panelBrowse">
+          <div class="sa-list-head">
+            <input type="search" class="mq-input" id="searchInput" placeholder="搜索标题 / 地点" style="flex:1">
+            <select class="mq-input" id="categoryFilter" style="min-width:110px">
+              <option value="">全部分类</option>
+            </select>
+            <button type="button" class="mq-btn mq-btn-ghost" id="btnRefreshBrowse">刷新</button>
+          </div>
+          <p class="sa-meta" id="browseSummary">—</p>
+          <div id="browseList"></div>
+        </div>
+
+        <div id="panelPublish" hidden>
+          <form id="publishForm" class="sa-form-grid">
+            <div class="mq-field">
+              <label>活动标题</label>
+              <input class="mq-input" id="pubTitle" required maxlength="80" placeholder="例如：周末咖啡局 · 认识新朋友">
+            </div>
+            <div class="mq-field">
+              <label>活动分类</label>
+              <select class="mq-input" id="pubCategory" required></select>
+            </div>
+            <div class="mq-field">
+              <label>活动地点</label>
+              <input class="mq-input" id="pubLocation" maxlength="120" placeholder="例如：春熙路某咖啡馆">
+            </div>
+            <div class="mq-field">
+              <label>开始时间</label>
+              <input class="mq-input" id="pubStartAt" type="datetime-local" required>
+            </div>
+            <div class="mq-field">
+              <label>结束时间 <small style="font-weight:400;color:var(--mq-muted,#888)">建议填写，用于自动结束活动</small></label>
+              <input class="mq-input" id="pubEndAt" type="datetime-local">
+            </div>
+            <div class="mq-field">
+              <label>活动封面 <small style="font-weight:400;color:var(--mq-muted,#888)">JPG / PNG / WebP，5MB 以内</small></label>
+              <input type="file" class="mq-input" id="pubCover" accept="image/jpeg,image/png,image/webp">
+              <img class="sa-cover-preview" id="pubCoverPreview" alt="">
+            </div>
+            <div class="mq-field">
+              <label>人数上限 <small style="font-weight:400;color:var(--mq-muted,#888)">0 表示不限</small></label>
+              <input class="mq-input" id="pubMax" type="number" min="0" max="999" value="0">
+            </div>
+            <div class="mq-field">
+              <label>活动介绍</label>
+              <textarea class="mq-input" id="pubDescription" maxlength="2000" placeholder="活动内容、注意事项等"></textarea>
+            </div>
+            <div class="mq-field">
+              <label>联系方式 <small style="font-weight:400;color:var(--mq-muted,#888)">默认使用手机号</small></label>
+              <input class="mq-input" id="pubContact" maxlength="80" placeholder="微信 / 手机号">
+            </div>
+            <button type="submit" class="mq-btn mq-btn-primary" id="btnPublish">发布活动</button>
+            <div class="mq-error" id="publishError"></div>
+          </form>
+        </div>
+
+        <div id="panelMine" hidden>
+          <h2 style="font-size:0.95rem;margin:0 0 8px">我发布的</h2>
+          <div id="minePublished"></div>
+          <h2 style="font-size:0.95rem;margin:18px 0 8px">我报名的</h2>
+          <div id="mineJoined"></div>
+          <div class="mq-error" id="mineError"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="member-api.js"></script>
+  <script src="member-nav.js"></script>
+  <script src="social-activity-api.js"></script>
+  <script src="social-activities.js"></script>
+</body>
+</html>

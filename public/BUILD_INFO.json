@@ -1,0 +1,7 @@
+{
+    "buildStamp":  "20260630-223054",
+    "buildDate":  "2026-06-30T22:30:54.1271833+08:00",
+    "buildDateDisplay":  "2026-06-30 22:30:54",
+    "versionLabel":  "local-dev",
+    "rollbackHint":  "Local refresh via scripts/refresh-local-frontend.ps1"
+}

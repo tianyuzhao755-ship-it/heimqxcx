@@ -1,0 +1,356 @@
+/* 手机端适配 · 安全区 / 触控 / 窄屏布局 */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body.mq-body,
+body.mq-admin {
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0));
+  overflow-x: hidden;
+}
+
+.mq-page-wrap {
+  width: 100%;
+  max-width: 100%;
+  padding-left: max(12px, env(safe-area-inset-left, 12px));
+  padding-right: max(12px, env(safe-area-inset-right, 12px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 24px));
+}
+
+.mq-strip {
+  margin-left: calc(-1 * max(12px, env(safe-area-inset-left, 12px)));
+  margin-right: calc(-1 * max(12px, env(safe-area-inset-right, 12px)));
+}
+
+.mq-header {
+  padding-top: max(4px, env(safe-area-inset-top, 0));
+}
+
+.mq-logo {
+  width: min(180px, 65vw);
+}
+
+.mq-title {
+  font-size: clamp(1.15rem, 4.5vw, 1.35rem);
+}
+
+.mq-rules {
+  font-size: 0.8rem;
+  padding: 12px 14px;
+}
+
+.mq-card {
+  padding: 18px 14px;
+  border-radius: 16px;
+}
+
+.mq-btn {
+  min-height: 48px;
+  padding: 14px 16px;
+  font-size: 1rem;
+  touch-action: manipulation;
+}
+
+.mq-btn-ghost {
+  min-height: 44px;
+}
+
+/* 客户页 · 编号输入（防 iOS 聚焦放大） */
+.my-num-input {
+  width: 100%;
+  max-width: 160px;
+  height: 76px;
+  font-size: max(28px, 1.75rem);
+}
+
+.gender-opt {
+  min-height: 52px;
+  padding: 16px 12px;
+  font-size: 1.05rem;
+}
+
+.num-grid {
+  gap: 6px;
+}
+
+.num-cell {
+  min-height: 52px;
+  min-width: 0;
+  font-size: clamp(0.85rem, 3.2vw, 1rem);
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+
+.num-cell .tag {
+  font-size: 0.5rem;
+}
+
+.chip {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.chip button {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+}
+
+.actions {
+  margin-top: 16px;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.mq-done {
+  padding: 20px 4px;
+}
+
+.mq-done-icon {
+  font-size: 3rem;
+}
+
+/* 成功页 · 手机号绑定（防 flex + width:100% 按钮挤扁输入框） */
+.done-member-link {
+  width: 100%;
+  max-width: 100%;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+.bind-phone-card {
+  width: 100%;
+  max-width: 100%;
+}
+
+.bind-phone-row {
+  flex-direction: column;
+  width: 100%;
+}
+
+.bind-phone-row input,
+.bind-phone-field,
+.bind-phone-input {
+  width: 100%;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+.bind-phone-field {
+  flex-wrap: nowrap;
+}
+
+.bind-phone-prefix {
+  flex: 0 0 auto;
+}
+
+.bind-phone-input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.bind-phone-row .mq-btn,
+.done-member-link .bind-phone-submit {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* 主理人后台 · 手机 */
+body.mq-admin {
+  padding-top: max(12px, env(safe-area-inset-top, 12px));
+}
+
+body.mq-manage.mq-admin,
+body.mq-admin-verify,
+body.mq-ami-page,
+body.mq-index.mq-admin,
+body.mq-admin-shell.mq-admin {
+  padding-top: 0;
+}
+
+body.mq-manage .mq-admin-hero--flat .mq-logo-admin-flat,
+body.mq-admin-verify .mq-admin-hero--flat .mq-logo-admin-flat,
+body.mq-ami-page .mq-admin-hero--flat .mq-logo-admin-flat,
+body.mq-index .mq-admin-hero--flat .mq-logo-admin-flat {
+  width: min(240px, 92vw);
+}
+
+@media (max-width: 640px) {
+  body.mq-admin-shell .mq-admin-shell-logo,
+  body.mq-admin-shell .mq-admin-shell-hero .mq-logo-admin-flat {
+    width: min(280px, 92vw);
+    max-width: none;
+    height: auto;
+    max-height: 119px;
+  }
+
+  body.mq-admin-shell .mq-admin-shell-hero.mq-admin-hero--flat {
+    padding-left: max(12px, env(safe-area-inset-left, 12px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+    padding-bottom: 14px;
+  }
+}
+
+.mq-admin .container {
+  width: 100%;
+  padding-left: max(12px, env(safe-area-inset-left, 12px));
+  padding-right: max(12px, env(safe-area-inset-right, 12px));
+}
+
+.mq-admin .mq-strip {
+  margin-left: calc(-1 * max(12px, env(safe-area-inset-left, 12px)));
+  margin-right: calc(-1 * max(12px, env(safe-area-inset-right, 12px)));
+}
+
+.mq-admin-header .mq-logo {
+  width: min(140px, 50vw);
+}
+
+.mq-admin .mq-card {
+  padding: 16px 14px;
+}
+
+.mq-admin .form-row {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.mq-admin .btn-row {
+  flex-direction: column;
+}
+
+.mq-admin .btn-row .btn-primary,
+.mq-admin .btn-row .btn-secondary,
+.mq-admin .row .btn-primary,
+.mq-admin .row .btn-secondary {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
+
+.mq-admin .row {
+  flex-direction: column;
+}
+
+.mq-admin .row label.btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 12px;
+}
+
+.mq-admin input,
+.mq-admin textarea,
+.mq-admin select {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 12px;
+}
+
+.mq-admin .manual-add {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.mq-admin .manual-add input[type="number"] {
+  width: 100%;
+  max-width: none;
+}
+
+.mq-admin .stats {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.mq-admin .stat .num {
+  font-size: 1.4rem;
+}
+
+.mq-admin .link-box {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  padding: 10px;
+}
+
+.mq-admin .match-item {
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 8px -14px 0;
+  padding: 0 14px 4px;
+  max-width: calc(100% + 28px);
+}
+
+.table-scroll table {
+  min-width: 280px;
+}
+
+.mq-admin th,
+.mq-admin td {
+  padding: 10px 8px;
+  font-size: 0.8rem;
+}
+
+@media (min-width: 641px) {
+  .submission-list .table-scroll table {
+    min-width: 640px;
+  }
+}
+
+.submission-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* 大屏手机 / 小平板：保持居中栏宽 */
+@media (min-width: 481px) {
+  .mq-page-wrap {
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* 超窄屏（如 iPhone SE） */
+@media (max-width: 360px) {
+  .num-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .mq-rules li {
+    padding-left: 14px;
+  }
+
+  .grid-legend {
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+}
+
+/* 横屏时限制高度滚动 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mq-header {
+    padding: 4px 0 10px;
+  }
+
+  .mq-logo {
+    width: 120px;
+    margin-bottom: 6px;
+  }
+
+  .mq-rules {
+    max-height: 80px;
+    overflow-y: auto;
+  }
+}

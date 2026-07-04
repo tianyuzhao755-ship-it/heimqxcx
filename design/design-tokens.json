@@ -1,0 +1,50 @@
+{
+  "project": "嘿! 煤球",
+  "frame": {
+    "width": 375,
+    "height": 812,
+    "device": "iPhone 13 mini"
+  },
+  "colors": {
+    "background": "#000000",
+    "surface": "#1A1A1A",
+    "surfaceElevated": "#2A2A2A",
+    "primary": "#FFD700",
+    "primaryText": "#000000",
+    "textPrimary": "#FFFFFF",
+    "textSecondary": "#999999",
+    "border": "#333333",
+    "canvasGap": "#3C3C3C"
+  },
+  "typography": {
+    "fontFamily": "PingFang SC, SF Pro Text, sans-serif",
+    "titleLarge": { "size": 24, "weight": 700, "lineHeight": 32 },
+    "titleMedium": { "size": 18, "weight": 600, "lineHeight": 26 },
+    "body": { "size": 15, "weight": 400, "lineHeight": 24 },
+    "caption": { "size": 14, "weight": 400, "lineHeight": 20 },
+    "button": { "size": 16, "weight": 600, "lineHeight": 24 }
+  },
+  "radius": {
+    "card": 16,
+    "button": 999,
+    "input": 12,
+    "chip": 20
+  },
+  "spacing": {
+    "pagePadding": 16,
+    "sectionGap": 24,
+    "itemGap": 12
+  },
+  "screens": [
+    { "id": "01", "name": "首页", "file": "01-首页.png" },
+    { "id": "02", "name": "周二匹配页", "file": "02-周二匹配页.png" },
+    { "id": "03", "name": "匹配进行中页", "file": "03-匹配进行中页.png" },
+    { "id": "04", "name": "匹配成功页", "file": "04-匹配成功页.png" },
+    { "id": "05", "name": "发现活动页", "file": "05-发现活动页.png" },
+    { "id": "06", "name": "活动详情页", "file": "06-活动详情页.png" },
+    { "id": "07", "name": "发布活动页", "file": "07-发布活动页.png" },
+    { "id": "08", "name": "个人主页页", "file": "08-个人主页页.png" },
+    { "id": "09", "name": "人格测试问题页", "file": "09-人格测试问题页.png" },
+    { "id": "10", "name": "人格测试结果页", "file": "10-人格测试结果页.png" }
+  ]
+}

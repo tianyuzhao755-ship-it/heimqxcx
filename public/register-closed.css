@@ -1,0 +1,47 @@
+/* 登记关闭页 · 与 select.html 互选介绍同视觉语言 */
+
+.mq-badge-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #f3f4f6;
+  border: 1px solid #ddd;
+  color: #666;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mq-closed-card {
+  text-align: center;
+}
+
+.mq-closed-card .mq-done-icon {
+  font-size: 3rem;
+  margin-bottom: 8px;
+}
+
+.mq-closed-card h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.mq-closed-actions {
+  margin-top: 20px;
+}
+
+.mq-closed-foot {
+  margin-top: 16px;
+  font-size: 0.8rem;
+  color: var(--gray);
+  line-height: 1.55;
+}
+
+.mq-closed-foot a {
+  color: var(--black);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

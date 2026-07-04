@@ -1,0 +1,25 @@
+<view class="chat-page">
+  <view class="page-header">
+    <view class="icon-btn" bindtap="goBack">←</view>
+    <view class="chat-header-center">
+      <text class="chat-name">{{friendName}}</text>
+      <text class="chat-status">在线 · 匹配好友</text>
+    </view>
+    <view class="icon-btn placeholder" />
+  </view>
+
+  <scroll-view scroll-y class="msg-list" scroll-into-view="{{scrollTo}}">
+    <view wx:for="{{messages}}" wx:key="id" id="msg-{{item.id}}" class="msg-row {{item.role === 'user' ? 'right' : ''}}">
+      <view class="bubble {{item.role}}">
+        <text>{{item.content}}</text>
+        <text class="time text-small">{{item.timestamp}}</text>
+      </view>
+    </view>
+    <view wx:if="{{sending}}" class="typing-hint text-muted text-small">对方正在输入...</view>
+  </scroll-view>
+
+  <view class="input-bar">
+    <input class="msg-input" placeholder="跟匹配好友打个招呼..." value="{{inputText}}" bindinput="onInput" confirm-type="send" bindconfirm="send" disabled="{{sending}}" />
+    <view class="send-icon-btn {{!inputText || sending ? 'disabled' : ''}}" bindtap="send">➤</view>
+  </view>
+</view>

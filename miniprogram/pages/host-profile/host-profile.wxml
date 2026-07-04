@@ -1,0 +1,89 @@
+<view class="host-page" style="{{pageStyle}}">
+  <view class="page-header" style="{{navStyle}}">
+    <view class="icon-btn" bindtap="goBack">←</view>
+    <text class="page-header-title">{{pageTitle}}</text>
+    <view class="icon-btn placeholder" />
+  </view>
+
+  <view wx:if="{{loading}}" class="host-loading text-muted">加载中…</view>
+  <view wx:elif="{{loadError}}" class="host-loading">
+    <text class="text-muted">{{loadError}}</text>
+    <view class="retry-btn" bindtap="loadHost">重试</view>
+  </view>
+
+  <scroll-view wx:else scroll-y class="host-scroll" enable-back-to-top>
+    <view class="profile-shell">
+      <view class="profile-card">
+        <view class="avatar-ring">
+          <image class="avatar-img" src="{{host.avatar}}" mode="aspectFill" />
+        </view>
+        <text class="profile-name">{{host.name}}</text>
+        <view class="profile-tags">
+          <text class="profile-tag">{{host.hostTag}}</text>
+          <text wx:if="{{host.city}}" class="profile-city">{{host.city}}</text>
+        </view>
+        <view wx:if="{{host.bio}}" class="profile-bio">
+          <text class="profile-bio-text">{{host.bio}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{host.isHost}}" class="stats-card">
+        <view class="stat-item">
+          <text class="stat-num">{{host.activityCount}}</text>
+          <text class="stat-label">发起活动</text>
+        </view>
+        <view class="stat-divider" />
+        <view class="stat-item">
+          <text class="stat-num">{{host.totalParticipants}}</text>
+          <text class="stat-label">累计参与</text>
+        </view>
+      </view>
+
+      <view wx:if="{{canViewPhone}}" class="contact-card">
+        <view class="contact-card-head">
+          <text class="contact-card-title">联系方式</text>
+          <text class="contact-card-hint text-muted text-small">仅主理人可见</text>
+        </view>
+        <view wx:if="{{!phoneRevealed}}" class="contact-reveal-btn" bindtap="revealContactPhone">
+          查看手机号码
+        </view>
+        <view wx:else class="contact-revealed">
+          <text class="contact-phone" selectable>{{phoneDisplay}}</text>
+          <view class="contact-copy-btn" bindtap="copyContactPhone">复制号码</view>
+        </view>
+      </view>
+
+      <view wx:if="{{host.isHost}}" class="section-block">
+        <view class="section-head">
+          <text class="section-title">TA 的活动</text>
+          <text wx:if="{{activities.length}}" class="section-count text-muted text-small">{{activities.length}} 场</text>
+        </view>
+
+        <view wx:if="{{!activities.length}}" class="empty-block">
+          <text class="text-muted">还没有公开活动</text>
+        </view>
+
+        <view wx:else class="host-activities">
+          <view
+            class="host-activity-card"
+            wx:for="{{activities}}"
+            wx:key="activityId"
+            bindtap="openActivity"
+            data-id="{{item.activityId}}"
+          >
+            <image class="host-activity-cover" src="{{item.image}}" mode="aspectFill" />
+            <view class="host-activity-info">
+              <text class="host-activity-title">{{item.title}}</text>
+              <text class="host-activity-meta text-muted text-small">{{item.category}} · {{item.date}}</text>
+              <view class="host-activity-social">
+                <text class="host-activity-meta text-muted text-small">{{item.participantJoinText}}</text>
+                <text class="host-activity-capacity">{{item.capacity}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="scroll-bottom-spacer" />
+  </scroll-view>
+</view>

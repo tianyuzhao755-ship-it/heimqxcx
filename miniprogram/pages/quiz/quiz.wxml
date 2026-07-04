@@ -1,0 +1,162 @@
+<!-- 加载中 -->
+<view class="quiz-page loading-page" wx:if="{{phase === 'loading'}}">
+  <view class="quiz-topbar">
+    <view class="quiz-nav-bar" style="{{navStyle}}">
+      <view class="exit-btn" bindtap="exitQuiz">
+        <text class="exit-icon">✕</text>
+        <text class="exit-label">退出</text>
+      </view>
+    </view>
+  </view>
+  <view class="loading-body">
+    <text class="quiz-label">COAL PERSONALITY QUIZ</text>
+    <text class="loading-text">题目加载中…</text>
+    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+</view>
+
+<!-- 引导页（未登记时） -->
+<view class="quiz-page intro-page" wx:elif="{{phase === 'intro'}}">
+  <view class="quiz-topbar">
+    <view class="quiz-nav-bar" style="{{navStyle}}">
+      <view class="exit-btn" bindtap="exitQuiz">
+        <text class="exit-icon">✕</text>
+        <text class="exit-label">退出</text>
+      </view>
+    </view>
+    <view class="quiz-progress-row">
+      <text class="progress-badge">煤球三观测评</text>
+    </view>
+  </view>
+
+  <view class="intro-body">
+    <text class="quiz-label">COAL PERSONALITY QUIZ</text>
+    <text class="intro-title">嘿！煤球 · 同频三观测评</text>
+    <text class="intro-copy">{{introText || '66 道题通过你的日常选择，帮你看清相处节奏、个人三观读解与相处心愿，用于同频匹配，非心理诊断 🖤💛'}}</text>
+    <view class="intro-list">
+      <text class="intro-item">· 约 12 分钟 · 点选自动下一题</text>
+      <text class="intro-item">· 答案没有对错，凭第一直觉作答即可</text>
+      <text class="intro-item">· 完成后生成专属煤球画像（16 型四轴编码）</text>
+    </view>
+    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+
+  <view class="intro-actions">
+    <view class="btn-primary {{starting ? 'disabled' : ''}}" bindtap="onStartQuiz">{{starting ? '准备中…' : '开始测评 ✨'}}</view>
+    <view class="btn-secondary" bindtap="goToProfileEdit">先去登记资料</view>
+    <text class="error-text" wx:if="{{error}}">{{error}}</text>
+  </view>
+</view>
+
+<!-- 答题页 -->
+<view class="quiz-page quiz-page--active" wx:elif="{{phase === 'quiz'}}">
+  <view class="quiz-topbar">
+    <view class="quiz-nav-bar" style="{{navStyle}}">
+      <view class="exit-btn" bindtap="exitQuiz">
+        <text class="exit-icon">✕</text>
+        <text class="exit-label">退出</text>
+      </view>
+    </view>
+    <view class="quiz-progress-row">
+      <text class="progress-badge">{{progressText}}</text>
+    </view>
+  </view>
+
+  <view class="quiz-body">
+    <text class="quiz-label">COAL PERSONALITY QUIZ</text>
+    <text class="choice-hint">{{choiceHint}}</text>
+    <text class="quiz-question">{{current.text}}</text>
+    <image class="quiz-ball {{step % 2 === 0 ? 'flip' : ''}}" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+
+  <view class="quiz-options">
+    <block wx:if="{{current.type === 'likert'}}">
+      <view
+        wx:for="{{likertOptions}}"
+        wx:key="value"
+        class="option-btn {{selectedValue === item.value ? 'selected' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="selectLikert"
+      >
+        <text>{{item.text}}</text>
+        <view class="option-letter">{{item.letter}}</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view
+        wx:for="{{current.options}}"
+        wx:key="index"
+        class="option-btn {{selectedValue === item.index ? 'selected' : ''}}"
+        data-value="{{item.index}}"
+        bindtap="selectChoice"
+      >
+        <text>{{item.label}}</text>
+        <view class="option-letter">{{index + 1}}</view>
+      </view>
+    </block>
+
+    <view class="quiz-nav-row">
+      <view class="nav-btn nav-btn-ghost {{canGoPrev ? '' : 'disabled'}}" bindtap="goPrev">上一题</view>
+      <view class="nav-btn nav-btn-primary" bindtap="goNext">{{isLastQuestion ? '提交 · 看煤球画像 ✨' : '下一题'}}</view>
+    </view>
+
+    <view class="progress-bar">
+      <view class="progress-fill" style="width: {{progressPercent}}%" />
+    </view>
+    <text class="error-text" wx:if="{{error}}">{{error}}</text>
+  </view>
+</view>
+
+<!-- 提交中 -->
+<view class="quiz-page loading-page" wx:elif="{{phase === 'submitting'}}">
+  <view class="loading-body">
+    <text class="quiz-label">COAL PERSONALITY QUIZ</text>
+    <text class="loading-text">测算中…</text>
+    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+</view>
+
+<!-- 结果页 -->
+<view class="result-page" wx:elif="{{phase === 'result'}}">
+  <view class="quiz-topbar result-topbar">
+    <view class="quiz-nav-bar" style="{{navStyle}}">
+      <view class="exit-btn" bindtap="exitQuiz">
+        <text class="exit-icon">✕</text>
+        <text class="exit-label">退出</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="result-header">
+    <text class="result-label">TEST RESULT</text>
+    <text class="result-sub text-muted text-small">你的煤球社交人格是：</text>
+    <text class="result-title text-accent">{{result.emoji}} "{{result.title}}"</text>
+    <text class="result-code text-muted text-small" wx:if="{{result.code}}">{{result.code}}</text>
+    <text class="result-traits text-muted text-small" wx:if="{{result.traits}}">{{result.traits}}</text>
+    <text class="result-tagline text-muted text-small" wx:if="{{result.tagline}}">{{result.tagline}}</text>
+  </view>
+
+  <view class="result-visual">
+    <view class="result-glow" />
+    <image class="result-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+
+  <view class="result-card card">
+    <text class="result-desc">{{result.description}}</text>
+    <view class="result-match" wx:if="{{result.matchHint}}">
+      <text>🏆 {{result.matchHint}}</text>
+    </view>
+    <view class="result-fortune" wx:if="{{result.meiqiuFortune && result.meiqiuFortune.verse}}">
+      <text class="fortune-label">{{result.meiqiuFortune.headline || '煤球小玄学 · 随手一签'}}</text>
+      <text class="fortune-verse">{{result.meiqiuFortune.verse}}</text>
+    </view>
+  </view>
+
+  <view class="result-actions">
+    <view class="btn-row">
+      <view class="btn-secondary flex1" bindtap="saveImage">📷 保存图片</view>
+      <view class="btn-primary flex1" bindtap="shareResult">分享结果</view>
+    </view>
+    <view class="reset-btn text-muted text-small" bindtap="resetQuiz">重新测评 🔄</view>
+  </view>
+</view>

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js" data-admin-page="social-activity-admin"></script>
+  <title>活动管理 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <link rel="stylesheet" href="member-features.css">
+  <style>
+    .sa-admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .sa-admin-toolbar .mq-input,
+    .sa-admin-toolbar select {
+      flex: 1;
+      min-width: 120px;
+      min-height: 42px;
+    }
+    .sa-pending-chip {
+      position: relative;
+      border-color: rgba(255,159,67,.5);
+      background: rgba(255,159,67,.12);
+      color: #c2410c;
+      font-weight: 700;
+    }
+    .sa-pending-chip.on {
+      background: #ff9f43;
+      color: #fff;
+      border-color: #ff9f43;
+    }
+    .sa-admin-table-wrap { overflow-x: auto; }
+    .sa-admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .sa-admin-table th,
+    .sa-admin-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .sa-admin-table th { white-space: nowrap; color: #666; font-weight: 600; }
+    .sa-admin-table tbody tr.sa-row-clickable {
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .sa-admin-table tbody tr.sa-row-clickable:hover {
+      background: rgba(255,196,0,.08);
+    }
+    .sa-admin-table tbody tr.sa-row-pending {
+      border-left: 3px solid #ff9f43;
+    }
+    .sa-admin-table tbody tr.sa-row-pending td:first-child {
+      padding-left: 5px;
+    }
+    .sa-admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sa-admin-actions .btn-mini { min-height: 32px; padding: 0 10px; font-size: 0.76rem; }
+    .sa-status {
+      display: inline-flex;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sa-status.upcoming { background: rgba(59,130,246,.12); color: #1d4ed8; }
+    .sa-status.ongoing { background: rgba(234,179,8,.18); color: #854d0e; }
+    .sa-status.ended { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-status.open { background: rgba(59,130,246,.12); color: #1d4ed8; }
+    .sa-status.closed { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-status.draft { background: rgba(234,179,8,.15); color: #854d0e; }
+    .sa-status.cancelled { background: rgba(239,68,68,.12); color: #b91c1c; }
+    .sa-status.pending_review { background: rgba(255,159,67,.18); color: #c2410c; }
+    .sa-review-panel {
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,159,67,.35);
+      background: rgba(255,159,67,.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .sa-review-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .sa-review-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sa-review-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #ff9f43;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .sa-review-head-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sa-review-list {
+      display: grid;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .sa-review-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    }
+    .sa-review-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sa-review-card-inner {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .sa-review-cover {
+      flex: 0 0 72px;
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f3f4f6;
+    }
+    .sa-review-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-review-cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #bbb;
+    }
+    .sa-review-body { flex: 1; min-width: 0; }
+    .sa-review-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+    .sa-review-meta {
+      font-size: 0.76rem;
+      color: #666;
+      line-height: 1.55;
+    }
+    .sa-review-desc {
+      font-size: 0.76rem;
+      color: #444;
+      line-height: 1.5;
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sa-review-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sa-review-actions .btn-mini { flex: 1; min-width: 0; justify-content: center; }
+    .btn-approve {
+      background: rgba(34,197,94,.15);
+      color: #15803d;
+      border: 1px solid rgba(34,197,94,.35);
+    }
+    .btn-approve:hover { background: rgba(34,197,94,.25); }
+    .btn-reject {
+      background: rgba(239,68,68,.12);
+      color: #b91c1c;
+      border: 1px solid rgba(239,68,68,.35);
+    }
+    .btn-reject:hover { background: rgba(239,68,68,.2); }
+    .sa-edit-drawer { width: min(520px, 100vw); }
+    .sa-drawer-pending-banner {
+      padding: 10px 16px;
+      background: rgba(255,159,67,.15);
+      border-bottom: 1px solid rgba(255,159,67,.3);
+      font-size: 0.82rem;
+      color: #9a3412;
+      line-height: 1.5;
+    }
+    .sa-form-section {
+      grid-column: 1 / -1;
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #888;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sa-editor-grid {
+      display: grid;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .sa-editor-grid.two-col { grid-template-columns: 1fr 1fr; }
+    }
+    .sa-cover-field {
+      grid-column: 1 / -1;
+    }
+    .sa-cover-preview-wrap {
+      margin-top: 8px;
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+    .sa-cover-preview-wrap img {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 10px;
+      display: block;
+    }
+    .sa-cover-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-height: 28px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+    .sa-reg-list {
+      margin-top: 12px;
+      max-height: 200px;
+      overflow: auto;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 10px;
+    }
+    .sa-reg-list table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .sa-reg-list th, .sa-reg-list td { padding: 8px; border-bottom: 1px solid rgba(0,0,0,.05); }
+    .sa-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(12px);
+      z-index: 900;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      max-width: min(90vw, 420px);
+      text-align: center;
+    }
+    .sa-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .sa-toast.ok { background: #15803d; color: #fff; }
+    .sa-toast.err { background: #b91c1c; color: #fff; }
+    .sa-toast.info { background: #111; color: #ffc400; }
+    .sa-drawer-foot-pending .btn-approve { flex: 1.2; }
+    /* 粗门风扩展 */
+    .sa-stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .sa-stats-row { grid-template-columns: repeat(4, 1fr); }
+    }
+    .sa-stat-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .sa-stat-card strong {
+      display: block;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      color: #111;
+    }
+    .sa-stat-card span {
+      font-size: 0.76rem;
+      color: #888;
+    }
+    .sa-stat-card.pending strong { color: #c2410c; }
+    .sa-time-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sa-chip {
+      border: 1px solid rgba(0,0,0,.1);
+      background: #fff;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .sa-chip.on {
+      background: #111;
+      color: #ffc400;
+      border-color: #111;
+      font-weight: 700;
+    }
+    .sa-view-toggle {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .sa-view-toggle button.on {
+      background: rgba(255,196,0,.25);
+      border-color: #ffc400;
+    }
+    .sa-card-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 640px) {
+      .sa-card-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 960px) {
+      .sa-card-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .sa-event-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: box-shadow .15s, transform .15s;
+    }
+    .sa-event-card:hover {
+      box-shadow: 0 8px 24px rgba(0,0,0,.08);
+      transform: translateY(-1px);
+    }
+    .sa-event-card-cover {
+      position: relative;
+      height: 140px;
+      background: linear-gradient(135deg, #1a1a1a, #333);
+    }
+    .sa-event-card-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-event-card-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0,0,0,.55);
+      color: #ffc400;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .sa-event-card-body { padding: 12px; }
+    .sa-event-card-body h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+    .sa-event-card-meta {
+      font-size: 0.76rem;
+      color: #666;
+      line-height: 1.5;
+    }
+    .sa-event-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.76rem;
+    }
+    .sa-avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+    .sa-avatar-stack span {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffc400;
+      color: #111;
+      font-size: 0.65rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      margin-left: -6px;
+    }
+    .sa-avatar-stack span:first-child { margin-left: 0; }
+    .sa-drawer-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 16px 12px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      overflow-x: auto;
+    }
+    .sa-drawer-tab {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #666;
+    }
+    .sa-drawer-tab.on {
+      background: rgba(255,196,0,.2);
+      color: #111;
+      font-weight: 700;
+    }
+    .sa-tab-panel { display: none; }
+    .sa-tab-panel.on { display: block; }
+    .sa-feed-list, .sa-album-grid { margin-top: 8px; }
+    .sa-feed-item {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .sa-feed-item-body { flex: 1; min-width: 0; }
+    .sa-feed-item-body strong { font-size: 0.82rem; }
+    .sa-feed-item-body p {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #333;
+    }
+    .sa-feed-item time {
+      font-size: 0.72rem;
+      color: #999;
+    }
+    .sa-album-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .sa-album-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: #f3f4f6;
+    }
+    .sa-album-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-album-item .btn-mini {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 0.68rem;
+    }
+    .sa-host-card {
+      background: rgba(255,196,0,.1);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+    .sa-host-card h4 { margin: 0 0 6px; }
+    .sa-host-card p { margin: 0; font-size: 0.82rem; color: #555; line-height: 1.5; }
+  </style>
+</head>
+<body class="mq-admin" data-admin-page="social-activity-admin">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+    <div class="container mq-manage-wrap">
+      <div class="mq-admin-intro">
+        <h1 class="mq-admin-title">社交活动管理</h1>
+        <p>粗门风活动后台：审核、报名、动态与影集一站式管理，与小程序发现页数据同步</p>
+        <div id="adminNavMount"></div>
+      </div>
+
+      <div class="mq-card" id="pinGate">
+        <h2>🔐 管理 PIN</h2>
+        <p class="hint">默认 PIN：<strong>8888</strong></p>
+        <div class="mq-pin-gate">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
+          <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入活动管理</button>
+          <div class="error" id="pinError"></div>
+        </div>
+      </div>
+
+      <div id="adminMain" hidden>
+        <div class="sa-stats-row" id="statsRow">
+          <div class="sa-stat-card"><strong id="statTotal">—</strong><span>全部活动</span></div>
+          <div class="sa-stat-card pending"><strong id="statPending">—</strong><span>待审核</span></div>
+          <div class="sa-stat-card"><strong id="statToday">—</strong><span>今日活动</span></div>
+          <div class="sa-stat-card"><strong id="statRegs">—</strong><span>总报名</span></div>
+        </div>
+
+        <div class="sa-time-chips" id="timeChips">
+          <button type="button" class="sa-chip on" data-when="">全部时间</button>
+          <button type="button" class="sa-chip" data-when="today">今天</button>
+          <button type="button" class="sa-chip" data-when="week">本周</button>
+          <button type="button" class="sa-chip" data-when="weekend">周末</button>
+        </div>
+
+        <div class="sa-admin-toolbar">
+          <input type="search" class="mq-input" id="searchInput" placeholder="搜索标题 / 地点 / 发起人">
+          <select class="mq-input" id="statusFilter">
+            <option value="">全部状态</option>
+            <option value="pending_review">待审核</option>
+            <option value="upcoming">报名中</option>
+            <option value="ongoing">进行中</option>
+            <option value="ended">活动结束</option>
+            <option value="draft">草稿</option>
+            <option value="cancelled">已取消</option>
+          </select>
+          <select class="mq-input" id="categoryFilter">
+            <option value="">全部分类</option>
+          </select>
+          <button type="button" class="btn-secondary sa-pending-chip" id="btnPendingFilter" hidden>
+            待审核 <span id="pendingChipCount">0</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btnRefresh">刷新</button>
+          <button type="button" class="btn-primary" id="btnCreate">新建活动</button>
+          <div class="sa-view-toggle">
+            <button type="button" class="btn-secondary btn-mini on" id="btnViewCards" aria-pressed="true">卡片</button>
+            <button type="button" class="btn-secondary btn-mini" id="btnViewTable" aria-pressed="false">列表</button>
+          </div>
+        </div>
+
+        <section class="sa-review-panel" id="reviewPanel" hidden>
+          <div class="sa-review-head">
+            <h2>待审核 <span class="sa-review-count" id="pendingCount">0</span></h2>
+            <div class="sa-review-head-actions">
+              <button type="button" class="btn-secondary btn-mini btn-approve" id="btnApproveAll" hidden>全部通过</button>
+            </div>
+          </div>
+          <p class="hint" style="margin:0 0 10px">点击卡片可查看详情并编辑；「通过」将立即上架至社交活动页</p>
+          <div class="sa-review-list" id="pendingList"></div>
+        </section>
+
+        <p class="hint" id="listSummary">—</p>
+        <div class="sa-card-grid" id="cardGrid" hidden></div>
+        <div class="sa-admin-table-wrap" id="tableWrap">
+          <table class="sa-admin-table">
+            <thead>
+              <tr>
+                <th>活动</th>
+                <th>分类</th>
+                <th>发布时间</th>
+                <th>活动时间</th>
+                <th>地点</th>
+                <th>报名</th>
+                <th>发起人</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="activityTableBody"></tbody>
+          </table>
+        </div>
+        <div class="mq-admin-pagination" id="activityPagination" hidden></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 活动编辑抽屉 -->
+  <div class="mq-drawer-backdrop hidden" id="editDrawerBackdrop"></div>
+  <aside class="mq-drawer sa-edit-drawer hidden" id="editDrawer" aria-hidden="true">
+    <div class="mq-drawer-head">
+      <div>
+        <h2 id="editorTitle">编辑活动</h2>
+        <p id="editorSub">—</p>
+      </div>
+      <button type="button" class="mq-drawer-close" id="btnCloseEditor" aria-label="关闭">✕</button>
+    </div>
+    <div class="sa-drawer-pending-banner hidden" id="drawerPendingBanner">
+      此活动待审核，修改后可直接「保存并通过」，或单独「通过」/「拒绝」
+    </div>
+    <div class="sa-drawer-tabs" id="drawerTabs" hidden>
+      <button type="button" class="sa-drawer-tab on" data-tab="edit">编辑</button>
+      <button type="button" class="sa-drawer-tab" data-tab="regs">报名</button>
+      <button type="button" class="sa-drawer-tab" data-tab="feed">动态</button>
+      <button type="button" class="sa-drawer-tab" data-tab="album">影集</button>
+      <button type="button" class="sa-drawer-tab" data-tab="host">主理人</button>
+    </div>
+    <div class="mq-drawer-body">
+      <div class="sa-tab-panel on" id="tabEdit">
+      <form id="editorForm" class="sa-editor-grid two-col">
+        <p class="sa-form-section">基本信息</p>
+        <div class="mq-field">
+          <label>活动标题</label>
+          <input class="mq-input" id="editTitle" required maxlength="80">
+        </div>
+        <div class="mq-field">
+          <label>活动分类</label>
+          <select class="mq-input" id="editCategory" required></select>
+        </div>
+        <div class="mq-field">
+          <label>发布状态</label>
+          <select class="mq-input" id="editStatus">
+            <option value="published">已发布（按时间自动显示报名中/进行中/结束）</option>
+            <option value="draft">草稿</option>
+            <option value="cancelled">已取消</option>
+          </select>
+        </div>
+        <div class="mq-field">
+          <label>人数上限（0=不限）</label>
+          <input class="mq-input" id="editMax" type="number" min="0" max="999">
+        </div>
+        <p class="sa-form-section">时间地点</p>
+        <div class="mq-field">
+          <label>开始时间</label>
+          <input class="mq-input" id="editStartAt" type="datetime-local" required>
+        </div>
+        <div class="mq-field">
+          <label>结束时间</label>
+          <input class="mq-input" id="editEndAt" type="datetime-local">
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>地点</label>
+          <input class="mq-input" id="editLocation" maxlength="120">
+        </div>
+        <p class="sa-form-section">发起人</p>
+        <div class="mq-field">
+          <label>发起人姓名</label>
+          <input class="mq-input" id="editCreatorName" maxlength="40">
+        </div>
+        <div class="mq-field">
+          <label>发起人手机</label>
+          <input class="mq-input" id="editCreatorPhone" inputmode="numeric" maxlength="11">
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>联系方式</label>
+          <input class="mq-input" id="editContact" maxlength="80">
+        </div>
+        <p class="sa-form-section">详情</p>
+        <div class="mq-field sa-cover-field">
+          <label>活动封面</label>
+          <input type="file" class="mq-input" id="editCover" accept="image/jpeg,image/png,image/webp">
+          <div class="sa-cover-preview-wrap" id="coverPreviewWrap" hidden>
+            <img id="editCoverPreview" alt="封面预览">
+            <button type="button" class="btn-secondary btn-mini sa-cover-remove" id="btnClearCover">清除</button>
+          </div>
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>活动介绍</label>
+          <textarea class="mq-input" id="editDescription" rows="4" maxlength="2000"></textarea>
+        </div>
+        <div class="error" id="editorError" style="grid-column:1/-1"></div>
+      </form>
+      </div>
+      <div class="sa-tab-panel" id="tabRegs">
+      <div id="registrationsPanel">
+        <h3 style="font-size:0.92rem;margin:16px 0 8px;display:flex;align-items:center;gap:8px">
+          报名名单 <span class="sa-review-count" id="regCountBadge" style="min-width:24px;height:24px;font-size:0.76rem">0</span>
+        </h3>
+        <div class="sa-reg-list">
+          <table>
+            <thead>
+              <tr><th>姓名</th><th>手机</th><th>备注</th><th>报名时间</th><th>签到</th></tr>
+            </thead>
+            <tbody id="regTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+      <div class="sa-tab-panel" id="tabFeed">
+        <p class="hint">活动动态（与小程序活动详情页同步）</p>
+        <div class="sa-feed-list" id="feedList"><p class="hint">选择活动后加载</p></div>
+      </div>
+      <div class="sa-tab-panel" id="tabAlbum">
+        <p class="hint">活动影集</p>
+        <div class="sa-album-grid" id="albumGrid"><p class="hint">选择活动后加载</p></div>
+      </div>
+      <div class="sa-tab-panel" id="tabHost">
+        <div class="sa-host-card" id="hostCard"><p class="hint">主理人信息加载中…</p></div>
+      </div>
+    </div>
+    <div class="mq-drawer-foot" id="drawerFoot">
+      <button type="button" class="btn-secondary danger" id="btnDelete" hidden>删除</button>
+      <button type="button" class="btn-secondary btn-reject" id="btnDrawerReject" hidden>拒绝</button>
+      <button type="button" class="btn-secondary" id="btnDrawerSave">保存</button>
+      <button type="button" class="btn-primary btn-approve" id="btnDrawerApprove" hidden>通过</button>
+      <button type="button" class="btn-primary" id="btnDrawerSaveApprove" hidden>保存并通过</button>
+      <button type="button" class="btn-primary" id="btnDrawerCreate" hidden>创建活动</button>
+    </div>
+  </aside>
+
+  <div class="sa-toast" id="saToast" role="status" aria-live="polite"></div>
+
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="social-activity-api.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="social-activity-admin.js"></script>
+</body>
+</html>

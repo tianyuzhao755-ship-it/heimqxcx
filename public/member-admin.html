@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js" data-admin-page="member-verify"></script>
+  <title>会员后台 · 嘿！煤球</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <link rel="stylesheet" href="member-features.css">
+</head>
+<body class="mq-admin mq-admin-verify" data-admin-page="member-verify">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="container mq-manage-wrap">
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">会员验证工具</h1>
+      <p>扫码 / 手机号验证会员身份 · 核实是否过期</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div class="mq-verify-banner">
+      本页专注<strong>现场验码</strong>。完整资料管理、约会安排、智能匹配请使用
+      <a href="member-manage.html">相亲会员管理平台</a>。
+    </div>
+
+    <!-- PIN 验证 -->
+    <div class="mq-card" id="pinGate">
+      <h2>🔐 管理 PIN</h2>
+      <p class="hint">默认 PIN：<strong>8888</strong>（可在配置中修改）</p>
+      <div class="mq-pin-gate">
+        <div class="mq-field">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input">
+        </div>
+        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入后台</button>
+        <div class="error" id="pinError"></div>
+      </div>
+    </div>
+
+    <div id="adminMain" hidden>
+      <div class="mq-dash-hero">
+        <div class="mq-dash-hero-bg" aria-hidden="true"></div>
+        <div class="mq-dash-hero-inner">
+          <img src="assets/meiqiu-mascot-overview.png" alt="" class="mq-dash-mascot" width="72" height="72">
+          <div class="mq-dash-hero-text">
+            <p class="mq-dash-hero-tag"><span class="mq-sparkle" aria-hidden="true">✦</span> 现场验码</p>
+            <h2 class="mq-dash-hero-title mq-dash-display">嘿！MeetU · 验码台</h2>
+            <p class="mq-dash-hero-sub" id="verifyHeroSub">扫码或手机号验证 · 记录今日到场会员</p>
+          </div>
+          <div class="mq-dash-hero-sparkles" aria-hidden="true">✦ ✦ ✦</div>
+        </div>
+      </div>
+
+      <div class="mq-dash-kpi-row">
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">✅</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="statVerifiedToday">0</div>
+            <div class="l">今日验证</div>
+            <div class="sub" id="statVerifiedTodaySub">仅显示今日</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">👤</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="statValidToday">0</div>
+            <div class="l">今日有效</div>
+            <div class="sub">会员未过期</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi mq-dash-kpi-warn" id="statExpiredCard">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">⏰</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="statExpiredToday">0</div>
+            <div class="l">今日过期</div>
+            <div class="sub">验码时已过期</div>
+          </div>
+        </div>
+        <div class="mq-dash-kpi">
+          <div class="mq-dash-kpi-icon" aria-hidden="true">📊</div>
+          <div class="mq-dash-kpi-body">
+            <div class="n" id="statTotal">0</div>
+            <div class="l">会员总数</div>
+            <div class="sub" id="statMemberSub">有效 0 · 过期 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mq-card mq-dash-panel">
+        <div class="mq-list-head">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 扫码验证</h2>
+        </div>
+        <p class="hint mq-dash-hint">扫描客户会员二维码，即时查看是否过期</p>
+        <div class="scan-toggle">
+          <button type="button" class="on" id="btnCamScan">摄像头扫码</button>
+          <button type="button" id="btnManualScan">手机号验证</button>
+        </div>
+        <div id="camPanel">
+          <div class="mq-scan-actions" id="scanControls">
+            <button type="button" id="btnStartCam">📷 点击开启摄像头扫码</button>
+            <button type="button" id="btnPhotoScan">🖼 从相册选图识别</button>
+            <button type="button" id="btnStopCam" hidden>停止扫码</button>
+            <input type="file" id="qrFileInput" accept="image/*" capture="environment">
+          </div>
+          <p class="mq-scan-status" id="scanStatus" aria-live="polite"></p>
+          <div class="mq-scan-box">
+            <div id="qrReader">
+              <div class="mq-scan-idle" id="scanIdle">
+                <p>点击下方按钮开启摄像头，对准会员二维码连续扫描</p>
+              </div>
+            </div>
+            <div id="qrFileReader" style="position:absolute;width:320px;height:320px;left:-9999px;top:0;opacity:0;pointer-events:none;overflow:hidden" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div id="manualPanel" hidden>
+          <p class="mq-phone-hint">输入<strong>全手机号或后四位</strong>验证身份；后四位匹配多人时请点选确认（扫码仍使用会员二维码）。</p>
+          <div class="manual-verify">
+            <input type="tel" id="manualPhone" placeholder="全手机号或后四位" maxlength="11" inputmode="numeric" autocomplete="tel">
+            <button type="button" id="btnManualVerify">验证</button>
+          </div>
+          <div id="phonePickList" class="mq-phone-pick hidden" hidden></div>
+        </div>
+        <div id="verifyResult"></div>
+      </div>
+
+      <div class="mq-card mq-dash-panel mq-dash-recent-card">
+        <div class="mq-list-head">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 今日已验证</h2>
+          <button type="button" class="mq-dash-head-btn" id="btnRefreshVerified">刷新</button>
+        </div>
+        <p class="hint mq-dash-hint">仅显示当天验码记录 · 次日自动清空 · 累计验码次数保存在会员资料</p>
+        <div class="mq-toolbar">
+          <input type="search" id="verifiedSearchInput" placeholder="搜索姓名 / 手机号 / 会员号">
+          <div class="mq-result-bar">
+            <span id="verifiedResultCount">共 0 条</span>
+          </div>
+        </div>
+        <div id="verifiedList" class="mq-admin-verify-list"></div>
+        <div class="mq-admin-pagination" id="verifiedPagination" hidden>
+          <span class="hint" id="verifiedPageInfo">第 1 / 1 页</span>
+          <div class="mq-admin-pagination-btns">
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnVerifiedPrev">上一页</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnVerifiedNext">下一页</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mq-card mq-dash-panel">
+        <div class="mq-list-head">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 快速查会员</h2>
+          <button type="button" class="mq-dash-head-btn mq-dash-head-btn--secondary" id="btnRefresh">刷新列表</button>
+        </div>
+
+        <div class="mq-toolbar">
+          <input type="search" id="searchInput" placeholder="搜索姓名 / 手机号 / 会员号">
+          <div class="mq-filter-row">
+            <select id="filterStatus">
+              <option value="">全部状态</option>
+              <option value="active">有效会员</option>
+              <option value="expired">已过期</option>
+            </select>
+            <select id="filterGender">
+              <option value="">全部性别</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+            <select id="filterSort">
+              <option value="newest">登记时间 ↓</option>
+              <option value="oldest">登记时间 ↑</option>
+              <option value="expire">到期时间</option>
+              <option value="name">姓名 A-Z</option>
+            </select>
+          </div>
+          <div class="mq-result-bar">
+            <span id="resultCount">共 0 条</span>
+            <button type="button" class="link-btn" id="btnClearFilter">清除筛选</button>
+          </div>
+        </div>
+
+        <div class="mq-export-row">
+          <button type="button" class="btn-primary mq-btn-sm" id="btnExportFiltered">导出 CSV</button>
+          <a class="btn-secondary mq-btn-sm" href="member-manage.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">完整管理 →</a>
+        </div>
+
+        <div id="memberList"></div>
+        <div class="mq-admin-pagination" id="memberPagination" hidden>
+          <span class="hint" id="memberPageInfo">第 1 / 1 页</span>
+          <div class="mq-admin-pagination-btns">
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnMemberPrev">上一页</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnMemberNext">下一页</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="hint" style="text-align:center;margin-top:16px">
+        会员天数配置已移至 <a href="member-manage.html?tab=live">管理平台 · 现场录入</a><br>
+        客户登记入口：<a href="member-register.html" target="_blank">member-register.html</a> ·
+        <a href="member-assessment.html" target="_blank">三观测评</a> ·
+        <a href="tuesday-match.html" target="_blank">周二匹配</a>
+      </p>
+    </div>
+  </div>
+  </main>
+
+  <script src="admin-nav.js"></script>
+  <script src="vendor/jsQR.min.js"></script>
+  <script src="vendor/html5-qrcode.min.js"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="member-admin.js?v=20260611-match-fields"></script>
+</body>
+</html>

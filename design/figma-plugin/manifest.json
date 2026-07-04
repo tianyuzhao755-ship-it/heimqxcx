@@ -1,0 +1,8 @@
+{
+  "name": "嘿煤球-界面导入",
+  "id": "heimeiqiu-screen-importer",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"]
+}

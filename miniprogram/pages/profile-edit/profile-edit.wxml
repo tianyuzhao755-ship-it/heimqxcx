@@ -1,0 +1,449 @@
+<view class="edit-page" style="{{pageStyle}}">
+  <view class="edit-top-fixed" style="{{navStyle}}">
+    <view class="page-header-row">
+      <view class="icon-btn" bindtap="goBack">←</view>
+      <view class="header-center">
+        <text class="page-header-title">煤球会员登记</text>
+        <text class="header-step-sub">{{stepShort}}</text>
+      </view>
+      <text class="header-step-fraction">{{stepFraction}}</text>
+    </view>
+    <view class="header-progress-track">
+      <view class="header-progress-fill" style="width: {{progressWidth}};" />
+    </view>
+  </view>
+
+  <scroll-view
+    scroll-y
+    class="edit-scroll"
+    scroll-top="{{scrollTop}}"
+    scroll-with-animation
+    enable-back-to-top
+  >
+    <view id="stepContentTop" class="scroll-anchor" />
+    <view wx:if="{{pageLoading}}" class="page-loading-bar">
+      <text class="page-loading-text">正在同步资料…</text>
+    </view>
+
+    <view wx:if="{{!pageLoading}}" class="step-rail">
+      <view class="step-rail-track">
+        <view
+          wx:for="{{stepDots}}"
+          wx:key="short"
+          class="step-seg {{item.active ? 'active' : ''}} {{item.done ? 'done' : ''}} {{index < currentStep ? 'tappable' : ''}}"
+          data-index="{{index}}"
+          bindtap="onStepDotTap"
+        />
+      </view>
+      <view class="step-rail-meta">
+        <text class="step-rail-title">{{stepTitle}}</text>
+        <text class="step-rail-counter">{{stepCounter}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{currentStep === 0}}" class="reg-intro">
+      <view class="reg-intro-row">
+        <text class="reg-intro-icon">🔒</text>
+        <text class="reg-intro-text"><text class="strong">资料保密</text> · 仅用于煤球匹配，加密保存</text>
+      </view>
+      <view class="reg-intro-row">
+        <text class="reg-badge">同频优先</text>
+        <text class="reg-intro-text">三观与生活方式是主角，硬性条件作基础参考</text>
+      </view>
+    </view>
+
+    <view wx:if="{{isEditMode && currentStep > 0}}" class="edit-banner inline-only"><text>修改模式 · 提交后更新保存</text></view>
+
+    <!-- STEP 1 -->
+    <view wx:if="{{currentStep === 0}}" class="step-card">
+      <view class="step-hero">
+        <text class="step-hero-badge">STEP 01 · 基础联系</text>
+        <text class="step-hero-title">嘿，新朋友 👋</text>
+        <text class="step-hero-copy">先从「你是谁」开始——接下来咱们会聊三观与生活方式，那才是煤球最看重的部分</text>
+      </view>
+      <view class="step-note"><text><text class="strong">煤球说：</text>这些信息只用于匹配和联系，加密保存、严格保密，放心填～</text></view>
+
+      <view class="section-card">
+        <view class="section-head"><text class="section-icon">🪪</text><text class="section-title">认识一下你</text></view>
+        <view class="form-group">
+          <text class="form-label">👤 姓名 <text class="label-sub">（活动 / 1v1 怎么称呼你）</text></text>
+          <input class="input" placeholder="怎么称呼你" maxlength="32" value="{{form.name}}" data-field="name" bindinput="onFieldInput" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">💫 煤球频率</text>
+          <picker mode="selector" range="{{optionLists.seekingType}}" value="{{picker_seekingType}}" data-field="seekingType" bindchange="onPickerChange">
+            <view class="picker-value">{{form.seekingType || '请选择'}}</view>
+          </picker>
+        </view>
+        <view class="form-row">
+          <view class="form-group half">
+            <text class="form-label">⚧ 性别</text>
+            <picker mode="selector" range="{{optionLists.gender}}" value="{{picker_gender}}" data-field="gender" bindchange="onPickerChange">
+              <view class="picker-value">{{form.gender || '请选择'}}</view>
+            </picker>
+          </view>
+          <view class="form-group half">
+            <text class="form-label">🎂 出生日期</text>
+            <view class="birth-row">
+              <picker class="birth-picker" mode="selector" range="{{birthYearOptions}}" value="{{picker_birthYear}}" bindchange="onBirthYearChange">
+                <view class="picker-value">{{form.birthYear || '年份'}}</view>
+              </picker>
+              <picker class="birth-picker birth-month-picker" mode="selector" range="{{birthMonthOptions}}" value="{{picker_birthMonth}}" bindchange="onBirthMonthChange">
+                <view class="picker-value">{{form.birthMonth ? form.birthMonth + '月' : '月份'}}</view>
+              </picker>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card">
+        <view class="section-head"><text class="section-icon">📱</text><text class="section-title">怎么找到你</text></view>
+        <view class="form-row">
+          <view class="form-group half">
+            <text class="form-label">📞 手机号 <text class="label-sub">（会员凭证）</text></text>
+            <input class="input" type="number" maxlength="11" placeholder="11 位手机号" value="{{form.phone}}" data-field="phone" bindinput="onFieldInput" />
+          </view>
+          <view class="form-group half">
+            <text class="form-label">💬 微信号</text>
+            <input class="input" placeholder="方便煤球联系你" maxlength="64" value="{{form.wechat}}" data-field="wechat" bindinput="onFieldInput" />
+          </view>
+        </view>
+        <text class="section-hint">煤球会通过微信与你沟通匹配进展，手机号用于会员身份验证</text>
+      </view>
+    </view>
+
+    <!-- STEP 2 三观 -->
+    <view wx:if="{{currentStep === 1}}" class="step-card">
+      <view class="step-hero priority">
+        <view class="hero-badges"><text class="reg-badge">煤球最看重</text><text class="reg-badge alt">同频优先</text></view>
+        <text class="step-hero-badge">STEP 02 · 三观与人格</text>
+        <text class="step-hero-title">煤球匹配核心</text>
+        <text class="step-hero-copy">条件可以商量，三观得先对得上 —— 这是煤球判断是否「同频」的第一依据 🔥</text>
+      </view>
+      <view class="section-card priority-card">
+        <view class="section-head"><text class="section-title">人格标签</text><text class="inline-badge">煤球最看重</text></view>
+        <view class="tag-head"><text class="form-label">选几个最像你的</text><text class="tag-counter">{{personalityTagCount}}</text></view>
+        <text class="field-hint">最多 5 个 · 点选切换</text>
+        <view class="tag-grid">
+          <view wx:for="{{personalityTagGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="personalityTags" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <view class="form-group">
+          <text class="form-label">自我描述</text>
+          <text class="field-hint">几句话介绍真实的你，方便 TA 快速了解</text>
+          <textarea class="textarea" placeholder="如：慢热但靠谱，喜欢宅家看书，周末也会出门探店…" maxlength="800" value="{{form.personalityDesc}}" data-field="personalityDesc" bindinput="onFieldInput" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">MBTI <text class="label-sub">选填 · 辅助参考</text></text>
+          <picker mode="selector" range="{{optionLists.mbti}}" value="{{picker_mbti}}" data-field="mbti" bindchange="onPickerChange">
+            <view class="picker-value">{{form.mbti || '暂不确定'}}</view>
+          </picker>
+        </view>
+      </view>
+    </view>
+
+    <!-- STEP 3 生活方式 -->
+    <view wx:if="{{currentStep === 2}}" class="step-card">
+      <view class="step-hero priority">
+        <view class="hero-badges"><text class="reg-badge">煤球最看重</text><text class="reg-badge alt">生活方式契合</text></view>
+        <text class="step-hero-badge">STEP 03 · 生活方式</text>
+        <text class="step-hero-title">日常能不能同频</text>
+        <text class="step-hero-copy">爱好与日常习惯 —— 几句话，比一百个硬性标签更有温度 💛</text>
+      </view>
+      <view class="section-card priority-card">
+        <view class="section-head"><text class="section-title">日常习惯</text><text class="inline-badge">同频优先</text></view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">吸烟习惯</text>
+            <picker mode="selector" range="{{optionLists.smoking}}" data-field="smoking" bindchange="onPickerChange"><view class="picker-value">{{form.smoking || '选填'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">饮酒习惯</text>
+            <picker mode="selector" range="{{optionLists.drinking}}" data-field="drinking" bindchange="onPickerChange"><view class="picker-value">{{form.drinking || '选填'}}</view></picker>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">作息习惯</text>
+            <picker mode="selector" range="{{optionLists.sleepSchedule}}" data-field="sleepSchedule" bindchange="onPickerChange"><view class="picker-value">{{form.sleepSchedule || '请选择'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">饮食习惯</text>
+            <picker mode="selector" range="{{optionLists.dietHabit}}" data-field="dietHabit" bindchange="onPickerChange"><view class="picker-value">{{form.dietHabit || '请选择'}}</view></picker>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">运动习惯</text>
+            <picker mode="selector" range="{{optionLists.fitnessHabit}}" data-field="fitnessHabit" bindchange="onPickerChange"><view class="picker-value">{{form.fitnessHabit || '请选择'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">宠物态度</text>
+            <picker mode="selector" range="{{optionLists.petAttitude}}" data-field="petAttitude" bindchange="onPickerChange"><view class="picker-value">{{form.petAttitude || '请选择'}}</view></picker>
+          </view>
+        </view>
+        <view class="form-group"><text class="form-label">社交习惯</text>
+          <picker mode="selector" range="{{optionLists.socialHabit}}" data-field="socialHabit" bindchange="onPickerChange"><view class="picker-value">{{form.socialHabit || '请选择'}}</view></picker>
+        </view>
+        <view class="tag-head"><text class="form-label">兴趣爱好</text><text class="tag-counter">{{hobbyTagCount}}</text></view>
+        <text class="field-hint">最多 6 个 · 下方可补充其他兴趣</text>
+        <view class="tag-grid">
+          <view wx:for="{{hobbyTagGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="hobbyTags" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <input class="input" placeholder="其他兴趣（选填，顿号分隔）" maxlength="200" value="{{form.hobbiesCustom}}" data-field="hobbiesCustom" bindinput="onFieldInput" />
+      </view>
+      <view class="section-card priority-card">
+        <view class="section-head"><text class="section-title">个人照片</text><text class="inline-badge">必填</text></view>
+        <text class="field-hint">本人生活照至少 1 张，最多 6 张 · JPG/PNG · 单张不超过 5MB</text>
+        <view class="photo-actions">
+          <view class="btn-secondary photo-btn" bindtap="choosePhotos">📷 选择照片</view>
+        </view>
+        <view class="photo-grid">
+          <view wx:for="{{serverPhotos}}" wx:key="photoId" class="photo-item">
+            <image src="{{item.url || '/assets/coal-main.jpg'}}" mode="aspectFill" class="photo-img" lazy-load />
+          </view>
+          <view wx:for="{{pendingPhotos}}" wx:key="path" class="photo-item pending">
+            <image src="{{item.path}}" mode="aspectFill" class="photo-img" lazy-load />
+            <view class="photo-remove" data-index="{{index}}" bindtap="removePendingPhoto">×</view>
+          </view>
+        </view>
+        <text class="section-hint">已选 {{photoCount}} / 6 张</text>
+        <view class="self-appearance-block">
+          <view class="tag-head"><text class="form-label">我的颜值气质</text></view>
+          <text class="field-hint">选填 · 自评气质类型，用于周二匹配（选 1 个，再次点击可取消）</text>
+          <view class="tag-grid">
+            <view
+              wx:for="{{selfAppearanceTagGrid}}"
+              wx:key="tag"
+              class="tag-chip {{item.selected ? 'active' : ''}}"
+              data-tag="{{item.tag}}"
+              bindtap="onSelfAppearanceTap"
+            >{{item.tag}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- STEP 4 身体城市 -->
+    <view wx:if="{{currentStep === 3}}" class="step-card">
+      <view class="step-hero secondary">
+        <text class="step-hero-badge">STEP 04 · 基础门槛</text>
+        <text class="step-hero-title">身体与城市</text>
+        <text class="step-hero-copy">这些是匹配的基础参考项，填清楚即可 —— 煤球更在意你前面说的三观与生活方式 📍</text>
+      </view>
+      <view class="section-card">
+        <text class="section-subtitle">所在城市 <text class="label-sub">基础门槛</text></text>
+        <view class="form-group">
+          <text class="form-label">现居城市</text>
+          <input class="input" placeholder="搜索或选择城市，如成都市" value="{{form.city}}" data-field="city" bindinput="onFieldInput" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">籍贯</text>
+          <input class="input" placeholder="如：四川省成都市" value="{{form.hometown}}" data-field="hometown" bindinput="onFieldInput" />
+          <text class="field-hint">需填写省+市，不能只填省份</text>
+        </view>
+      </view>
+      <view class="section-card">
+        <text class="section-subtitle">身体与学历 <text class="label-sub">基础门槛</text></text>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">身高 (cm)</text><input class="input" type="number" placeholder="175" value="{{form.height}}" data-field="height" bindinput="onFieldInput" /></view>
+          <view class="form-group half"><text class="form-label">体重 (kg) <text class="label-sub">选填</text></text><input class="input" type="number" placeholder="65" value="{{form.weight}}" data-field="weight" bindinput="onFieldInput" /></view>
+        </view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">学历</text>
+            <picker mode="selector" range="{{optionLists.education}}" data-field="education" bindchange="onPickerChange"><view class="picker-value">{{form.education || '请选择'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">毕业院校</text><input class="input" placeholder="选填" maxlength="64" value="{{form.school}}" data-field="school" bindinput="onFieldInput" /></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- STEP 5 职业生活 -->
+    <view wx:if="{{currentStep === 4}}" class="step-card">
+      <view class="step-hero secondary">
+        <text class="step-hero-badge">STEP 05 · 基础门槛</text>
+        <text class="step-hero-title">职业与生活状态</text>
+        <text class="step-hero-copy">收入与资产是现实参考，但同频的节奏感比标签更重要 💼</text>
+      </view>
+      <view class="section-card">
+        <text class="section-subtitle">职业与经济</text>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">职业</text><input class="input" placeholder="如：产品经理" maxlength="64" value="{{form.occupation}}" data-field="occupation" bindinput="onFieldInput" /></view>
+          <view class="form-group half"><text class="form-label">单位性质</text>
+            <picker mode="selector" range="{{industryOptions}}" value="{{picker_industry}}" bindchange="onIndustryPickerChange"><view class="picker-value">{{form.industry || '选填'}}</view></picker>
+          </view>
+        </view>
+        <view class="form-group"><text class="form-label">年收入区间</text>
+          <picker mode="selector" range="{{optionLists.income}}" data-field="income" bindchange="onPickerChange"><view class="picker-value">{{form.income || '请选择'}}</view></picker>
+        </view>
+      </view>
+      <view class="section-card">
+        <text class="section-subtitle">家庭与资产 <text class="label-sub">选填 · 基础参考</text></text>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">婚姻状况</text>
+            <picker mode="selector" range="{{optionLists.marital}}" data-field="marital" bindchange="onPickerChange"><view class="picker-value">{{form.marital || '请选择'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">子女情况</text>
+            <picker mode="selector" range="{{optionLists.children}}" data-field="children" bindchange="onPickerChange"><view class="picker-value">{{form.children || '选填'}}</view></picker>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">住房情况</text>
+            <picker mode="selector" range="{{optionLists.housing}}" data-field="housing" bindchange="onPickerChange"><view class="picker-value">{{form.housing || '选填'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">车辆</text>
+            <picker mode="selector" range="{{optionLists.car}}" data-field="car" bindchange="onPickerChange"><view class="picker-value">{{form.car || '选填'}}</view></picker>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- STEP 6 规划 -->
+    <view wx:if="{{currentStep === 5}}" class="step-card">
+      <view class="step-hero">
+        <text class="step-hero-badge">STEP 06 · 规划与同频期待</text>
+        <text class="step-hero-title">相处规划与同频期待</text>
+        <text class="step-hero-copy">先想清楚你要怎样的同频，再补充基础门槛 —— 不将就，也不等完美 💫</text>
+      </view>
+
+      <view class="section-card">
+        <text class="section-subtitle">我的相处规划</text>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">接受异地吗？</text>
+            <picker mode="selector" range="{{optionLists.acceptLongDistance}}" data-field="acceptLongDistance" bindchange="onPickerChange"><view class="picker-value">{{form.acceptLongDistance || '选填'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">长期关系计划</text><input class="input" placeholder="如：1～2 年内考虑稳定关系" maxlength="200" value="{{form.marriagePlan}}" data-field="marriagePlan" bindinput="onFieldInput" /></view>
+        </view>
+        <view class="form-group"><text class="form-label">关于孩子 <text class="label-sub">（你自己的意愿）</text></text>
+          <picker mode="selector" range="{{optionLists.wantChildren}}" data-field="wantChildren" bindchange="onPickerChange"><view class="picker-value">{{form.wantChildren || '选填'}}</view></picker>
+        </view>
+      </view>
+
+      <view class="section-card priority-card">
+        <text class="section-subtitle">长期相处偏好</text>
+        <view class="tag-head"><text class="form-label">情感表达方式</text><text class="tag-counter">{{loveLanguageCount}}</text></view>
+        <text class="field-hint">爱的五种语言，5 选 3</text>
+        <view class="tag-grid">
+          <view wx:for="{{loveLanguageGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="loveLanguage" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <view class="tag-head"><text class="form-label">冲突处理方式</text><text class="tag-counter">{{conflictStyleCount}}</text></view>
+        <text class="field-hint">5 选 2</text>
+        <view class="tag-grid">
+          <view wx:for="{{conflictStyleGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="conflictStyle" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <view class="form-row">
+          <view class="form-group half"><text class="form-label">家庭边界</text>
+            <picker mode="selector" range="{{optionLists.familyBoundary}}" data-field="familyBoundary" bindchange="onPickerChange"><view class="picker-value">{{form.familyBoundary || '选填'}}</view></picker>
+          </view>
+          <view class="form-group half"><text class="form-label">金钱安排</text>
+            <picker mode="selector" range="{{optionLists.moneyStyle}}" data-field="moneyStyle" bindchange="onPickerChange"><view class="picker-value">{{form.moneyStyle || '选填'}}</view></picker>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card priority-card">
+        <text class="section-subtitle">同频期待 <text class="inline-badge">煤球最看重</text></text>
+        <view class="tag-head"><text class="form-label">期待 TA 的性格标签</text><text class="tag-counter">{{partnerTagCount}}</text></view>
+        <view class="tag-grid">
+          <view wx:for="{{partnerTagGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="partnerPersonalityTags" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <view class="tag-head"><text class="form-label">加分项</text><text class="tag-counter">{{niceToHaveCount}}</text></view>
+        <view class="tag-grid">
+          <view wx:for="{{niceToHaveGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="niceToHaveTags" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+        <view class="tag-head"><text class="form-label">{{appearancePrefLabel}}</text><text class="tag-counter">{{appearanceTagCount}}</text></view>
+        <text class="field-hint">{{appearancePrefHint}}</text>
+        <view class="tag-grid">
+          <view wx:for="{{appearanceTagGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="appearanceTypePrefs" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+        </view>
+      </view>
+
+      <view class="section-card">
+        <view class="collapse-head" bindtap="togglePrefsSection">
+          <text>条件偏好</text><text class="label-sub">选填 · 与基础资料对应</text>
+          <text class="collapse-arrow">{{showPrefsSection ? '▾' : '▸'}}</text>
+        </view>
+        <view wx:if="{{showPrefsSection}}" class="collapse-body">
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">期望年龄最小</text><input class="input" type="number" placeholder="28" value="{{form.partnerAgeMin}}" data-field="partnerAgeMin" bindinput="onFieldInput" /></view>
+            <view class="form-group half"><text class="form-label">期望年龄最大</text><input class="input" type="number" placeholder="35" value="{{form.partnerAgeMax}}" data-field="partnerAgeMax" bindinput="onFieldInput" /></view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">期望身高最低</text><input class="input" type="number" placeholder="165" value="{{form.partnerHeightMin}}" data-field="partnerHeightMin" bindinput="onFieldInput" /></view>
+            <view class="form-group half"><text class="form-label">期望身高最高</text><input class="input" type="number" placeholder="180" value="{{form.partnerHeightMax}}" data-field="partnerHeightMax" bindinput="onFieldInput" /></view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">最低学历</text>
+              <picker mode="selector" range="{{optionLists.partnerEducationMin}}" data-field="partnerEducationMin" bindchange="onPickerChange"><view class="picker-value">{{form.partnerEducationMin || '不限'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">最低收入</text>
+              <picker mode="selector" range="{{optionLists.partnerIncomeMin}}" data-field="partnerIncomeMin" bindchange="onPickerChange"><view class="picker-value">{{form.partnerIncomeMin || '不限'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-group"><text class="form-label">地域偏好</text>
+            <picker mode="selector" range="{{optionLists.partnerCityPref}}" data-field="partnerCityPref" bindchange="onPickerChange"><view class="picker-value">{{form.partnerCityPref || '选填'}}</view></picker>
+          </view>
+          <view class="form-group"><text class="form-label">具体城市</text><input class="input" placeholder="如：太原、杭州" maxlength="128" value="{{form.preferredCities}}" data-field="preferredCities" bindinput="onFieldInput" /></view>
+          <text class="section-subtitle small">更多条件 <text class="label-sub">选填</text></text>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">接受对方婚史</text>
+              <picker mode="selector" range="{{optionLists.acceptMaritalHistory}}" data-field="acceptMaritalHistory" bindchange="onPickerChange"><view class="picker-value">{{form.acceptMaritalHistory || '选填'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">接受对方有孩子</text>
+              <picker mode="selector" range="{{optionLists.acceptPartnerChildren}}" data-field="acceptPartnerChildren" bindchange="onPickerChange"><view class="picker-value">{{form.acceptPartnerChildren || '选填'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">对方吸烟</text>
+              <picker mode="selector" range="{{optionLists.smokingTolerance}}" data-field="smokingTolerance" bindchange="onPickerChange"><view class="picker-value">{{form.smokingTolerance || '选填'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">对方饮酒</text>
+              <picker mode="selector" range="{{optionLists.drinkingTolerance}}" data-field="drinkingTolerance" bindchange="onPickerChange"><view class="picker-value">{{form.drinkingTolerance || '选填'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">对方作息</text>
+              <picker mode="selector" range="{{optionLists.sleepSchedulePref}}" data-field="sleepSchedulePref" bindchange="onPickerChange"><view class="picker-value">{{form.sleepSchedulePref || '不限'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">对方饮食</text>
+              <picker mode="selector" range="{{optionLists.dietHabitPref}}" data-field="dietHabitPref" bindchange="onPickerChange"><view class="picker-value">{{form.dietHabitPref || '不限'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">对方运动</text>
+              <picker mode="selector" range="{{optionLists.fitnessHabitPref}}" data-field="fitnessHabitPref" bindchange="onPickerChange"><view class="picker-value">{{form.fitnessHabitPref || '不限'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">对方宠物</text>
+              <picker mode="selector" range="{{optionLists.petAttitudePref}}" data-field="petAttitudePref" bindchange="onPickerChange"><view class="picker-value">{{form.petAttitudePref || '不限'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">对方社交</text>
+              <picker mode="selector" range="{{optionLists.socialHabitPref}}" data-field="socialHabitPref" bindchange="onPickerChange"><view class="picker-value">{{form.socialHabitPref || '不限'}}</view></picker>
+            </view>
+            <view class="form-group half"><text class="form-label">对方住房</text>
+              <picker mode="selector" range="{{optionLists.partnerHousingPref}}" data-field="partnerHousingPref" bindchange="onPickerChange"><view class="picker-value">{{form.partnerHousingPref || '选填'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-group half"><text class="form-label">对方车辆</text>
+              <picker mode="selector" range="{{optionLists.partnerCarPref}}" data-field="partnerCarPref" bindchange="onPickerChange"><view class="picker-value">{{form.partnerCarPref || '选填'}}</view></picker>
+            </view>
+          </view>
+          <view class="form-group">
+            <view class="tag-head"><text class="form-label">单位性质偏好</text><text class="tag-counter">{{partnerOccupationCount}}</text></view>
+            <text class="field-hint">选填 · 可多选</text>
+            <view class="tag-grid">
+              <view wx:for="{{partnerOccupationGrid}}" wx:key="tag" class="tag-chip {{item.selected ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" data-group="partnerOccupationPrefs" data-tag="{{item.tag}}" bindtap="onToggleTag">{{item.tag}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="submit-tip"><text>提交后将自动成为<text class="strong">嘿！煤球体验会员</text>，可参与会员活动与 1v1 匹配服务。</text></view>
+    </view>
+
+    <view class="scroll-bottom-spacer" />
+  </scroll-view>
+
+  <view class="sticky-bar">
+    <view class="form-error-bar" wx:if="{{formError}}">{{formError}}</view>
+    <view class="nav-row">
+      <view wx:if="{{currentStep > 0}}" class="btn-secondary nav-btn" bindtap="prevStep">上一步</view>
+      <view class="btn-primary nav-btn {{currentStep === 0 ? 'full' : ''}} {{saving ? 'disabled' : ''}}" bindtap="nextStep">{{nextButtonText}}</view>
+    </view>
+  </view>
+</view>

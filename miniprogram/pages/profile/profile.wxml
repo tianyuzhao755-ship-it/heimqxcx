@@ -1,0 +1,250 @@
+<view class="tab-page profile-page" style="{{pageStyle}}">
+  <view wx:if="{{loadingProfile}}" class="profile-loading">
+    <text class="profile-loading-text">加载资料中…</text>
+  </view>
+  <view class="profile-content">
+    <view class="profile-hero" style="{{heroPadStyle}}">
+      <view class="bind-banner" wx:if="{{needsPhone}}" catchtap="openBindModal">
+        <text class="bind-banner-text">📱 绑定手机号，同步煤球会员资料</text>
+        <text class="bind-banner-arrow">›</text>
+      </view>
+
+      <view
+        class="avatar-swipe-zone"
+        catchtouchstart="onAvatarTouchStart"
+        catchtouchmove="onAvatarTouchMove"
+        catchtouchend="onAvatarTouchEnd"
+        catchtouchcancel="onAvatarTouchEnd"
+      >
+        <view class="avatar-stage {{avatarPressing ? 'pressing' : ''}}">
+          <view wx:if="{{swipeBubbleVisible}}" class="swipe-bubble {{swipeBubbleAnim}}">
+            <text class="swipe-bubble-text">{{swipeBubbleText}}</text>
+            <view class="swipe-bubble-tail" />
+          </view>
+          <view class="avatar-fx-box">
+          <view class="avatar-shell {{glowEffectClass}}" style="{{frameBurnStyle}}">
+            <view class="fx-bloom" />
+            <view class="fx-flame-field">
+              <view class="fx-flame-layer">
+                <view class="fx-flame-particle" style="--i:0" />
+                <view class="fx-flame-particle" style="--i:1" />
+                <view class="fx-flame-particle" style="--i:2" />
+                <view class="fx-flame-particle" style="--i:3" />
+                <view class="fx-flame-particle" style="--i:4" />
+                <view class="fx-flame-particle" style="--i:5" />
+                <view class="fx-flame-particle" style="--i:6" />
+                <view class="fx-flame-particle" style="--i:7" />
+                <view class="fx-flame-particle" style="--i:8" />
+                <view class="fx-flame-particle" style="--i:9" />
+                <view class="fx-flame-particle" style="--i:10" />
+                <view class="fx-flame-particle" style="--i:11" />
+                <view class="fx-flame-particle" style="--i:12" />
+                <view class="fx-flame-particle" style="--i:13" />
+              </view>
+            </view>
+            <view class="fx-ripples">
+              <view class="fx-ripple r1" />
+              <view class="fx-ripple r2" />
+              <view class="fx-ripple r3" />
+            </view>
+            <view class="fx-orbit-track">
+              <view class="fx-orbit-ring orbit-a" />
+              <view class="fx-orbit-ring orbit-b" />
+              <view class="fx-orbit-ring orbit-c" />
+            </view>
+            <view class="fx-arc-field">
+              <view class="fx-arc" style="--i:0" />
+              <view class="fx-arc" style="--i:1" />
+              <view class="fx-arc" style="--i:2" />
+              <view class="fx-arc" style="--i:3" />
+              <view class="fx-arc" style="--i:4" />
+            </view>
+            <view class="outer-glow-ring {{frameBurnPulse ? 'pulse' : ''}}">
+              <view class="ring-halo-soft" />
+            </view>
+            <view class="avatar-core">
+              <view class="profile-avatar-frame {{frameBurnPulse ? 'frame-pulse' : ''}}" style="{{avatarFrameStyle}}">
+                <view
+                  class="avatar-carousel-track {{carouselAnim ? 'carousel-anim' : ''}}"
+                  style="transform: translateX({{carouselTranslate}}px);"
+                >
+                  <view
+                    wx:for="{{themeSlides}}"
+                    wx:key="slideKey"
+                    class="avatar-carousel-slide"
+                  >
+                    <image class="profile-avatar" src="{{item.image}}" mode="aspectFill" lazy-load="{{false}}" />
+                  </view>
+                </view>
+              </view>
+            </view>
+            <view class="fx-scan-line">
+              <view class="fx-scan-beam" />
+            </view>
+            <view class="ring-halo-edge" />
+          </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="profile-name-row" bindtap="goProfileEdit">
+        <text class="profile-name">{{needsPhone ? '嘿！煤球君' : name}}</text>
+        <text class="level-tag">Lv.{{coalLevel}}</text>
+      </view>
+      <view class="profile-meta" wx:if="{{!needsPhone}}">
+        <text>{{city}} 📍</text>
+        <text class="dot">•</text>
+        <text>{{ageGroup}}</text>
+        <text class="dot">•</text>
+        <text class="mbti-tag">{{mbti}}</text>
+      </view>
+
+      <view class="stats" wx:if="{{!needsPhone}}">
+        <view class="stat-item">
+          <text class="stat-num">{{stats.eventsJoined}}</text>
+          <text class="text-muted text-small">参与活动</text>
+        </view>
+        <view class="stat-item border-x">
+          <text class="stat-num">{{stats.peopleMet}}</text>
+          <text class="text-muted text-small">认识的人</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-num">{{stats.matchesSuccess}}</text>
+          <text class="text-muted text-small">匹配成功</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="profile-body">
+      <view class="vip-card">
+        <view>
+          <text class="vip-title">👑 嘿！煤球高级尊享会员</text>
+          <text class="vip-desc">解锁无限次周二匹配和优先加入活动权益</text>
+        </view>
+        <view class="vip-btn" bindtap="showVip">去看看</view>
+      </view>
+
+      <view class="menu-list">
+        <view class="menu-item menu-item-highlight" bindtap="goProfileEdit">
+          📝 资料完善度
+          <text class="complete-rate">{{profileCompleteRate}}%</text>
+          <text class="arrow">›</text>
+        </view>
+        <view class="menu-item" bindtap="goMyActivities">📅 我的活动<text class="arrow">›</text></view>
+        <view class="menu-item" bindtap="goQuiz">🧠 煤球人格测试<text class="quiz-badge {{quizCompleted ? 'done' : ''}}">{{quizBadge}}</text><text class="arrow">›</text></view>
+      </view>
+    </view>
+  </view>
+
+  <view
+    wx:if="{{glowSheetVisible}}"
+    class="glow-sheet-mask {{glowSheetAnim}}"
+    catchtap="closeGlowSheet"
+    catchtouchmove="noop"
+  >
+    <view class="glow-sheet-panel" catchtap="noop">
+      <view class="glow-sheet-card">
+        <view class="glow-sheet-header">
+          <text class="glow-sheet-title">外圈燃烧特效</text>
+          <text class="glow-sheet-sub">长按煤球随时切换</text>
+        </view>
+        <view
+          wx:for="{{glowEffects}}"
+          wx:key="id"
+          class="glow-sheet-item {{item.selected ? 'active' : ''}}"
+          data-id="{{item.id}}"
+          catchtap="onGlowEffectPick"
+        >
+          <view class="glow-sheet-item-main">
+            <text class="glow-sheet-item-label">{{item.label}}</text>
+            <text class="glow-sheet-item-desc">{{item.desc}}</text>
+          </view>
+          <view class="glow-sheet-check {{item.selected ? 'on' : ''}}">✓</view>
+        </view>
+      </view>
+      <view class="glow-sheet-cancel" catchtap="closeGlowSheet">
+        <text>取消</text>
+      </view>
+    </view>
+  </view>
+
+  <view
+    wx:if="{{bindModalVisible}}"
+    class="bind-sheet-mask {{bindModalAnim}}"
+    catchtap="closeBindModal"
+    catchtouchmove="noop"
+  >
+    <view class="bind-sheet-panel" catchtap="noop">
+      <view class="bind-sheet-card">
+        <view class="bind-sheet-header">
+          <text class="bind-sheet-title">{{bindStep === 'register' ? '快速登记' : '绑定手机号'}}</text>
+          <text class="bind-sheet-sub">{{bindStep === 'register' ? '填写基础资料即可开始' : '已登记会员将自动同步资料'}}</text>
+        </view>
+
+        <view wx:if="{{bindStep === 'phone'}}" class="bind-sheet-body">
+          <view class="bind-field">
+            <text class="bind-label">手机号</text>
+            <input
+              class="bind-input"
+              type="number"
+              maxlength="11"
+              placeholder="请输入 11 位手机号"
+              value="{{bindPhone}}"
+              bindinput="onBindPhoneInput"
+            />
+          </view>
+          <button
+            wx:if="{{wechatPhoneBind}}"
+            class="bind-wechat-btn"
+            open-type="getPhoneNumber"
+            bindgetphonenumber="onWechatGetPhone"
+            loading="{{bindLoading}}"
+            disabled="{{bindLoading}}"
+          >
+            微信授权手机号
+          </button>
+          <view class="bind-submit-btn {{bindLoading ? 'disabled' : ''}}" catchtap="onBindPhoneSubmit">
+            <text>{{bindLoading ? '查询中…' : '查询并同步'}}</text>
+          </view>
+        </view>
+
+        <view wx:elif="{{bindStep === 'register'}}" class="bind-sheet-body">
+          <view class="bind-field">
+            <text class="bind-label">手机号</text>
+            <text class="bind-readonly">{{bindPhone}}</text>
+          </view>
+          <view class="bind-field">
+            <text class="bind-label">名称</text>
+            <input
+              class="bind-input"
+              maxlength="32"
+              placeholder="怎么称呼你"
+              value="{{bindName}}"
+              bindinput="onBindNameInput"
+            />
+          </view>
+          <view class="bind-field bind-field-row">
+            <text class="bind-label">性别</text>
+            <picker mode="selector" range="{{genderOptions}}" value="{{picker_bindGender}}" bindchange="onBindGenderChange">
+              <view class="bind-picker">{{bindGender || '请选择'}}</view>
+            </picker>
+          </view>
+          <view class="bind-field bind-field-row">
+            <text class="bind-label">年龄</text>
+            <picker mode="selector" range="{{birthYearOptions}}" value="{{picker_bindBirthYear}}" bindchange="onBindBirthYearChange">
+              <view class="bind-picker">{{bindBirthYear ? bindBirthYear + ' 年' + (bindAgeLabel ? '（' + bindAgeLabel + ' 岁）' : '') : '选择出生年份'}}</view>
+            </picker>
+          </view>
+          <view class="bind-submit-btn {{bindLoading ? 'disabled' : ''}}" catchtap="onBindRegisterSubmit">
+            <text>{{bindLoading ? '提交中…' : '完成登记'}}</text>
+          </view>
+        </view>
+
+        <text wx:if="{{bindError}}" class="bind-error">{{bindError}}</text>
+      </view>
+      <view class="bind-sheet-cancel" catchtap="closeBindModal">
+        <text>取消</text>
+      </view>
+    </view>
+  </view>
+</view>
