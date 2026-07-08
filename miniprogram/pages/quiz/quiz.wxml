@@ -160,3 +160,4 @@
     <view class="reset-btn text-muted text-small" bindtap="resetQuiz">重新测评 🔄</view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

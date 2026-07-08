@@ -23,3 +23,4 @@
     <view class="send-icon-btn {{!inputText || sending ? 'disabled' : ''}}" bindtap="send">➤</view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

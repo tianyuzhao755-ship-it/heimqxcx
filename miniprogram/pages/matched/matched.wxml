@@ -46,3 +46,4 @@
   <text>加载匹配信息...</text>
   <view class="btn-primary" bindtap="goHome">返回首页</view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

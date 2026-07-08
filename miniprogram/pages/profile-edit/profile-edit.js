@@ -7,6 +7,7 @@ const memberSession = require("../../utils/member-session");
 const wechatAuth = require("../../utils/wechat-auth");
 const mediaUrl = require("../../utils/media-url");
 const memberCache = require("../../utils/member-cache");
+const photoVerify = require("../../utils/photo-verify");
 
 const MAX_PHOTOS = 6;
 
@@ -28,13 +29,18 @@ function createPageData() {
     serverPhotos: [],
     pendingPhotos: [],
     photoCount: 0,
+    photoMsg: "",
+    photoMsgError: false,
+    photoVerifying: false,
     showPrefsSection: false,
     stepTitle: "基础联系",
     stepShort: "联系",
-    stepCounter: "第 1 步 · 共 6 步",
+    stepHeadline: "嘿，新朋友 👋",
+    stepCopy: "先从「你是谁」开始——接下来咱们会聊三观与生活方式，那才是煤球最看重的部分",
+    stepPriority: false,
+    stepBadge: "STEP 01",
     stepFraction: "1/6",
     stepTotal: 6,
-    progressWidth: "17%",
     stepDots: [],
     nextButtonText: "下一步",
     scrollTop: 0,
@@ -312,6 +318,7 @@ Page({
   },
 
   choosePhotos() {
+    if (this.data.photoVerifying || this.data.saving) return;
     const remain = MAX_PHOTOS - this.data.photoCount;
     if (remain <= 0) {
       wx.showToast({ title: "最多 6 张照片", icon: "none" });
@@ -321,16 +328,94 @@ Page({
       count: remain,
       mediaType: ["image"],
       sourceType: ["album", "camera"],
+      sizeType: ["compressed"],
       success: (res) => {
-        const pending = [...this.data.pendingPhotos];
-        (res.tempFiles || []).forEach((f) => {
-          if (pending.length + this.data.serverPhotos.length < MAX_PHOTOS) {
-            pending.push({ path: f.tempFilePath });
-          }
-        });
-        this.updatePhotoCount({ pendingPhotos: pending, formError: "" });
+        this.processChosenPhotos(res.tempFiles || []);
       }
     });
+  },
+
+  processChosenPhotos(tempFiles) {
+    const incoming = (tempFiles || []).filter((file) => file && file.tempFilePath);
+    if (!incoming.length) return;
+
+    const room = MAX_PHOTOS - this.data.photoCount;
+    if (room <= 0) {
+      this.setData({ photoMsg: "最多 6 张照片", photoMsgError: true });
+      return;
+    }
+
+    const picked = incoming.slice(0, room);
+    this.setData({
+      photoVerifying: true,
+      photoMsg: "正在检测真人生活照…",
+      photoMsgError: false,
+      formError: ""
+    });
+
+    const pending = [...(this.data.pendingPhotos || [])];
+    const accepted = [];
+    let lastError = "";
+
+    let chain = Promise.resolve();
+    picked.forEach((file) => {
+      chain = chain.then(() => {
+        if (pending.length + (this.data.serverPhotos || []).length >= MAX_PHOTOS) {
+          return null;
+        }
+        return photoVerify
+          .verifyPhoto(file.tempFilePath, file.size)
+          .then((result) => {
+            if (!result.ok) {
+              lastError = photoVerify.friendlyPhotoError(result.reason || "真人生活照检测未通过");
+              return null;
+            }
+            return {
+              path: result.path || file.tempFilePath,
+              verified: true,
+              score: result.score || 0
+            };
+          });
+      }).then((item) => {
+        if (item) accepted.push(item);
+      });
+    });
+
+    chain
+      .then(() => {
+        if (accepted.length) {
+          pending.push(...accepted);
+          this.updatePhotoCount({ pendingPhotos: pending, formError: "" });
+          if (picked.length < incoming.length) {
+            this.setData({
+              photoMsg: `最多 ${MAX_PHOTOS} 张，已添加 ${accepted.length} 张`,
+              photoMsgError: accepted.length < picked.length
+            });
+          } else if (accepted.length < picked.length) {
+            this.setData({
+              photoMsg: `已添加 ${accepted.length} 张通过检测的照片`,
+              photoMsgError: true
+            });
+          } else {
+            this.setData({
+              photoMsg:
+                accepted.length > 1
+                  ? `已通过真人生活照检测，共 ${accepted.length} 张 ✓`
+                  : "照片已通过真人生活照检测 ✓",
+              photoMsgError: false
+            });
+          }
+        } else if (lastError) {
+          this.setData({ photoMsg: lastError, photoMsgError: true });
+        }
+      })
+      .catch((err) => {
+        const msg = photoVerify.friendlyPhotoError((err && err.message) || "照片检测失败");
+        this.setData({ photoMsg: msg, photoMsgError: true });
+      })
+      .finally(() => {
+        this.setData({ photoVerifying: false });
+      });
   },
 
   removePendingPhoto(e) {
@@ -338,6 +423,9 @@ Page({
     const pending = [...this.data.pendingPhotos];
     pending.splice(index, 1);
     this.updatePhotoCount({ pendingPhotos: pending });
+    if (!pending.length && !(this.data.serverPhotos || []).length) {
+      this.setData({ photoMsg: "", photoMsgError: false });
+    }
   },
 
   prevStep() {
@@ -387,6 +475,12 @@ Page({
   uploadPendingPhotos(memberId, phone) {
     const files = this.data.pendingPhotos || [];
     if (!files.length) return Promise.resolve([]);
+    const unverified = files.filter((item) => !item.verified);
+    if (unverified.length) {
+      return Promise.reject(
+        new Error("部分照片尚未通过真人生活照检测，请移除后重新选择本人照片")
+      );
+    }
     let chain = Promise.resolve();
     files.forEach((item) => {
       chain = chain.then(() => api.uploadMemberPhoto(memberId, item.path, phone));
@@ -490,6 +584,8 @@ Page({
         this.setData({
           pendingPhotos: [],
           formError: photoError,
+          photoMsg: photoError ? photoVerify.friendlyPhotoError(photoError) : "照片已通过真人生活照检测并上传 ✓",
+          photoMsgError: !!photoError,
           nextButtonText: this.getNextButtonText(this.data.currentStep, false)
         });
         return api

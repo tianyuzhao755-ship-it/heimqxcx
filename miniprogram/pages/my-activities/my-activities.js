@@ -27,6 +27,8 @@ Page({
     pageStyle: ""
   },
 
+  _coverVersion: 0,
+
   onLoad() {
     nav.syncNavBar(this);
     this.setData({
@@ -38,13 +40,22 @@ Page({
     const color = theme.getThemeColor();
     nav.syncNavBar(this);
     this.setData({ pageStyle: theme.toPageStyle(color) });
-    this.loadActivities(true);
+    let force = true;
+    try {
+      if (wx.getStorageSync("my_activities_list_stale")) {
+        wx.removeStorageSync("my_activities_list_stale");
+        force = true;
+        this._coverVersion = Date.now();
+      }
+    } catch (e) {}
+    this.loadActivities(force);
   },
 
   mapContext() {
     return {
       memberId: session.getMemberId(),
-      phone: session.getPhone()
+      phone: session.getPhone(),
+      coverVersion: this._coverVersion || 0
     };
   },
 

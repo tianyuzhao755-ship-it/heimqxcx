@@ -35,10 +35,6 @@
         "text": "首页"
       },
       {
-        "pagePath": "pages/events/events",
-        "text": "活动"
-      },
-      {
         "pagePath": "pages/profile/profile",
         "text": "我的"
       }
@@ -58,5 +54,8 @@
     }
   },
   "requiredPrivateInfos": ["getLocation", "chooseLocation"],
-  "__usePrivacyCheck__": true
+  "__usePrivacyCheck__": true,
+  "usingComponents": {
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  }
 }

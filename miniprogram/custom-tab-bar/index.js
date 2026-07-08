@@ -128,7 +128,7 @@ Component({
       this.clearCenterTimer();
       if (this._centerLongPressed) return;
 
-      this.setData({ selected: -1 });
+      this.setData({ selected: 0 });
 
       const pages = getCurrentPages();
       const current = pages[pages.length - 1];

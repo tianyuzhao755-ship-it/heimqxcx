@@ -1,6 +1,15 @@
+const privacyPageBehavior = require("./behaviors/privacy-page");
+const originalPage = Page;
+Page = function (pageOptions) {
+  const behaviors = pageOptions.behaviors || [];
+  pageOptions.behaviors = [privacyPageBehavior].concat(behaviors);
+  return originalPage(pageOptions);
+};
+
 const session = require("./utils/session");
 const memberSession = require("./utils/member-session");
 const wechatAuth = require("./utils/wechat-auth");
+const authState = require("./utils/auth-state");
 const privacyAuth = require("./utils/privacy-auth");
 
 App({
@@ -21,7 +30,6 @@ App({
   onLaunch() {
     const theme = require("./utils/theme");
     const nav = require("./utils/nav");
-    const accountSync = require("./utils/account-sync");
     nav.initNavMetrics(this);
     const accent = theme.applyTheme(theme.getThemeColor());
     this.globalData.customColor = accent;
@@ -31,22 +39,41 @@ App({
       backgroundColorTop: "#0a0a0a",
       backgroundColorBottom: "#0a0a0a"
     });
-    this.globalData.profileBound = session.hasMemberProfile();
     privacyAuth.install();
+    authState.syncGlobalAuth(this);
 
-    wechatAuth.ensureWechatLogin().catch((err) => {
-      console.warn("微信静默登录失败:", err);
+    const config = require("./utils/config");
+    this.globalData.apiBase = config.getApiBase();
+    require("./utils/coal-ai-chat").initCloud();
+
+    this.refreshAuthState().catch((err) => {
+      console.warn("启动登录态同步失败:", err);
     });
-    if (session.hasBoundPhone()) {
-      this.refreshUser();
-    }
+  },
+
+  refreshAuthState() {
+    authState.syncGlobalAuth(this);
+    return wechatAuth
+      .refreshBindState()
+      .catch((err) => {
+        console.warn("启动登录态同步失败:", err);
+        return null;
+      })
+      .then((auth) => {
+        authState.syncGlobalAuth(this);
+        if (auth && auth.canEnter) {
+          return this.refreshUser();
+        }
+        return null;
+      });
   },
 
   refreshUser() {
     const api = require("./utils/api");
     this.globalData.profileBound = session.hasMemberProfile();
 
-    return memberSession.resolveMember(api)
+    return memberSession
+      .resolveMember(api)
       .then((resolved) => {
         if (!resolved) {
           return this.refreshCoalUser();
@@ -61,6 +88,7 @@ App({
           customColor: this.globalData.customColor
         });
         this.globalData.profileBound = true;
+        authState.syncGlobalAuth(this);
         return resolved.member;
       })
       .catch((err) => {
@@ -68,6 +96,7 @@ App({
         if (memberSession.isMemberNotFoundError(err)) {
           session.clearMemberSession();
         }
+        authState.syncGlobalAuth(this);
         return this.refreshCoalUser();
       });
   },
@@ -91,6 +120,7 @@ App({
           customColor: this.globalData.customColor
         });
         this.globalData.profileBound = true;
+        authState.syncGlobalAuth(this);
         return resolved.member;
       })
       .catch((err) => {
@@ -114,6 +144,7 @@ App({
     try {
       wx.setStorageSync("customColor", this.globalData.customColor);
     } catch (e) {}
+    authState.syncGlobalAuth(this);
   },
 
   setCoalStats(level, xp) {

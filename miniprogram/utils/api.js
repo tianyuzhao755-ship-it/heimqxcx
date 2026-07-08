@@ -1,6 +1,7 @@
 const { getApiBase, getProfileApiBase, isCoalAppEnabled, isWechatAuthEnabled, getTencentMapKey, getPlaceSearchRegion } = require("./config");
 const session = require("./session");
 const wechatSession = require("./wechat-session");
+const authState = require("./auth-state");
 const memberCache = require("./member-cache");
 
 function stripUndefined(value) {
@@ -25,16 +26,18 @@ function formatRequestError(err, base, url) {
     );
   }
   if (/fail|closed|reset|ssl|cert/i.test(errMsg)) {
-    const isIp = /^\d{1,3}(\.\d{1,3}){3}/.test(base.replace(/^https?:\/\//, "").split(":")[0]);
+    const hostPart = base.replace(/^https?:\/\//, "").split("/")[0];
+    const hostOnly = hostPart.split(":")[0];
+    const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostOnly);
     let hint = "请检查网络与后端地址配置";
     if (isIp) {
-      hint = "小程序不能使用 IP 地址请求 API，请将 config.js 中 PROD_API_BASE 改为域名（如 https://heimq.cn），并在微信公众平台配置合法域名";
-    } else if (/106\.54\.239\.208|heimq\.cn/i.test(base)) {
       hint =
-        "线上服务器需配置有效 HTTPS 证书（不可用自签名）。域名 heimq.cn 需解析到 " +
-        "106.54.239.208，并在微信公众平台添加 request 合法域名 https://heimq.cn";
+        "当前为局域网调试地址，请确认电脑 backend 已启动、手机与电脑同一 WiFi；或把 config.js 的 DEVTOOLS_USE_LOCAL_API 设为 false 使用 https://heimq.cn";
+    } else if (/heimq\.cn/i.test(base)) {
+      hint =
+        "请确认 https://heimq.cn 可访问，并在微信公众平台 → 开发管理 → 服务器域名 中配置 request 合法域名";
     }
-    return new Error(`无法连接服务器 ${base}${url}。${hint}`);
+    return new Error(`无法连接服务 ${base}${url}。${hint}`);
   }
   return err instanceof Error ? err : new Error(errMsg || "网络请求失败");
 }
@@ -63,20 +66,7 @@ function request(base, url, options = {}) {
           if (res.statusCode >= 200 && res.statusCode < 300) {
             resolve(res.data);
           } else {
-            const body = res.data;
-            let msg = "";
-            if (body && typeof body === "object") {
-              msg = body.error || body.message || body.detail || "";
-            } else if (typeof body === "string" && body.trim() && !body.trim().startsWith("<")) {
-              msg = body.trim();
-            }
-            if (!msg) {
-              msg = `请求失败 (${res.statusCode})`;
-            }
-            const err = new Error(msg);
-            err.statusCode = res.statusCode;
-            err.response = body;
-            reject(err);
+            reject(rejectHttpError(res, url));
           }
         },
         fail(err) {
@@ -94,10 +84,59 @@ function request(base, url, options = {}) {
 }
 
 function authHeaders() {
-  const token = wechatSession.getAuthToken();
   const headers = {};
-  if (token) headers["X-Auth-Token"] = token;
+  const jwt = session.getJwt();
+  const memberToken = session.getMemberToken();
+  const phone = session.getPhone();
+  const memberId = session.getMemberId();
+  if (jwt) headers.Authorization = `Bearer ${jwt}`;
+  if (memberToken) headers["X-Member-Token"] = memberToken;
+  if (phone) headers["X-Member-Phone"] = phone;
+  if (memberId) headers["X-Member-Id"] = memberId;
   return headers;
+}
+
+function handleUnauthorized() {
+  session.clearJwt();
+  session.clearMemberSession();
+  wechatSession.clearWechatSession();
+  try {
+    const app = getApp();
+    authState.syncGlobalAuth(app);
+  } catch (e) {}
+}
+
+function rejectHttpError(res, url) {
+  const body = res.data;
+  let msg = "";
+  if (body && typeof body === "object") {
+    msg = body.error || body.message || body.detail || "";
+  } else if (typeof body === "string" && body.trim() && !body.trim().startsWith("<")) {
+    msg = body.trim();
+  }
+  const htmlBody = typeof body === "string" && /<(?:!DOCTYPE|html)/i.test(body);
+  if (!msg && htmlBody) {
+    msg = "后台接口不可用，请确认线上服务 https://heimq.cn 可用";
+  }
+  if (!msg) {
+    msg = `请求失败 (${res.statusCode})`;
+  }
+  if (res.statusCode === 401) {
+    handleUnauthorized();
+    msg = msg || "登录已过期，请重新登录";
+  }
+  if (res.statusCode === 404 && /auth\//i.test(url)) {
+    msg = "登录接口不可用，请确认线上服务 https://heimq.cn 可用";
+  }
+  const err = new Error(msg);
+  err.statusCode = res.statusCode;
+  err.response = body;
+  if (body && typeof body === "object") {
+    if (body.needRegister) err.needRegister = true;
+    if (body.phone) err.phone = body.phone;
+    if (body.code) err.code = body.code;
+  }
+  return err;
 }
 
 function apiRequest(url, options = {}) {
@@ -276,14 +315,40 @@ function uploadSocialActivityImages(activityId, filePaths) {
   );
 }
 
-function persistWechatLogin(result) {
-  if (!result) return result;
-  wechatSession.saveWechatSession(result);
-  if (result.userId != null) session.saveUserId(result.userId);
-  if (result.user) {
-    persistProfileUser(result.user);
+function uploadSocialActivityImage(activityId, filePath) {
+  return uploadSocialActivityFile(activityId, filePath, true);
+}
+
+function persistAuthResponse(payload) {
+  if (!payload) return payload;
+  const member = payload.member;
+  if (member) persistMemberResponse(member);
+  const sess = payload.session || {};
+  if (sess.phone) session.savePhone(sess.phone);
+  if (sess.memberId) session.saveMemberId(sess.memberId);
+  if (sess.token) session.saveMemberToken(sess.token);
+  const jwtToken = payload.jwt || payload.accessToken || payload.token;
+  if (jwtToken && String(jwtToken).split(".").length === 3) {
+    session.saveJwt(jwtToken);
   }
-  return result;
+  if (payload.user) {
+    if (payload.user.userId) session.saveUserId(payload.user.userId);
+    if (payload.user.openid) {
+      wechatSession.saveWechatSession({
+        openid: payload.user.openid,
+        token: jwtToken || session.getMemberToken()
+      });
+    }
+    persistProfileUser(payload.user);
+  }
+  try {
+    authState.syncGlobalAuth(getApp());
+  } catch (e) {}
+  return payload;
+}
+
+function persistWechatLogin(result) {
+  return persistAuthResponse(result);
 }
 
 function mapTencentPlaceRows(rows, keyword) {
@@ -331,8 +396,9 @@ function searchPlacesViaTencent(keyword, extra = {}) {
           reject(new Error(body.message || "地点搜索失败"));
           return;
         }
+        const places = mapTencentPlaceRows(body.data, keyword);
         resolve({
-          places: mapTencentPlaceRows(body.data, keyword),
+          places,
           configured: true
         });
       },
@@ -353,6 +419,87 @@ function searchPlacesViaBackend(keyword, extra = {}) {
 }
 
 module.exports = {
+  authConfig: () => {
+    if (!isWechatAuthEnabled()) {
+      return Promise.resolve({
+        wechat: { configured: false, miniprogram: false },
+        registrationEnabled: true
+      });
+    }
+    return apiRequest("/api/auth/config").then((config) => {
+      const ready = !!(
+        config &&
+        (config.wechatReady || (config.wechat && config.wechat.miniprogram))
+      );
+      return {
+        ...config,
+        wechatReady: ready,
+        phoneBindViaWechat: ready
+      };
+    });
+  },
+
+  /** @deprecated 使用 authConfig */
+  wechatConfig: () => module.exports.authConfig(),
+
+  miniprogramVerifyPhone: (data) =>
+    apiRequest("/api/auth/miniprogram/verify-phone", {
+      method: "POST",
+      data
+    }),
+
+  miniprogramLogin: (data) =>
+    apiRequest("/api/auth/miniprogram/login", {
+      method: "POST",
+      data
+    }).then(persistAuthResponse),
+
+  miniprogramBindAfterRegister: (data) =>
+    apiRequest("/api/auth/miniprogram/bind-after-register", {
+      method: "POST",
+      data
+    }).then(persistAuthResponse),
+
+  sendSmsCode: (phone) =>
+    apiRequest("/api/auth/sms/send", {
+      method: "POST",
+      data: { phone: session.normalizePhone(phone) }
+    }),
+
+  verifySmsCode: (phone, code) =>
+    apiRequest("/api/auth/sms/verify", {
+      method: "POST",
+      data: {
+        phone: session.normalizePhone(phone),
+        code: String(code || "").trim()
+      }
+    }),
+
+  checkSmsVerifyToken: (phone, verifyToken) =>
+    apiRequest("/api/auth/sms/check-token", {
+      method: "POST",
+      data: {
+        phone: session.normalizePhone(phone),
+        verifyToken: String(verifyToken || "").trim()
+      }
+    }),
+
+  authLoginByPhone: (phone) =>
+    apiRequest("/api/auth/login", {
+      method: "POST",
+      data: { phone: session.normalizePhone(phone) }
+    }).then(persistAuthResponse),
+
+  authSession: () =>
+    apiRequest("/api/auth/session", {
+      method: "POST",
+      data: {
+        memberId: session.getMemberId(),
+        token: session.getMemberToken(),
+        phone: session.getPhone()
+      }
+    }).then(persistAuthResponse),
+
   wechatLogin: (code) => {
     if (!isWechatAuthEnabled()) {
       return Promise.reject(new Error("微信登录接口未启用"));
@@ -360,39 +507,26 @@ module.exports = {
     return apiRequest("/api/auth/wechat/login", {
       method: "POST",
       data: { code }
-    }).then(persistWechatLogin);
+    }).then(persistAuthResponse);
   },
 
   wechatAuthStatus: () => {
-    if (!isWechatAuthEnabled()) {
+    if (!session.getMemberId() && !session.getJwt()) {
       return Promise.resolve({
         loggedIn: false,
         hasPhone: session.hasBoundPhone(),
         phone: session.getPhone() || ""
       });
     }
-    return apiRequest("/api/auth/wechat/status");
+    return module.exports.authSession().then((res) => ({
+      loggedIn: !!(res && (res.session || res.member)),
+      hasPhone: !!(res && res.session && res.session.phone),
+      phone: (res && res.session && res.session.phone) || session.getPhone() || ""
+    }));
   },
 
-  wechatConfig: () => {
-    if (!isWechatAuthEnabled()) {
-      return Promise.resolve({ wechatReady: false, phoneBindViaWechat: false });
-    }
-    return apiRequest("/api/auth/wechat/config");
-  },
-
-  wechatBindPhoneCode: (code) => {
-    if (!isWechatAuthEnabled()) {
-      return Promise.reject(new Error("微信手机号绑定未启用"));
-    }
-    return apiRequest("/api/auth/wechat/bind-phone-code", {
-      method: "POST",
-      data: { code }
-    }).then((res) => {
-      if (res.phone) session.savePhone(res.phone);
-      return res;
-    });
-  },
+  wechatBindPhoneCode: (phoneCode) =>
+    Promise.reject(new Error("请使用 miniprogramVerifyPhone / miniprogramLogin")),
 
   getUser: () => {
     if (!isCoalAppEnabled()) {
@@ -445,6 +579,7 @@ module.exports = {
     if (opts.pageSize) params.pageSize = opts.pageSize;
     if (opts.when) params.when = opts.when;
     if (opts.sort) params.sort = opts.sort;
+    if (opts.phase) params.phase = opts.phase;
     const memberId = session.getMemberId();
     const phone = session.getPhone();
     if (memberId) params.memberId = memberId;
@@ -488,6 +623,17 @@ module.exports = {
         { method: "DELETE" }
       )
     ),
+
+  reorderSocialActivityImages: (activityId, indices) =>
+    ensureMemberForSocial().then(() =>
+      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/images/reorder`, {
+        method: "PUT",
+        data: memberBody({ indices })
+      })
+    ),
+
+  uploadSocialActivityImage: (activityId, filePath) =>
+    ensureMemberForSocial().then(() => uploadSocialActivityFile(activityId, filePath, true)),
 
   registerSocialActivity: (activityId, opts) =>
     ensureMemberForSocial().then(() =>
@@ -708,31 +854,95 @@ module.exports = {
   sendFriendMessage: (matchId, content) =>
     apiRequest(`/api/matches/${matchId}/messages`, { method: "POST", data: { content } }),
   feedCoalBall: (message) => apiRequest("/api/feed", { method: "POST", data: { message } }),
-  chat: (message, history, level, levelTitle) =>
-    apiRequest("/api/chat", { method: "POST", data: { message, history, level, levelTitle } }),
-  fortune: (mood) => apiRequest("/api/fortune", { method: "POST", data: { mood } }),
-  suggest: (suggestion) => apiRequest("/api/suggest", { method: "POST", data: { suggestion } }),
+  chat: (message, history, level, levelTitle, extra) =>
+    apiRequest("/api/chat", {
+      method: "POST",
+      data: {
+        message,
+        history,
+        level,
+        levelTitle,
+        memberId: extra && extra.memberId,
+        phone: extra && extra.phone
+      }
+    }),
+  getCoalChatPersona: (params) => {
+    const q = [];
+    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
+    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
+    if (params && params.level != null) q.push("level=" + encodeURIComponent(params.level));
+    if (params && params.levelTitle) q.push("levelTitle=" + encodeURIComponent(params.levelTitle));
+    const qs = q.length ? "?" + q.join("&") : "";
+    return apiRequest("/api/chat/persona" + qs);
+  },
+  extractCoalChatInsights: (data) =>
+    apiRequest("/api/chat/extract-insights", { method: "POST", data }),
+  getChatHistory: (params) => {
+    const q = [];
+    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
+    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
+    const qs = q.length ? "?" + q.join("&") : "";
+    return apiRequest("/api/chat/history" + qs);
+  },
+  appendChatTurn: (data) =>
+    apiRequest("/api/chat/turn", { method: "POST", data }),
+  getCoalUsage: (params) => {
+    const q = [];
+    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
+    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
+    const qs = q.length ? "?" + q.join("&") : "";
+    return apiRequest("/api/coal/usage" + qs);
+  },
+  markCoalChatPromptUsed: (data) =>
+    apiRequest("/api/coal/chat-prompt/used", {
+      method: "POST",
+      data: data || {}
+    }),
+
+  getCoalGrowth: (params) => {
+    const q = [];
+    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
+    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
+    const qs = q.length ? "?" + q.join("&") : "";
+    return apiRequest("/api/coal/growth" + qs);
+  },
+  fortune: (mood, extra = {}) =>
+    apiRequest("/api/fortune", { method: "POST", data: { mood, ...(extra || {}) } }),
+  suggest: (suggestion, extra = {}) =>
+    apiRequest("/api/suggest", { method: "POST", data: { suggestion, ...(extra || {}) } }),
   health: () => apiRequest("/api/health"),
   profileHealth: () => apiRequest("/api/health"),
 
   searchPlaces: (keyword, extra = {}) => {
     const trimmed = String(keyword || "").trim();
     if (!trimmed) return Promise.resolve({ places: [] });
-    const direct = searchPlacesViaTencent(trimmed, extra);
-    if (direct) return direct;
-    return searchPlacesViaBackend(trimmed, extra);
+    return searchPlacesViaBackend(trimmed, extra).then((res) => {
+      const places = (res && res.places) || [];
+      if (places.length) return { places, configured: true };
+      if (res && res.error) {
+        const err = new Error(res.hint || res.error);
+        err.tencentStatus = res.tencentStatus;
+        return Promise.reject(err);
+      }
+      return { places: [], configured: !!(res && res.configured) };
+    });
   },
 
   memberRegister: (data) => {
     const payload =
       data && typeof data === "object" ? { ...data } : {};
     delete payload.memberId;
+    const phone = session.normalizePhone(payload.phone || session.getPhone());
+    if (phone) payload.phone = phone;
     return memberRequest("/api/members/register", {
       method: "POST",
       data: payload,
       timeout: 60000,
       retries: 1
     }).then((res) => {
+      if (res && res.syncedUserId) {
+        session.saveUserId(res.syncedUserId);
+      }
       if (res && res.ok && res.member) {
         return persistMemberResponse(res.member);
       }

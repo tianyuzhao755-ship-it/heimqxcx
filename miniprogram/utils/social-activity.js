@@ -70,6 +70,75 @@ function formatDateTime(iso) {
   return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} 周${week} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function formatListScheduleDate(iso) {
+  if (!iso) return "时间待定";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "时间待定";
+  const pad = (n) => String(n).padStart(2, "0");
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const targetStart = new Date(d);
+  targetStart.setHours(0, 0, 0, 0);
+  const dayDiff = Math.round((targetStart - todayStart) / 86400000);
+  if (dayDiff === 0) return `今天 ${time}`;
+  if (dayDiff === 1) return `明天 ${time}`;
+  if (dayDiff === 2) return `后天 ${time}`;
+  const week = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+  if (dayDiff > 0 && dayDiff < 7) return `周${week} ${time}`;
+  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} 周${week} ${time}`;
+}
+
+function formatListDateBadge(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const targetStart = new Date(d);
+  targetStart.setHours(0, 0, 0, 0);
+  const dayDiff = Math.round((targetStart - todayStart) / 86400000);
+  if (dayDiff === 0) return "今天";
+  if (dayDiff === 1) return "明天";
+  if (dayDiff === 2) return "后天";
+  const week = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+  if (dayDiff > 0 && dayDiff < 7) return `周${week}`;
+  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function hostDisplayName(activity) {
+  const name = String(activity.creatorName || "").trim();
+  if (name) return name;
+  return "煤球主理人";
+}
+
+function buildParticipantPreview(activity) {
+  const existing = activity && activity.participantPreview;
+  if (existing && Array.isArray(existing.participants) && existing.participants.length) {
+    return existing;
+  }
+  const groups = parseRegistrationGroupsFromActivity(activity || {});
+  const seen = new Set();
+  const participants = [];
+  groups.forEach((g) => {
+    (g.previewMembers || []).forEach((m) => {
+      const key = String(m.memberId || m.memberName || "");
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      participants.push({
+        memberId: m.memberId,
+        memberName: m.memberName,
+        avatarColor: m.avatarColor,
+        avatarUrl: m.avatarUrl
+      });
+    });
+  });
+  const count = activity.registrationCount || participants.length;
+  return { count, participants: participants.slice(0, 5) };
+}
+
 function statusLabel(activity) {
   return activity.statusLabel || STATUS_LABELS[activity.status] || activity.status || "—";
 }
@@ -113,36 +182,76 @@ function mapPreviewAvatars(preview, themeModule) {
   });
 }
 
-function coverUrl(activity) {
-  const urls = activityImageUrls(activity);
-  if (urls.length) return urls[0];
-  if (activity.coverUrl) return toAbsoluteUrl(activity.coverUrl);
-  return FALLBACK_COVERS[activity.category] || FALLBACK_COVERS["其他"];
+function urlFileKey(url) {
+  const s = String(url || "").split("?")[0];
+  const parts = s.split("/");
+  return parts[parts.length - 1] || "img";
 }
 
-function activityImageUrls(activity) {
-  const items = activity.imageItems || [];
+function imageItemIndex(item) {
+  if (!item) return 0;
+  const n = Number(item.index != null ? item.index : item.imageIndex);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function sortImageItems(items) {
+  return (items || []).slice().sort((a, b) => imageItemIndex(a) - imageItemIndex(b));
+}
+
+function activityImageUrls(activity, opts) {
+  const items = sortImageItems(activity.imageItems);
+  let urls = [];
   if (items.length) {
-    return items.map((item) => toAbsoluteUrl(item.url)).filter(Boolean);
+    urls = items.map((item) => toAbsoluteUrl(item.url)).filter(Boolean);
+  } else {
+    urls = (activity.imageUrls || []).map((url) => toAbsoluteUrl(url)).filter(Boolean);
+    if (!urls.length && activity.coverUrl) urls = [toAbsoluteUrl(activity.coverUrl)];
+    if (!urls.length && activity.coverImage) urls = [toAbsoluteUrl(activity.coverImage)];
   }
-  const urls = (activity.imageUrls || []).map((url) => toAbsoluteUrl(url)).filter(Boolean);
-  if (urls.length) return urls;
-  if (activity.coverUrl) return [toAbsoluteUrl(activity.coverUrl)];
-  return [];
+  return urls.map((url) => appendCoverVersion(url, activity, opts));
+}
+
+function appendCoverVersion(url, activity, opts) {
+  const base = String(url || "").trim();
+  if (!base || base.startsWith("/assets/")) return base;
+  const version =
+    (opts && opts.coverVersion) ||
+    (activity && (activity.coverVersion || activity.updatedAt || activity.coverImage)) ||
+    "";
+  if (!version) return base;
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}cv=${encodeURIComponent(String(version))}`;
+}
+
+function coverUrl(activity, opts) {
+  const urls = activityImageUrls(activity, opts);
+  let raw = urls.length ? urls[0] : "";
+  if (!raw && activity && activity.coverUrl) raw = toAbsoluteUrl(activity.coverUrl);
+  if (!raw && activity && activity.coverImage) raw = toAbsoluteUrl(activity.coverImage);
+  if (!raw) {
+    return FALLBACK_COVERS[(activity && activity.category) || "其他"] || FALLBACK_COVERS["其他"];
+  }
+  return appendCoverVersion(raw, activity, opts);
 }
 
 function mapActivityImagesForEdit(activity) {
-  const items = activity.imageItems || [];
+  const activityId = (activity && activity.activityId) || "act";
+  const version = (activity && (activity.updatedAt || activity.coverVersion)) || "";
+  const items = sortImageItems(activity.imageItems);
   if (items.length) {
-    return items.map((item, idx) => ({
-      key: `remote-${item.index}-${idx}`,
-      src: toAbsoluteUrl(item.url),
-      local: false,
-      imageIndex: item.index
-    }));
+    return items.map((item, idx) => {
+      const src = toAbsoluteUrl(item.url);
+      const index = imageItemIndex(item);
+      return {
+        key: `img-${activityId}-${index}-${urlFileKey(src)}-${version || idx}`,
+        src,
+        local: false,
+        imageIndex: index
+      };
+    });
   }
   return activityImageUrls(activity).map((src, idx) => ({
-    key: `remote-${idx}-${activity.activityId || "act"}`,
+    key: `img-${activityId}-${idx + 1}-${urlFileKey(src)}-${version || idx}`,
     src,
     local: false,
     imageIndex: idx + 1
@@ -293,6 +402,9 @@ function mapActivityForList(activity, opts) {
     phone: opts.phone
   }
   );
+  const preview = buildParticipantPreview(activity);
+  const previewAvatars = mapPreviewAvatars(preview, opts.themeModule);
+  const regCount = activity.registrationCount || preview.count || 0;
   return {
     activityId: activity.activityId,
     title: activity.title || "",
@@ -309,6 +421,8 @@ function mapActivityForList(activity, opts) {
     startAt: activity.startAt,
     endAt: activity.endAt,
     date: formatDateTime(activity.startAt),
+    scheduleText: formatListScheduleDate(activity.startAt),
+    dateBadge: formatListDateBadge(activity.startAt),
     dateRange: activity.endAt
       ? `${formatDateTime(activity.startAt)} – ${formatDateTime(activity.endAt)}`
       : formatDateTime(activity.startAt),
@@ -329,11 +443,15 @@ function mapActivityForList(activity, opts) {
     creatorMemberId: activity.creatorMemberId || "",
     creatorName: activity.creatorName || "",
     creatorPhone: activity.creatorPhone || "",
+    createdAt: activity.createdAt,
+    hostName: hostDisplayName(activity),
+    hostInitial: (hostDisplayName(activity)[0] || "主"),
     isOwner: reg.isOwner,
     canEdit: reg.canEdit,
     canCancelActivity: reg.canCancelActivity,
-    image: coverUrl(activity),
-    imageUrls: activityImageUrls(activity),
+    image: coverUrl(activity, opts),
+    imageUrls: activityImageUrls(activity, opts),
+    imageItems: sortImageItems(activity.imageItems),
     contactInfo: activity.contactInfo || "",
     contactHidden: !!activity.contactHidden,
     canViewFullParticipants: !!activity.canViewFullParticipants,
@@ -351,16 +469,39 @@ function mapActivityForList(activity, opts) {
     ),
     registrationGroups: mapRegistrationGroupsForDisplay(activity),
     spotsLeftText: spotsLeftLabel(activity),
-    participantPreviewCount:
-      (activity.participantPreview && activity.participantPreview.count) ||
-      activity.registrationCount ||
-      0,
-    participantPreviewAvatars: mapPreviewAvatars(activity.participantPreview),
+    participantPreviewCount: preview.count || regCount,
+    participantPreviewAvatars: previewAvatars,
     participantJoinText:
-      (activity.registrationCount || 0) > 0
-        ? `${activity.registrationCount} 人已报名`
-        : "等你来第一个报名"
+      regCount > 0 ? `${regCount} 人已报名` : "等你来第一个报名"
   };
+}
+
+const BROWSE_SORT_OPTIONS = [
+  { id: "soon", label: "即将开始" },
+  { id: "latest", label: "最新发布" },
+  { id: "distance", label: "距离最近" }
+];
+
+function sortBrowseActivities(list, sortId, userLocation) {
+  const items = (list || []).slice();
+  const sort = String(sortId || "soon").trim();
+  if (sort === "distance" && userLocation) {
+    return items.sort((a, b) => {
+      const da = Number.isFinite(a.distanceKm) ? a.distanceKm : Number.MAX_SAFE_INTEGER;
+      const db = Number.isFinite(b.distanceKm) ? b.distanceKm : Number.MAX_SAFE_INTEGER;
+      if (da !== db) return da - db;
+      return activityStartMs(a) - activityStartMs(b);
+    });
+  }
+  if (sort === "latest") {
+    return items.sort((a, b) => {
+      const ca = new Date(a.createdAt || a.startAt || 0).getTime();
+      const cb = new Date(b.createdAt || b.startAt || 0).getTime();
+      if (cb !== ca) return cb - ca;
+      return activityStartMs(a) - activityStartMs(b);
+    });
+  }
+  return items.sort((a, b) => activityStartMs(a) - activityStartMs(b));
 }
 
 function toPickerDate(iso) {
@@ -944,17 +1085,28 @@ function mapPreviewParticipantsForDisplay(preview, mappedActivity) {
   }));
 }
 
+function getFallbackCover(category) {
+  const key = String(category || "").trim();
+  return FALLBACK_COVERS[key] || FALLBACK_COVERS["其他"];
+}
+
 module.exports = {
   STATUS_LABELS,
   DEFAULT_CATEGORY,
   DEFAULT_CATEGORIES,
   formatDateTime,
+  formatListScheduleDate,
+  formatListDateBadge,
+  hostDisplayName,
+  BROWSE_SORT_OPTIONS,
+  sortBrowseActivities,
   statusLabel,
   capacityLabel,
   spotsLeftLabel,
   descriptionSnippet,
   mapPreviewAvatars,
   coverUrl,
+  getFallbackCover,
   activityImageUrls,
   mapActivityToForm,
   mapActivityForList,

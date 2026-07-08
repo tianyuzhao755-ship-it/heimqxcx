@@ -1,35 +1,47 @@
-<view class="cabin-page">
-  <view class="page-header">
+<view class="cabin-page" style="{{pageStyle}}">
+  <view class="page-header cabin-header" style="{{navStyle}}">
     <view class="icon-btn" bindtap="goBack">←</view>
-    <text class="page-header-title">🖤 煤球互动舱 🚀</text>
+    <view class="cabin-header-center">
+      <text class="page-header-title">煤球好感度乐园</text>
+      <view class="live-status">
+        <view class="live-dot" />
+        <text class="live-label">和你的煤球 AI 小助理 · 随时开聊</text>
+      </view>
+    </view>
     <view class="icon-btn placeholder" />
   </view>
 
-  <!-- 长按惊喜区 -->
-  <view class="press-area">
-    <view class="press-label">
-      <view class="dot-pulse" />
-      <text class="text-accent text-small">煤球好感度乐园</text>
-    </view>
-    <view class="press-bubble-wrap">
-      <view wx:if="{{pressCompleted}}" class="press-bubble">{{pressBubbleText}}</view>
-      <text wx:elif="{{isPressing}}" class="press-hint">唔... 煤球正在被揉毛中...</text>
-      <text wx:else class="press-hint">长按/按住煤球有惊喜哦！👇</text>
-    </view>
-    <view
-      class="press-ball-wrap"
-      bindtouchstart="onPressStart"
-      bindtouchend="onPressEnd"
-      bindtouchcancel="onPressEnd"
-    >
-      <view class="press-glow {{isPressing ? 'pressing' : ''}}" />
-      <image class="press-ball {{isPressing ? 'pressing' : ''}}" src="/assets/coal-main.jpg" mode="aspectFill" />
-      <view wx:if="{{isPressing}}" class="sparkles">
-        <view class="spark s1" />
-        <view class="spark s2" />
-        <view class="spark s3" />
+  <!-- 煤球 IP（气泡与点击/长按交互已暂时关闭） -->
+  <view class="cabin-hero">
+    <view class="cabin-stage">
+      <!-- 说话气泡（已隐藏）
+      <view wx:if="{{bubbleVisible}}" class="coal-speech-bubble {{bubbleAnim}}">
+        <view class="bubble-tag">
+          <view wx:if="{{bubbleMode === 'tip'}}" class="ping-dot" />
+          <text class="bubble-tag-label">{{bubbleMode === 'rua' ? '被 rua 啦' : '煤球在说'}}</text>
+        </view>
+        <text class="bubble-main">{{bubbleText}}</text>
+        <view wx:if="{{bubbleMode === 'tip' && tipIndex === 0}}" class="bubble-xp-row">
+          <view class="bubble-xp-bar">
+            <view class="bubble-xp-fill" style="width: {{coalXp}}%" />
+          </view>
+          <text class="bubble-xp-num">默契 {{coalXp}}/100</text>
+        </view>
+        <view class="bubble-tail" />
+      </view>
+      -->
+
+      <view class="cabin-ball-wrap">
+        <!-- bindtap="onBallTap" bindtouchstart="onPressStart" bindtouchend="onPressEnd" bindtouchcancel="onPressEnd" -->
+        <view class="cabin-ball-glow" style="{{ballGlowStyle}}" />
+        <view class="cabin-ball-shell">
+          <view class="cabin-ball-frame">
+            <image class="cabin-ball" src="{{coalBallImage}}" mode="aspectFill" />
+          </view>
+        </view>
       </view>
     </view>
+    <!-- <text class="cabin-hint text-muted text-small">点击换提示 · 长按揉揉煤球</text> -->
   </view>
 
   <!-- Tab 切换 -->
@@ -44,86 +56,126 @@
   </view>
 
   <view class="cabin-content">
-    <!-- 心情树洞 -->
-    <view wx:if="{{activeTab === 'treehole'}}" class="tab-panel">
-      <view class="xp-card">
-        <view class="xp-row">
-          <text class="xp-title">⭐ 煤球等级: <text class="text-accent">Lv.{{coalLevel}}</text> ({{levelTitle}})</text>
-          <text class="xp-num">{{coalXp}}/100 XP</text>
-        </view>
-        <view class="xp-bar">
-          <view class="xp-fill" style="width: {{coalXp}}%" />
-        </view>
+    <!-- 煤球小屋 -->
+    <view wx:if="{{activeTab === 'chat'}}" class="tab-panel chat-panel">
+      <view class="chat-tip-card">
+        <text class="chat-tip-title text-accent text-small">多聊聊，匹配更准</text>
+        <text class="chat-tip-body text-muted text-small">聊得越多，煤球越懂你的节奏和偏好，周二匹配、活动推荐都会更贴你——帮你遇见更合拍的人。</text>
+        <text class="chat-quota text-muted text-small" wx:if="{{!chatQuotaLoaded}}">正在同步今日次数…</text>
+        <text class="chat-quota text-muted text-small" wx:elif="{{chatNeedsIdentity}}">授权手机号后每日可聊 {{chatQuotaLimit}} 次</text>
+        <text class="chat-quota text-muted text-small" wx:elif="{{chatLimitReached}}">今日次数已用完，明日早上 9:00 恢复</text>
+        <text class="chat-quota text-muted text-small" wx:else>今日剩余 {{chatQuotaRemaining}}/{{chatQuotaLimit}} 次</text>
       </view>
 
-      <scroll-view scroll-y class="chat-scroll" scroll-into-view="{{scrollTo}}">
-        <view wx:for="{{chatHistory}}" wx:key="id" id="msg-{{item.id}}" class="msg-row {{item.role === 'user' ? 'right' : ''}}">
-          <view class="msg-bubble {{item.role}}">
-            <text>{{item.content}}</text>
+      <scroll-view
+        scroll-y
+        enhanced
+        show-scrollbar="{{false}}"
+        enable-back-to-top
+        scroll-with-animation
+        class="chat-scroll"
+        style="{{chatScrollHeight ? 'height:' + chatScrollHeight + 'px;' : ''}}"
+        scroll-into-view="{{scrollTo}}"
+      >
+        <view class="chat-scroll-inner">
+          <view wx:for="{{chatHistory}}" wx:key="id" id="msg-{{item.id}}" class="msg-row {{item.role === 'user' ? 'right' : ''}}">
+            <view class="msg-bubble {{item.role}} {{item.streaming ? 'streaming' : ''}}">
+              <text wx:if="{{item.content}}" class="msg-text">{{item.content}}</text>
+              <text wx:elif="{{item.streaming}}" class="msg-text text-muted">煤球正在输入</text>
+              <text wx:if="{{item.streaming}}" class="stream-cursor">▍</text>
+            </view>
           </view>
         </view>
-        <view wx:if="{{chatLoading}}" class="loading-hint text-muted text-small">小煤球正在写回复...</view>
       </scroll-view>
 
-      <view class="input-row">
-        <input class="chat-input" placeholder="跟煤球吐槽/分享开心事吧..." value="{{chatInput}}" bindinput="onChatInput" confirm-type="send" bindconfirm="sendChat" disabled="{{chatLoading}}" />
-        <view class="send-icon-btn" bindtap="sendChat">➤</view>
+      <view class="chat-compose">
+        <view
+          wx:if="{{showChatPrompts && chatPrompts.length && !chatLoading && !chatLimitReached}}"
+          class="chat-prompt-bar {{chatPromptAnim}}"
+        >
+          <view class="chat-prompt-head">
+            <text class="chat-prompt-label">💡 试试这样聊</text>
+           
+          </view>
+          <view class="chat-prompt-list">
+            <view
+              wx:for="{{chatPrompts}}"
+              wx:key="id"
+              class="chat-prompt-chip"
+              data-text="{{item.text}}"
+              bindtap="onChatPromptTap"
+            >
+              <text class="chat-prompt-tag">{{item.tag}}</text>
+              <text class="chat-prompt-text">{{item.text}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="input-row chat-input-bar">
+          <input
+            class="chat-input"
+            placeholder="{{chatLimitReached ? '今日次数已用完，明日早上 9:00 恢复' : (chatNeedsIdentity ? '可先点话题填入，授权手机号后即可发送' : '说说今天、说说你想遇见什么样的人…')}}"
+            value="{{chatInput}}"
+            bindinput="onChatInput"
+            confirm-type="send"
+            bindconfirm="sendChat"
+            disabled="{{chatLoading || chatLimitReached}}"
+          />
+          <view class="send-icon-btn {{chatLoading || chatLimitReached ? 'disabled' : ''}}" bindtap="sendChat">➤</view>
+        </view>
       </view>
     </view>
 
     <!-- 今日运势 -->
-    <view wx:if="{{activeTab === 'fortune'}}" class="tab-panel">
-      <text class="panel-label text-muted text-small">你现在的真实心情是？</text>
-      <view class="mood-grid">
-        <view
-          wx:for="{{moods}}"
-          wx:key="*this"
-          class="mood-btn {{selectedMood === item ? 'active' : ''}}"
-          data-mood="{{item}}"
-          bindtap="selectMood"
-        >{{item}}</view>
-      </view>
+    <view wx:if="{{activeTab === 'fortune'}}" class="tab-panel fortune-panel">
+      <block wx:if="{{!(fortuneDrawnToday && fortune)}}">
+        <text class="panel-label text-muted text-small">你现在的真实心情是？</text>
+        <view class="mood-grid">
+          <view
+            wx:for="{{moods}}"
+            wx:key="*this"
+            class="mood-btn {{selectedMood === item ? 'active' : ''}}"
+            data-mood="{{item}}"
+            bindtap="selectMood"
+          >{{item}}</view>
+        </view>
+      </block>
 
-      <view class="fortune-box">
+      <view class="fortune-box {{fortuneDrawnToday && fortune ? 'fortune-box-result-only' : ''}}">
         <view wx:if="{{fortuneLoading}}" class="fortune-loading">
           <text class="text-accent">🔄</text>
-          <text class="text-muted text-small">正在疯狂抖动身体为你祈祷大吉...</text>
+          <text class="text-muted text-small">煤球正在为你摇签…</text>
         </view>
         <view wx:elif="{{fortune}}" class="fortune-content">
           <view class="fortune-header">
             <text class="text-accent">{{fortune.title}}</text>
             <text class="luck-rate">好运值: {{fortune.luckRate}}%</text>
           </view>
+          <text wx:if="{{fortune.mood}}" class="fortune-mood text-muted text-small">今日心情 · {{fortune.mood}}</text>
           <text class="fortune-desc">{{fortune.description}}</text>
           <text wx:if="{{fortune.suggestion}}" class="fortune-tip text-muted text-small">💡 煤球小建议: {{fortune.suggestion}}</text>
         </view>
-        <text wx:else class="fortune-empty text-muted text-small">选择好心情后点击下方，抽出一张煤球御守卡 🔮</text>
+        <text wx:else class="fortune-empty text-muted text-small">选好心情后点击下方，抽出一张煤球御守卡 🔮</text>
       </view>
 
-      <view class="btn-primary" bindtap="getFortune">摇一摇运势 🔄</view>
-    </view>
+      <view
+        wx:if="{{!(fortuneDrawnToday && fortune) && !fortuneLoading}}"
+        class="btn-primary"
+        bindtap="getFortune"
+      >摇一摇运势 🔄</view>
 
-    <!-- 喂养煤球 -->
-    <view wx:if="{{activeTab === 'feed'}}" class="tab-panel">
-      <text class="panel-label text-muted text-small">给煤球投喂心情能量 🍭</text>
-      <text class="panel-sub text-muted text-small">写下今天的心情或鼓励的话，煤球会吸收能量并成长哦！</text>
-      <textarea class="textarea" placeholder="例如: 今天完成了一个重要项目，奖励煤球一颗糖！" value="{{feedInput}}" bindinput="onFeedInput" />
-      <view class="btn-primary" bindtap="feedCoal">{{feeding ? '煤球正在吸收能量...' : '投喂煤球 +10 XP'}}</view>
-      <view wx:if="{{feedReply}}" class="reply-card">
-        <text class="reply-label text-accent text-small">🖤 煤球的回应：</text>
-        <text class="reply-text text-small">{{feedReply}}</text>
-      </view>
+      <text wx:if="{{fortuneDrawnToday && fortune}}" class="fortune-reset-hint text-muted text-small">明日早上 9:00 可再摇新签</text>
     </view>
 
     <!-- 提个建议 -->
     <view wx:if="{{activeTab === 'suggest'}}" class="tab-panel">
-      <text class="panel-label text-muted text-small">对 "嘿！煤球" App 的体验建议？</text>
-      <textarea class="textarea" placeholder="例如: 希望能在首页添加小煤球的喂食养成游戏..." value="{{suggestInput}}" bindinput="onSuggestInput" />
-      <view class="btn-primary" bindtap="sendSuggest">{{suggestLoading ? '小煤球正在收信中...' : '提交建议给小煤球'}}</view>
-      <view wx:if="{{suggestReply}}" class="reply-card">
-        <text class="reply-label text-accent text-small">💌 煤球君的回信：</text>
-        <text class="reply-text text-small">{{suggestReply}}</text>
+      <text class="panel-label text-muted text-small">对「嘿！煤球」有什么想法？</text>
+      <textarea class="textarea" placeholder="例如：希望匹配结果能显示更多共同兴趣…" value="{{suggestInput}}" bindinput="onSuggestInput" />
+      <view class="btn-primary" bindtap="sendSuggest">{{suggestLoading ? '提交中…' : '提交建议'}}</view>
+      <view wx:if="{{suggestSubmitted}}" class="reply-card">
+        <text class="reply-text text-small text-muted">已收到你的反馈，我们会认真查看，感谢支持 🖤</text>
       </view>
     </view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

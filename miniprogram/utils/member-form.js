@@ -1,10 +1,48 @@
 const STEPS = [
-  { id: "step1", title: "基础联系", short: "联系" },
-  { id: "step4", title: "三观与人格", short: "三观", priority: true },
-  { id: "step5", title: "生活方式", short: "生活", priority: true },
-  { id: "step2", title: "基础门槛 · 身体城市", short: "门槛" },
-  { id: "step3", title: "基础门槛 · 职业生活", short: "职业" },
-  { id: "step6", title: "规划与同频期待", short: "规划" }
+  {
+    id: "step1",
+    title: "基础联系",
+    short: "联系",
+    headline: "嘿，新朋友 👋",
+    copy: "先从「你是谁」开始——接下来咱们会聊三观与生活方式，那才是煤球最看重的部分"
+  },
+  {
+    id: "step4",
+    title: "三观与人格",
+    short: "三观",
+    priority: true,
+    headline: "煤球匹配核心",
+    copy: "条件可以商量，三观得先对得上 —— 这是煤球判断是否「同频」的第一依据 🔥"
+  },
+  {
+    id: "step5",
+    title: "生活方式",
+    short: "生活",
+    priority: true,
+    headline: "日常能不能同频",
+    copy: "爱好与日常习惯 —— 几句话，比一百个硬性标签更有温度 💛"
+  },
+  {
+    id: "step2",
+    title: "身体与城市",
+    short: "门槛",
+    headline: "基础门槛",
+    copy: "这些是匹配的基础参考项，填清楚即可 —— 煤球更在意你前面说的三观与生活方式 📍"
+  },
+  {
+    id: "step3",
+    title: "职业与生活",
+    short: "职业",
+    headline: "基础门槛",
+    copy: "收入与资产是现实参考，但同频的节奏感比标签更重要 💼"
+  },
+  {
+    id: "step6",
+    title: "规划与同频期待",
+    short: "规划",
+    headline: "相处规划",
+    copy: "先想清楚你要怎样的同频，再补充基础门槛 —— 不将就，也不等完美 💫"
+  }
 ];
 
 const TAG_LIMITS = {
@@ -743,13 +781,18 @@ function fillFromMember(member) {
 function buildStepMeta(stepIndex) {
   const step = STEPS[stepIndex] || STEPS[0];
   const total = STEPS.length;
+  const stepNo = stepIndex + 1;
+  const headline = String(step.headline || "").trim();
+  const stepCopy = String(step.copy || "").trim();
   return {
     stepTitle: step.title,
     stepShort: step.short,
-    stepCounter: `第 ${stepIndex + 1} 步 · 共 ${total} 步`,
-    stepFraction: `${stepIndex + 1}/${total}`,
+    stepHeadline: headline,
+    stepCopy,
+    stepPriority: !!step.priority,
+    stepBadge: `STEP ${String(stepNo).padStart(2, "0")}`,
+    stepFraction: `${stepNo}/${total}`,
     stepTotal: total,
-    progressWidth: `${Math.round(((stepIndex + 1) / total) * 100)}%`,
     stepDots: STEPS.map((item, idx) => ({
       short: item.short,
       active: idx === stepIndex,

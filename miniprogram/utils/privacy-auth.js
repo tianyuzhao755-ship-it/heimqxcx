@@ -1,7 +1,16 @@
 let privacyResolve = null;
 const waiters = [];
 
+const NATIVE_PRIVACY_ROUTES = new Set(["pages/events/events"]);
+
+function isNativePrivacyPage() {
+  const pages = getCurrentPages();
+  const page = pages[pages.length - 1];
+  return !!(page && page.route && NATIVE_PRIVACY_ROUTES.has(page.route));
+}
+
 function openPopupOnCurrentPage() {
+  if (isNativePrivacyPage()) return;
   const pages = getCurrentPages();
   const page = pages[pages.length - 1];
   if (page && typeof page.setData === "function") {
@@ -28,6 +37,9 @@ function flushWaiters(ok) {
 function install() {
   if (typeof wx.onNeedPrivacyAuthorization !== "function") return;
   wx.onNeedPrivacyAuthorization((resolve) => {
+    if (isNativePrivacyPage()) {
+      return;
+    }
     privacyResolve = resolve;
     openPopupOnCurrentPage();
   });
@@ -41,6 +53,9 @@ function attachPage(page) {
 }
 
 function requestAuthorization() {
+  if (isNativePrivacyPage()) {
+    return Promise.resolve();
+  }
   return new Promise((resolve, reject) => {
     waiters.push({ resolve, reject });
     openPopupOnCurrentPage();

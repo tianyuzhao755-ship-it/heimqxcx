@@ -5,7 +5,6 @@ const session = require("../../utils/session");
 const memberSession = require("../../utils/member-session");
 const mediaUrl = require("../../utils/media-url");
 const mediaPicker = require("../../utils/media-picker");
-const privacyAuth = require("../../utils/privacy-auth");
 const {
   mapActivityForList,
   mapActivityParticipants,
@@ -13,8 +12,6 @@ const {
   mapRegistrationGroupsForDetail,
   navigateToMemberProfile,
   isActivityOwner,
-  copyPhoneToClipboard,
-  copyTextToClipboard,
   resolveRegistrationState
 } = require("../../utils/social-activity");
 const {
@@ -22,6 +19,7 @@ const {
   attachDistanceFields,
   requestUserLocation
 } = require("../../utils/location");
+const coalGrowth = require("../../utils/coal-growth");
 
 Page({
   data: {
@@ -32,11 +30,6 @@ Page({
     participantsLoading: false,
     participantsError: "",
     activeTab: "info",
-    feedList: [],
-    feedCount: 0,
-    feedDraft: "",
-    feedLoading: false,
-    canPostFeed: false,
     albumList: [],
     albumCount: 0,
     albumLoading: false,
@@ -59,14 +52,12 @@ Page({
     showAlbumCaption: false,
     albumCaptionDraft: "",
     pendingAlbumPath: "",
-    showPrivacyPopup: false,
     navStyle: "",
     pageStyle: ""
   },
 
   onLoad(options) {
     nav.syncNavBar(this);
-    privacyAuth.attachPage(this);
     const activityId = (options && options.id) || "";
     const listType = (options && options.from) || "";
     this.setData({
@@ -91,7 +82,15 @@ Page({
     this.ensureSession().then(() => {
       this.setData({ sessionReady: !!session.getMemberId() });
     });
-    if (this._needsReload && this.data.activityId) {
+    const activityId = this.data.activityId;
+    let shouldReload = this._needsReload;
+    try {
+      if (activityId && wx.getStorageSync("activity_images_stale") === activityId) {
+        wx.removeStorageSync("activity_images_stale");
+        shouldReload = true;
+      }
+    } catch (e) {}
+    if (shouldReload && activityId) {
       this._needsReload = false;
       this.loadActivity();
     }
@@ -118,18 +117,13 @@ Page({
     return /404|Cannot GET/i.test(msg);
   },
 
-  mapFeedItems(list) {
-    return (list || []).map((item) => ({
-      ...item,
-      avatarLetter: (item.memberName && String(item.memberName).trim()[0]) || "煤"
-    }));
-  },
-
   normalizeActivity(activity) {
     if (!activity) return activity;
+    const imageUrls = Array.isArray(activity.imageUrls) ? activity.imageUrls : [];
     return {
       ...activity,
-      imageUrls: Array.isArray(activity.imageUrls) ? activity.imageUrls : [],
+      imageUrls,
+      imageItems: Array.isArray(activity.imageItems) ? activity.imageItems : [],
       creatorPhone: activity.creatorPhone || "",
       creatorMemberId: activity.creatorMemberId || ""
     };
@@ -187,7 +181,7 @@ Page({
 
   goBack() {
     wx.navigateBack({
-      fail: () => wx.switchTab({ url: "/pages/events/events" })
+      fail: () => wx.switchTab({ url: "/pages/home/home" })
     });
   },
 
@@ -200,9 +194,6 @@ Page({
     const tab = e.currentTarget.dataset.tab;
     if (!tab || tab === this.data.activeTab) return;
     this.setData({ activeTab: tab });
-    if (tab === "feed") {
-      if (!this._feedLoaded || this.data.communityError) this.loadFeed(false, !!this.data.communityError);
-    }
     if (tab === "album") {
       if (!this._albumLoaded || this.data.communityError) this.loadAlbum(false, !!this.data.communityError);
     }
@@ -213,9 +204,7 @@ Page({
     this.setData({ communityError: "", communitySupported: true, communityReady: true });
     if (tab === "album") {
       this.loadAlbum(false, true);
-      return;
     }
-    this.loadFeed(false, true);
   },
 
   buildActivity(raw, participants) {
@@ -337,7 +326,6 @@ Page({
           ) {
             this.setData({ participantPreviewOnly: false });
           }
-          this.loadFeed(true);
         });
       })
       .catch((err) => {
@@ -393,43 +381,6 @@ Page({
       });
   },
 
-  loadFeed(silent, force) {
-    const { activityId, communitySupported } = this.data;
-    if (!activityId || communitySupported === false) return Promise.resolve();
-    if (force) this._feedLoaded = false;
-    if (!silent) this.setData({ feedLoading: true, communityError: "" });
-    return this.ensureSession()
-      .catch(() => null)
-      .then(() => api.getSocialActivityFeed(activityId))
-      .then((data) => {
-        this._feedLoaded = true;
-        const feed = this.mapFeedItems(data.feed || []);
-        this.setData({
-          feedList: feed,
-          feedCount: feed.length,
-          canPostFeed: !!data.canPost,
-          feedLoading: false,
-          communityReady: true,
-          communitySupported: true,
-          communityError: ""
-        });
-      })
-      .catch((err) => {
-        const routeMissing = this.isCommunityRouteMissing(err);
-        this.setData({
-          feedLoading: false,
-          communitySupported: routeMissing ? false : this.data.communitySupported,
-          communityReady: !routeMissing,
-          communityError: routeMissing ? "" : (err.message || "加载动态失败"),
-          feedList: routeMissing ? [] : this.data.feedList,
-          canPostFeed: false
-        });
-        if (!silent && !routeMissing) {
-          wx.showToast({ title: err.message || "加载动态失败", icon: "none" });
-        }
-      });
-  },
-
   loadAlbum(silent, force) {
     const { activityId, communitySupported } = this.data;
     if (!activityId || communitySupported === false) return Promise.resolve();
@@ -471,48 +422,6 @@ Page({
           wx.showToast({ title: err.message || "加载影集失败", icon: "none" });
         }
       });
-  },
-
-  onFeedInput(e) {
-    this.setData({ feedDraft: e.detail.value || "" });
-  },
-
-  submitFeed() {
-    const content = (this.data.feedDraft || "").trim();
-    if (!content) return;
-    if (this._feedPosting) return;
-    this._feedPosting = true;
-    this.ensureSession()
-      .catch(() => null)
-      .then(() => api.postSocialActivityFeed(this.data.activityId, content))
-      .then((data) => {
-        const item = data.item || data;
-        const feedList = this.mapFeedItems([item]).concat(this.data.feedList);
-        this.setData({ feedList, feedCount: feedList.length, feedDraft: "" });
-        wx.showToast({ title: "已发布", icon: "success" });
-      })
-      .catch((err) => wx.showToast({ title: err.message || "发布失败", icon: "none" }))
-      .finally(() => {
-        this._feedPosting = false;
-      });
-  },
-
-  deleteFeed(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.showModal({
-      title: "删除动态",
-      content: "确定删除这条动态吗？",
-      success: (res) => {
-        if (!res.confirm) return;
-        api
-          .deleteSocialActivityFeed(this.data.activityId, id)
-          .then(() => {
-            const feedList = this.data.feedList.filter((item) => String(item.id) !== String(id));
-            this.setData({ feedList, feedCount: feedList.length });
-          })
-          .catch((err) => wx.showToast({ title: err.message || "删除失败", icon: "none" }));
-      }
-    });
   },
 
   chooseAlbumPhoto() {
@@ -714,6 +623,18 @@ Page({
     this.setData({ registerGroupId: groupId });
   },
 
+  applyGrowthFromResponse(res) {
+    if (!res || !res.growth || res.growth.skipped) return;
+    coalGrowth.syncToApp(getApp(), res.growth);
+    if (res.growth.leveledUp > 0) {
+      wx.showToast({
+        title: `升级 Lv.${res.growth.coalLevel}`,
+        icon: "none",
+        duration: 2200
+      });
+    }
+  },
+
   confirmRegister() {
     const groups = this.data.registrationGroups || [];
     if (groups.length > 1 && !this.data.registerGroupId) {
@@ -738,9 +659,9 @@ Page({
       ? api.cancelSocialActivity(this.data.activityId)
       : api.registerSocialActivity(this.data.activityId, { note, groupId });
     action
-      .then(() => {
+      .then((res) => {
+        if (!cancel) this.applyGrowthFromResponse(res);
         this.setData({ showRegisterSheet: false, registerNote: "", registerGroupId: "" });
-        this._feedLoaded = false;
         this._albumLoaded = false;
         this._needsReload = true;
         return this.loadActivity().then(() => {
@@ -748,23 +669,8 @@ Page({
             wx.showToast({ title: "已取消报名", icon: "success" });
             return;
           }
+          wx.showToast({ title: "报名成功 🎉", icon: "success" });
           if (this.data.activeTab === "album") this.loadAlbum(true);
-          const act = this.data.activity;
-          wx.showModal({
-            title: "报名成功 🎉",
-            content: act && act.contactInfo
-              ? `主理人联系方式：${act.contactInfo}\n\n去动态区打个招呼吧～`
-              : "已加入活动，去动态区打个招呼吧～",
-            confirmText: "看动态",
-            cancelText: "好的",
-            success: (res) => {
-              if (res.confirm) {
-                this.setData({ activeTab: "feed" });
-                this.loadFeed();
-              }
-            }
-          });
-          if (this.data.activeTab === "feed") this.loadFeed();
         });
       })
       .catch((err) => wx.showToast({ title: err.message || "操作失败", icon: "none" }))
@@ -774,23 +680,13 @@ Page({
       });
   },
 
-  copyContact() {
-    const info = String((this.data.activity && this.data.activity.contactInfo) || "").trim();
-    if (!info) return;
-    const digits = info.replace(/\D/g, "");
-    if (/^1\d{10}$/.test(digits)) {
-      copyPhoneToClipboard(digits);
-      return;
-    }
-    copyTextToClipboard(info);
-  },
-
   confirmCheckIn() {
     if (this.data.checkInSubmitting) return;
     this.setData({ checkInSubmitting: true });
     api
       .confirmSocialActivityCheckIn(this.data.activityId)
-      .then(() => {
+      .then((res) => {
+        this.applyGrowthFromResponse(res);
         wx.showToast({ title: "已确认到场", icon: "success" });
         this.loadActivity();
         this.loadParticipants();

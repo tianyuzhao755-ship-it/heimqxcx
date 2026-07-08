@@ -112,11 +112,17 @@ function presetByColor(color) {
   );
 }
 
+function avatarFrameStyle(color) {
+  const accent = theme.normalizeColor(color);
+  return `inset 0 0 0 3rpx ${theme.hexToRgba(accent, 0.42)}`;
+}
+
 module.exports = {
   COAL_BALLS,
   getCoalBallPresets,
   getBurnMeta,
   frameBurnStyle,
+  avatarFrameStyle,
   presetCount,
   presetByColor
 };

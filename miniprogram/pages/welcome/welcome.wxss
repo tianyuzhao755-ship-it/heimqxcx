@@ -9,7 +9,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #0a0a0a 0%, #09090b 100%);
+  background: var(--page-bg, linear-gradient(180deg, #0a0a0a 0%, #09090b 100%));
+  color: var(--page-text, #f2f2f2);
   text-align: center;
   transition: opacity 0.12s ease;
 }
@@ -66,7 +67,7 @@
   display: block;
   margin-top: 10rpx;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--text-muted, rgba(255, 255, 255, 0.45));
   letter-spacing: 4rpx;
 }
 
@@ -108,7 +109,7 @@
   padding: 10rpx 18rpx;
   border-radius: 999rpx;
   background: var(--accent-color, #d9ff00);
-  color: #0a0a0a;
+  color: var(--btn-on-accent, #0a0a0a);
   font-size: 20rpx;
   font-weight: 900;
   animation: hey-float 2.2s ease-in-out infinite;
@@ -134,8 +135,8 @@
   line-height: 1.65;
   letter-spacing: 3rpx;
   color: var(--accent-color, #d9ff00);
+  margin-top: -28rpx;
   margin-bottom: 36rpx;
-  transform: rotate(-1.5deg);
 }
 
 .welcome-slogan.font-ready {
@@ -149,7 +150,7 @@
   height: 96rpx;
   border-radius: 24rpx;
   background: var(--accent-color, #d9ff00);
-  color: #0a0a0a;
+  color: var(--btn-on-accent, #0a0a0a);
   font-size: 28rpx;
   font-weight: 800;
   display: flex;

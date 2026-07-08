@@ -46,18 +46,7 @@
         </view>
         <view class="action-icon primary">♥</view>
       </view>
-
-      <view class="card-gradient action-card" bindtap="goEvents">
-        <view class="action-left">
-          <text class="action-tag blue">CITY LIFE</text>
-          <view class="action-title-row">
-            <text class="action-title">发现活动</text>
-            <view class="title-spacer" />
-          </view>
-          <text class="action-desc text-muted">看看周末有哪些温情治愈的同城聚会</text>
-        </view>
-        <view class="action-icon secondary">📅</view>
-      </view>
     </view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

@@ -1,3 +1,4 @@
+const JWT_KEY = "meiqiu_jwt_token";
 const PHONE_KEY = "coal_app_phone";
 const USER_ID_KEY = "coal_app_user_id";
 const MEMBER_ID_KEY = "meiqiu_member_id";
@@ -8,6 +9,28 @@ const AUTH_TOKEN_KEY = "coal_app_auth_token";
 function normalizePhone(phone) {
   const digits = String(phone || "").replace(/\s/g, "").replace(/\D/g, "");
   return /^1\d{10}$/.test(digits) ? digits : "";
+}
+
+function saveJwt(token) {
+  if (!token) return;
+  try {
+    wx.setStorageSync(JWT_KEY, String(token));
+  } catch (e) {}
+}
+
+function getJwt() {
+  try {
+    const token = wx.getStorageSync(JWT_KEY);
+    return token != null && token !== "" ? String(token) : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function clearJwt() {
+  try {
+    wx.removeStorageSync(JWT_KEY);
+  } catch (e) {}
 }
 
 function savePhone(phone) {
@@ -105,17 +128,12 @@ function clearSession() {
     wx.removeStorageSync(MEMBER_TOKEN_KEY);
     wx.removeStorageSync(OPENID_KEY);
     wx.removeStorageSync(AUTH_TOKEN_KEY);
+    wx.removeStorageSync(JWT_KEY);
   } catch (e) {}
 }
 
 function hasWechatLogin() {
-  try {
-    const openid = wx.getStorageSync(OPENID_KEY);
-    const token = wx.getStorageSync(AUTH_TOKEN_KEY);
-    return !!(openid && token);
-  } catch (e) {
-    return false;
-  }
+  return !!(getJwt() || (getMemberId() && getMemberToken()));
 }
 
 function clearPhone() {
@@ -133,6 +151,7 @@ function hasMemberProfile() {
 }
 
 module.exports = {
+  JWT_KEY,
   PHONE_KEY,
   USER_ID_KEY,
   MEMBER_ID_KEY,
@@ -148,6 +167,9 @@ module.exports = {
   getMemberId,
   saveMemberToken,
   getMemberToken,
+  saveJwt,
+  getJwt,
+  clearJwt,
   persistMemberSession,
   clearMemberSession,
   clearPhone,

@@ -1,24 +1,28 @@
 const STORAGE_KEY = "glowEffect";
 
+/** 煤球外圈特效（长按切换，与等级无关） */
 const GLOW_EFFECTS = [
-  { id: "tight", label: "贴焰", desc: "霓虹贴边燃烧" },
-  { id: "dual", label: "星轨", desc: "三环反向旋转 + 扫描" },
-  { id: "arc", label: "电弧", desc: "闪电弧段环绕跳跃" },
-  { id: "pulse", label: "心跳", desc: "双重脉冲向外扩散" },
-  { id: "flame-soft", label: "绒焰", desc: "柔软粒子缓缓升腾" },
-  { id: "flame-flow", label: "流火", desc: "火焰粒子沿环轻柔流转" },
-  { id: "flame-candle", label: "烛火", desc: "贴近边缘的细腻烛焰" },
-  { id: "flame-wild", label: "野火", desc: "蓬松跃动的野性火粒" }
+  { id: "fluff", label: "毛茸围脖", desc: "蓬松细毛绕圈飘动，软乎乎" },
+  { id: "spark", label: "蹦火星子", desc: "边缘随机蹦跳的小火星" },
+  { id: "roll", label: "滚滚轨道", desc: "三颗迷你煤球沿轨滚圈" },
+  { id: "cozy", label: "暖烘肚皮", desc: "暖光呼吸波纹，像揣手手" }
 ];
 
 const LEGACY_IDS = {
-  radiance: "flame-soft",
-  prism: "flame-soft",
-  ember: "flame-soft",
-  spark: "arc"
+  tight: "fluff",
+  dual: "roll",
+  arc: "spark",
+  pulse: "cozy",
+  "flame-soft": "cozy",
+  "flame-flow": "roll",
+  "flame-candle": "cozy",
+  "flame-wild": "spark",
+  radiance: "cozy",
+  prism: "cozy",
+  ember: "spark"
 };
 
-const DEFAULT_ID = "tight";
+const DEFAULT_ID = "fluff";
 
 function normalizeEffectId(id) {
   if (id && GLOW_EFFECTS.some((item) => item.id === id)) {

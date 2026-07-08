@@ -1,7 +1,3 @@
 {
-  "navigationStyle": "custom",
-  "enableShareAppMessage": true,
-  "usingComponents": {
-    "privacy-popup": "/components/privacy-popup/privacy-popup"
-  }
+  "navigationStyle": "custom"
 }

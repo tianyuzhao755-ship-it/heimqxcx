@@ -1,34 +1,99 @@
 const api = require("./api");
 const session = require("./session");
-const wechatSession = require("./wechat-session");
+const authState = require("./auth-state");
+const authError = require("./auth-error");
 const { isWechatAuthEnabled } = require("./config");
-const accountSync = require("./account-sync");
 
 function wxLogin() {
   return new Promise((resolve, reject) => {
     wx.login({
       success: resolve,
-      fail: reject
+      fail(err) {
+        reject(new Error((err && err.errMsg) || "wx.login 调用失败"));
+      }
     });
   });
 }
 
-async function ensureWechatLogin() {
+function attachNeedRegister(err, phone) {
+  if (!err) return err;
+  if (err.needRegister) {
+    err.phone = err.phone || phone || session.getPhone();
+  }
+  return err;
+}
+
+function isWechatConfigReady(config) {
+  if (!config) return false;
+  if (config.wechatReady) return true;
+  return !!(config.wechat && config.wechat.miniprogram);
+}
+
+async function fetchAuthConfig() {
   if (!isWechatAuthEnabled()) {
-    if (wechatSession.hasWechatLogin()) {
-      return {
-        openid: wechatSession.getOpenid(),
-        token: wechatSession.getAuthToken()
-      };
+    return { wechatReady: false, phoneBindViaWechat: false };
+  }
+  return api.authConfig();
+}
+
+async function ensureWechatLogin(options) {
+  options = options || {};
+  if (!isWechatAuthEnabled()) {
+    return { ready: false };
+  }
+  if (!options.force && session.hasWechatLogin()) {
+    return { ready: true, cached: true };
+  }
+  const config = await fetchAuthConfig();
+  const ready = isWechatConfigReady(config);
+  if (!ready) {
+    const wechat = config && config.wechat;
+    if (wechat && wechat.configured === false) {
+      throw new Error("后台未配置微信小程序 AppSecret，请联系主理人");
     }
-    return { openid: "", token: "" };
+    throw new Error("微信小程序登录未配置，请联系主理人");
+  }
+  return { ready: true, config };
+}
+
+async function refreshBindState() {
+  const config = await fetchAuthConfig();
+  let loggedIn = false;
+  let phone = session.getPhone();
+
+  if (session.getMemberId() || session.getJwt()) {
+    try {
+      const res = await api.authSession();
+      loggedIn = !!(res && (res.session || res.member));
+      phone = (res && res.session && res.session.phone) || phone;
+    } catch (err) {
+      console.warn("登录态校验失败:", err);
+    }
   }
 
-  if (wechatSession.hasWechatLogin()) {
-    return {
-      openid: wechatSession.getOpenid(),
-      token: wechatSession.getAuthToken()
-    };
+  const app = typeof getApp === "function" ? getApp() : null;
+  authState.syncGlobalAuth(app);
+  return {
+    ...config,
+    wechatBound: loggedIn,
+    phoneBound: !!phone,
+    canEnter: loggedIn && !!phone,
+    phone: phone || ""
+  };
+}
+
+/**
+ * 一次消耗 loginCode + phoneCode：已登记则直接登录，未登记返回 needRegister
+ */
+async function loginFromGetPhoneEvent(event) {
+  const extracted = authError.extractPhoneCodeEvent(event);
+  if (!extracted.ok) {
+    if (extracted.cancelled) {
+      const err = new Error("已取消授权");
+      err.cancelled = true;
+      throw err;
+    }
+    throw new Error(extracted.errMsg || "未能获取手机号授权码");
   }
 
   const loginRes = await wxLogin();
@@ -36,55 +101,103 @@ async function ensureWechatLogin() {
     throw new Error("获取微信登录凭证失败");
   }
 
-  const result = await api.wechatLogin(loginRes.code);
-  wechatSession.saveWechatSession(result);
-  if (result.userId != null) {
-    session.saveUserId(result.userId);
-  }
-  if (result.hasPhone && result.user && result.user.phone) {
-    session.savePhone(result.user.phone);
-  }
-  return result;
-}
-
-async function refreshBindState() {
-  let config = { wechatReady: false, phoneBindViaWechat: false };
   try {
-    config = await api.wechatConfig();
-  } catch (e) {
-    console.warn("获取微信配置失败:", e);
-  }
-
-  try {
-    await ensureWechatLogin();
+    const result = await api.miniprogramLogin({
+      loginCode: loginRes.code,
+      phoneCode: extracted.code
+    });
+    const phone =
+      (result && result.session && result.session.phone) ||
+      (result && result.member && result.member.profile && result.member.profile.phone) ||
+      session.getPhone();
+    if (phone) session.savePhone(phone);
+    const app = typeof getApp === "function" ? getApp() : null;
+    authState.syncGlobalAuth(app);
+    return { registered: true, phone, result };
   } catch (err) {
-    console.warn("微信登录失败:", err);
-    return Object.assign(
-      { wechatBound: false, phoneBound: false, canEnter: false },
-      config
-    );
+    if (err && err.needRegister) {
+      const phone = session.normalizePhone(err.phone || session.getPhone());
+      if (phone) session.savePhone(phone);
+      const app = typeof getApp === "function" ? getApp() : null;
+      authState.syncGlobalAuth(app);
+      return {
+        registered: false,
+        needRegister: true,
+        phone
+      };
+    }
+    throw err;
   }
-
-  const auth = await accountSync.verifyServerAuth();
-  return Object.assign({}, auth, config);
 }
 
 /**
- * 微信授权手机号 code → 后端解密绑定 → 同步资料
+ * 快速登记提交后：重新 wx.login，绑定微信并建立会话（无需再次 phoneCode）
  */
-async function bindPhoneByWechatCode(phoneCode) {
-  await ensureWechatLogin();
-  const res = await api.wechatBindPhoneCode(phoneCode);
-  if (!res.phone) {
-    throw new Error("未能绑定微信手机号");
+async function bindAfterRegister(phone) {
+  const normalized = session.normalizePhone(phone || session.getPhone());
+  if (!/^1\d{10}$/.test(normalized)) {
+    throw new Error("手机号无效");
   }
-  session.savePhone(res.phone);
-  await accountSync.registerCustomerByPhone(res.phone);
-  return accountSync.syncUserProfileAfterBind();
+  const loginRes = await wxLogin();
+  if (!loginRes.code) {
+    throw new Error("获取微信登录凭证失败");
+  }
+  const result = await api.miniprogramBindAfterRegister({
+    loginCode: loginRes.code,
+    phone: normalized
+  });
+  const app = typeof getApp === "function" ? getApp() : null;
+  authState.syncGlobalAuth(app);
+  return result;
+}
+
+/** @deprecated 会重复消耗 code，请用 loginFromGetPhoneEvent */
+async function verifyPhoneFromGetPhoneEvent(event) {
+  return loginFromGetPhoneEvent(event);
+}
+
+/** @deprecated 请用 loginFromGetPhoneEvent / bindAfterRegister */
+async function completeMiniprogramLogin(codes, extra) {
+  extra = extra || {};
+  const loginCode = String((codes && codes.loginCode) || "").trim();
+  const phoneCode = String((codes && codes.phoneCode) || "").trim();
+  if (!loginCode || !phoneCode) {
+    throw new Error("登录凭证已失效，请重新验证手机号");
+  }
+  const payload = { loginCode, phoneCode };
+  if (extra.name) payload.name = extra.name;
+  try {
+    const result = await api.miniprogramLogin(payload);
+    const app = typeof getApp === "function" ? getApp() : null;
+    authState.syncGlobalAuth(app);
+    return result;
+  } catch (err) {
+    throw attachNeedRegister(err);
+  }
+}
+
+async function bindPhoneFromGetPhoneEvent(event) {
+  return loginFromGetPhoneEvent(event);
+}
+
+async function handleGetPhoneNumberEvent(event) {
+  const res = await loginFromGetPhoneEvent(event);
+  if (res.registered) return res.result;
+  const err = new Error("请先完成资料登记");
+  err.needRegister = true;
+  err.phone = res.phone;
+  throw err;
 }
 
 module.exports = {
+  wxLogin,
+  fetchAuthConfig,
   ensureWechatLogin,
   refreshBindState,
-  bindPhoneByWechatCode
+  loginFromGetPhoneEvent,
+  bindAfterRegister,
+  verifyPhoneFromGetPhoneEvent,
+  completeMiniprogramLogin,
+  bindPhoneFromGetPhoneEvent,
+  handleGetPhoneNumberEvent
 };

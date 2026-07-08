@@ -1,33 +1,37 @@
 <view wx:if="{{!hidden}}" class="tab-bar-shell" style="{{tabBarStyle}}">
   <view class="tab-bar-panel">
-    <view class="tab-notch-bg" />
+    <view class="tab-row">
+      <view class="tab-slot tab-side-spacer" aria-hidden="true" />
 
-    <view class="tab-wing tab-wing-left">
-      <view class="tab-item" bindtap="switchTab" data-index="0" data-path="/pages/events/events">
-        <text class="tab-label {{selected === 0 ? 'active' : ''}}">活动</text>
+      <view class="tab-slot tab-slot-spacer" aria-hidden="true" />
+
+      <view
+        class="tab-slot {{selected === 1 ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-index="1"
+        data-path="/pages/profile/profile"
+      >
+        <view class="tab-icon-box">
+          <view class="tab-glyph tab-glyph-user" />
+        </view>
+        <text class="tab-label">我的</text>
       </view>
     </view>
 
-    <view class="tab-center-wrap">
+    <view class="tab-center-stack">
       <view wx:if="{{showHint}}" class="tab-hint {{hintAnim}}">
-        <text>💡 长按进入互动舱</text>
+        <text>长按进入煤球小屋</text>
         <view class="tab-hint-arrow" />
       </view>
-      <view class="tab-center-ring" />
       <view
-        class="tab-center"
+        class="tab-center {{selected === 0 ? 'active' : ''}}"
         catchtouchstart="onCenterTouchStart"
         catchtouchend="onCenterTouchEnd"
         catchtouchcancel="onCenterTouchCancel"
       >
         <image class="tab-center-img" src="{{coalMain}}" mode="aspectFill" />
       </view>
-    </view>
-
-    <view class="tab-wing tab-wing-right">
-      <view class="tab-item" bindtap="switchTab" data-index="2" data-path="/pages/profile/profile">
-        <text class="tab-label {{selected === 2 ? 'active' : ''}}">我的</text>
-      </view>
+      <text class="tab-center-label {{selected === 0 ? 'active' : ''}}">首页</text>
     </view>
   </view>
 </view>

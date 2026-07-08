@@ -115,3 +115,4 @@
     </view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

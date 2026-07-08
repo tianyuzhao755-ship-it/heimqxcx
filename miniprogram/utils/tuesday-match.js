@@ -5,15 +5,22 @@ function normalizePhase(phase) {
   return phase;
 }
 
-/** 展示用阶段：服务端 canEnroll 优先；未报名时按 weekKey 推断统计/公布阶段 */
+/** 展示用阶段：以 weekKey 时间段为准，避免 canManageEnrollment 误判为报名期 */
 function resolveDisplayPhase(data, now) {
   if (!data || !data.ok) return "";
-  if (data.canEnroll === true || data.canManageEnrollment === true) return "enroll";
+  now = now || new Date();
   if (data.weekKey) {
-    const statusPhase = getWeekPhaseAt(data.weekKey, now);
-    if (statusPhase === "compute" || statusPhase === "results") return statusPhase;
+    const timePhase = getWeekPhaseAt(data.weekKey, now);
+    if (timePhase === "compute" || timePhase === "results" || timePhase === "enroll") {
+      return timePhase;
+    }
   }
-  return normalizePhase(data.phase || "");
+  const serverPhase = normalizePhase(data.phase || "");
+  if (serverPhase === "compute" || serverPhase === "results" || serverPhase === "enroll") {
+    return serverPhase;
+  }
+  if (data.canEnroll === true) return "enroll";
+  return serverPhase || "idle";
 }
 
 /** 由周二 weekKey 推断当前所处阶段（报名 / 统计 / 公布） */
@@ -26,7 +33,7 @@ function getWeekPhaseAt(weekKey, now) {
   const monBefore = addDaysParts(p.y, p.m, p.d, -1);
   const wedAfter = addDaysParts(p.y, p.m, p.d, 1);
   const regStart = chinaMs(wedAfterPrev.y, wedAfterPrev.m, wedAfterPrev.d, 9);
-  const regEnd = chinaMs(monBefore.y, monBefore.m, monBefore.d, 23);
+  const regEnd = chinaMs(monBefore.y, monBefore.m, monBefore.d, 22);
   const computeEnd = chinaMs(p.y, p.m, p.d, 9);
   const resultsEnd = chinaMs(wedAfter.y, wedAfter.m, wedAfter.d, 9);
   const t = now.getTime();
@@ -73,7 +80,7 @@ function computeCycleProgress(weekKey, phase, now) {
   const wedAfter = addDaysParts(p.y, p.m, p.d, 1);
 
   const regStart = chinaMs(wedAfterPrev.y, wedAfterPrev.m, wedAfterPrev.d, 9);
-  const regEnd = chinaMs(monBefore.y, monBefore.m, monBefore.d, 23);
+  const regEnd = chinaMs(monBefore.y, monBefore.m, monBefore.d, 22);
   const computeEnd = chinaMs(p.y, p.m, p.d, 9);
   const resultsStart = computeEnd;
   const resultsEnd = chinaMs(wedAfter.y, wedAfter.m, wedAfter.d, 9);
@@ -95,8 +102,8 @@ function computeCycleProgress(weekKey, phase, now) {
 function phaseScheduleLines(phase) {
   const lines = [
     "周二 9:00 – 周三 9:00：查看结果 + 24 小时处理；超时未处理自动取消并禁配",
-    "周三 9:00 – 下周一 23:00：会员报名时段",
-    "下周一 23:00 – 周二 9:00：系统自动计算匹配"
+    "周三 9:00 – 下周一 22:00：会员报名时段",
+    "下周一 22:00 – 周二 9:00：系统自动计算匹配"
   ];
   if (phase === "enroll") return lines[1];
   if (phase === "compute") return lines[2];
@@ -372,6 +379,94 @@ function formatConsentRemaining(ms) {
   return `剩余 ${m} 分钟`;
 }
 
+function formatEnrollWindowLabel(weekKey) {
+  const p = parseWeekKeyParts(weekKey);
+  if (!p) return "周三 9:00 – 下周一 22:00";
+  const prevTue = addDaysParts(p.y, p.m, p.d, -7);
+  const wedAfterPrev = addDaysParts(prevTue.y, prevTue.m, prevTue.d, 1);
+  const monBefore = addDaysParts(p.y, p.m, p.d, -1);
+  const wdNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const fmtPart = (y, m, d, hour) => {
+    const wd = wdNames[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${m}/${d} ${wd} ${String(hour).padStart(2, "0")}:00`;
+  };
+  return `${fmtPart(wedAfterPrev.y, wedAfterPrev.m, wedAfterPrev.d, 9)} – ${fmtPart(monBefore.y, monBefore.m, monBefore.d, 22)}`;
+}
+
+function resolveNextWeekLabel(weekKey) {
+  const p = parseWeekKeyParts(weekKey);
+  if (!p) return "";
+  const next = addDaysParts(p.y, p.m, p.d, 7);
+  return `${next.m}月${next.d}日（周二）`;
+}
+
+function isMissedEnrollmentWindow(data) {
+  if (!data || !data.ok || data.enrolled) return false;
+  if (data.status === "missed_enrollment") return true;
+  if (data.status === "not_enrolled") {
+    const phase = resolveDisplayPhase(data);
+    return phase === "compute" || phase === "results";
+  }
+  return false;
+}
+
+function isUnmatchedThisWeek(data) {
+  if (!data || !data.ok || !data.enrolled) return false;
+  if (data.status === "matched") return false;
+  if (data.status === "unmatched") return true;
+  return data.status === "waiting" && resolveDisplayPhase(data) === "results";
+}
+
+function buildMissedEnrollmentCard(data) {
+  const phase = resolveDisplayPhase(data);
+  const weekLabel = formatWeekLabel(data);
+  const nextWeekLabel = data.nextWeekLabel || resolveNextWeekLabel(data.weekKey);
+  const phaseSchedule =
+    data.phaseSchedule ||
+    (phase === "compute"
+      ? "本轮计算 · 周一 22:00 – 周二 9:00"
+      : "本轮公布 · 周二 9:00 – 周三 9:00");
+  return {
+    type: "missed",
+    icon: phase === "compute" ? "🌙" : "📋",
+    title: "未报名本次活动",
+    subtitle:
+      phase === "compute"
+        ? "报名已在周一 22:00 截止。煤球这会儿正在为已报名的同学悄悄对对碰，你可以先完善资料，下次更容易进名单。"
+        : "你已错过本期报名。同频的故事正在揭晓，完善资料后下次报名，煤球会优先把你放进匹配池。",
+    scheduleTitle: "活动时间",
+    scheduleLines: [
+      phaseSchedule,
+      data.nextEnrollWindow || "下次报名：每周三 9:00 – 下周一 22:00",
+      nextWeekLabel ? `下轮结果：${nextWeekLabel} 9:00 公布` : ""
+    ].filter(Boolean),
+    footer: "资料越完整，下次被煤球选中的概率越高。",
+    primaryLabel: "去完善资料",
+    primaryAction: "profile"
+  };
+}
+
+function buildUnmatchedCard(data) {
+  const weekLabel = formatWeekLabel(data);
+  const nextWeekLabel = data.nextWeekLabel || resolveNextWeekLabel(data.weekKey);
+  return {
+    type: "unmatched",
+    icon: "💫",
+    title: "本期暂未匹配成功",
+    subtitle:
+      "不是你不合适，只是这一桌还没拼齐。补全照片、偏好和测评，煤球下周会继续帮你留意同频的人。",
+    scheduleTitle: "接下来",
+    scheduleLines: [
+      weekLabel ? `本期：${weekLabel} 匹配周期已结束` : "",
+      "下次报名：每周三 9:00 – 下周一 22:00",
+      nextWeekLabel ? `${nextWeekLabel} 9:00 公布新一轮结果` : "完善资料，下周继续"
+    ].filter(Boolean),
+    footer: "每一次完善资料，都是在帮煤球更懂你。",
+    primaryLabel: "完善资料，下周继续",
+    primaryAction: "profile"
+  };
+}
+
 function phaseEnrollHint(data) {
   const phase = resolveDisplayPhase(data);
   const weekLabel = formatWeekLabel(data);
@@ -379,12 +474,12 @@ function phaseEnrollHint(data) {
   if (phase === "enroll") {
     return weekLabel
       ? `会员报名中 · 本期 ${weekLabel} 9:00 公布结果`
-      : "会员报名中 · 周三 9:00 – 下周一 23:00";
+      : "会员报名中 · 周三 9:00 – 下周一 22:00";
   }
   if (phase === "compute") {
     return weekLabel
       ? `系统计算匹配中 · ${weekLabel} 9:00 公布结果`
-      : "系统计算匹配中 · 周一 23:00 – 周二 9:00";
+      : "系统计算匹配中 · 周一 22:00 – 周二 9:00";
   }
   if (phase === "results") {
     return "查看结果 + 24 小时处理 · 周二 9:00 – 周三 9:00（超时未处理自动取消并禁配）";
@@ -394,31 +489,40 @@ function phaseEnrollHint(data) {
 
 function phaseHeaderCopy(data) {
   const phase = resolveDisplayPhase(data);
+  const enrolled = !!(data && data.enrolled);
   const weekLabel = formatWeekLabel(data);
   if (phase === "enroll") {
     return {
-      headerTime: "周三 9:00 – 下周一 23:00",
-      headerDesc: "",
-      statusText: ""
+      headerTime: data.weekKey ? formatEnrollWindowLabel(data.weekKey) : "周三 9:00 – 下周一 22:00",
+      headerDesc: enrolled
+        ? weekLabel
+          ? `已报名 · ${weekLabel} 9:00 公布结果`
+          : "已报名 · 等待周二公布结果"
+        : "挑选本期是否参加，煤球会为你留意同频的人",
+      statusText: enrolled ? "位子留好啦 · 等周二开盲盒" : "正在聚集同频的连接…"
     };
   }
   if (phase === "compute") {
     return {
-      headerTime: "周一 23:00 – 周二 9:00",
-      headerDesc: "",
-      statusText: ""
+      headerTime: "周一 22:00 – 周二 9:00",
+      headerDesc: enrolled
+        ? "你在这轮名单里 · 煤球正在帮你对对碰"
+        : "本期报名已截止 · 可先完善资料，下轮周三来汇合",
+      statusText: enrolled ? "你在这轮名单里" : "煤球崽悄悄对对碰"
     };
   }
   if (phase === "results") {
     return {
       headerTime: "周二 9:00 – 周三 9:00",
-      headerDesc: "",
-      statusText: ""
+      headerDesc: enrolled
+        ? "结果公布中 · 24 小时内回应，超时将暂停匹配"
+        : "本期结果公布中 · 下轮周三 9:00 开放报名",
+      statusText: enrolled ? "你的盲盒就快开启啦" : "同频的故事正在揭晓"
     };
   }
   return {
-    headerTime: "周三 9:00 – 下周一 23:00",
-    headerDesc: "",
+    headerTime: "周三 9:00 – 下周一 22:00",
+    headerDesc: "当前不在匹配时段 · 可先完善资料",
     statusText: ""
   };
 }
@@ -429,9 +533,13 @@ function resolveProgressLabel(orbitKey, data, now) {
   const enrolled = !!(data && data.enrolled);
   const isCompute = orbitKey === "compute" || phase === "compute";
   if (isCompute) {
-    return "煤球崽悄悄对对碰···";
+    return isMissedEnrollmentWindow(data)
+      ? "报名已截止 · 煤球正在对对碰···"
+      : "煤球崽悄悄对对碰···";
   }
   if (phase === "results") {
+    if (isUnmatchedThisWeek(data)) return "这桌还没拼齐 · 下周继续···";
+    if (isMissedEnrollmentWindow(data)) return "这轮先旁观 · 下次来汇合···";
     return enrolled ? "你的盲盒就快开启啦···" : "同频的故事正在揭晓···";
   }
   if (orbitKey === "enroll" || phase === "enroll") {
@@ -447,9 +555,15 @@ function resolveProgressStatusText(data, now) {
   if (phase === "compute") {
     return enrolled
       ? "你在这轮名单里 · 安心等就好"
-      : "这轮还没上车 · 下周也能汇合";
+      : "这轮还没上车 · 下次周三来汇合";
   }
   if (phase === "results") {
+    if (isUnmatchedThisWeek(data)) {
+      return "资料越完整 · 下周越容易遇见同频的人";
+    }
+    if (isMissedEnrollmentWindow(data)) {
+      return "下轮周三 9:00 开放报名 · 记得来";
+    }
     return enrolled
       ? "配对一出来 · 第一个叫你"
       : "没报这轮 · 合适的还会再来";
@@ -536,6 +650,25 @@ function resolveEnrollActions(data, state, opts) {
   const submitting = !!opts.submitting;
   const inEnrollFlow = state.view === "form" || state.view === "waiting";
   const matchDisabled = isMatchDisabled(data);
+
+  if (state.view === "missed" || state.view === "unmatched") {
+    const card = state.infoCard || {};
+    return {
+      showEnrollBtn: false,
+      enrollBtnText: card.primaryLabel || "去完善资料",
+      enrollDisabled: false,
+      showCancelBtn: false,
+      showAutoSwitch: state.view === "missed" && resolveDisplayPhase(data) !== "results",
+      showWaitingBtn: state.view === "missed" && resolveDisplayPhase(data) === "compute",
+      showResultsClosedBtn: false,
+      orbitStatusText: "",
+      canCancel: false,
+      canToggleAuto: canToggleAutoEnroll(data),
+      orbitPrimaryBtn: card.primaryLabel || "去完善资料",
+      orbitPrimaryAction: card.primaryAction || "profile",
+      orbitPrimaryDisabled: false
+    };
+  }
 
   if (matchDisabled) {
     return {
@@ -625,6 +758,32 @@ function buildPageState(data) {
     };
   }
 
+  if (isMissedEnrollmentWindow(data)) {
+    const infoCard = buildMissedEnrollmentCard(data);
+    return {
+      view: "missed",
+      weekLabel,
+      enrollHint: "",
+      phase: resolveDisplayPhase(data),
+      infoCard,
+      canEnroll: false,
+      enrollButtonText: infoCard.primaryLabel
+    };
+  }
+
+  if (isUnmatchedThisWeek(data)) {
+    const infoCard = buildUnmatchedCard(data);
+    return {
+      view: "unmatched",
+      weekLabel,
+      enrollHint: "",
+      phase: "results",
+      infoCard,
+      canEnroll: false,
+      enrollButtonText: infoCard.primaryLabel
+    };
+  }
+
   if (data.status === "matched") {
     const revealLines = buildRevealLines(data);
     const feedback = resolveFeedbackStep(data);
@@ -662,20 +821,26 @@ function buildPageState(data) {
   }
 
   if (data.status === "waiting") {
+    const dp = resolveDisplayPhase(data);
     let title = data.message || "已报名，等待本期配对结果";
     let sub = "";
-    if (data.phase === "compute") {
+    if (dp === "compute") {
       title = data.message || "系统正在计算匹配";
       sub = data.weekLabel
         ? `${data.weekLabel} 9:00 公布结果`
         : "周二 9:00 公布结果";
-    } else if (data.phase === "results" && !data.enrolled) {
-      title = data.message || "本期结果已公布，您未报名本期匹配";
-      sub = "报名时段：每周三 9:00 – 下周一 23:00";
-    } else if (data.phase === "idle") {
+    } else if (dp === "results" && !data.enrolled) {
+      title = data.message || "未报名本次活动";
+      sub = data.phaseSchedule || "下次报名：每周三 9:00 – 下周一 22:00";
+    } else if (dp === "results" && data.enrolled) {
+      title = data.message || "结果公布中 · 请留意匹配通知";
+      sub = data.weekLabel
+        ? `${data.weekLabel} 结果已陆续公布 · 24 小时内回应`
+        : "24 小时内回应 · 超时未处理会暂停匹配";
+    } else if (dp === "idle") {
       title = data.message || "当前不在报名时段";
-      sub = data.phaseWindow || "开放：每周三 9:00 – 下周一 23:00";
-    } else if (data.phase === "enroll" && data.enrolled) {
+      sub = data.phaseWindow || "开放：每周三 9:00 – 下周一 22:00";
+    } else if (dp === "enroll" && data.enrolled) {
       title = data.message || "已报名 · 等待公布结果";
       sub = data.weekLabel
         ? `请留意 ${data.weekLabel} 9:00 公布结果`
@@ -690,27 +855,31 @@ function buildPageState(data) {
       weekLabel,
       title,
       sub,
-      icon: data.phase === "compute" ? "⏳" : data.autoEnroll ? "✨" : "💛",
+      icon: dp === "compute" ? "⏳" : data.autoEnroll ? "✨" : "💛",
       canCancel:
         data.enrolled &&
         data.canManageEnrollment === true &&
-        (data.phase !== "compute" || isDevEnrollOpen()),
+        dp === "enroll",
       autoEnroll: !!data.autoEnroll,
       canToggleAuto: canToggleAutoEnroll(data)
     };
   }
 
+  const displayPhase = resolveDisplayPhase(data);
   return {
     view: "form",
     weekLabel,
     enrollHint,
-    phase: data.phase || "",
-    canEnroll: isDevEnrollOpen() || resolveDisplayPhase(data) === "enroll" || !!data.manualCancelThisWeek,
+    phase: displayPhase,
+    canEnroll:
+      isDevEnrollOpen() ||
+      (displayPhase === "enroll" && !isMissedEnrollmentWindow(data)) ||
+      !!data.manualCancelThisWeek,
     enrollButtonText:
-      !isDevEnrollOpen() && resolveDisplayPhase(data) !== "enroll" && !data.manualCancelThisWeek
-        ? normalizePhase(data.phase) === "results"
+      !isDevEnrollOpen() && displayPhase !== "enroll" && !data.manualCancelThisWeek
+        ? displayPhase === "results"
           ? "结果公布中，暂不可报名"
-          : normalizePhase(data.phase) === "compute"
+          : displayPhase === "compute"
             ? "计算中，暂不可报名"
             : "报名暂未开放"
         : "立即报名"
@@ -762,5 +931,11 @@ module.exports = {
   isMeetingPeriodElapsed,
   resolveMeetingStartedAt,
   resolvePartnerColor,
-  buildFitPoints
+  buildFitPoints,
+  buildMissedEnrollmentCard,
+  buildUnmatchedCard,
+  isMissedEnrollmentWindow,
+  isUnmatchedThisWeek,
+  resolveNextWeekLabel,
+  formatEnrollWindowLabel
 };

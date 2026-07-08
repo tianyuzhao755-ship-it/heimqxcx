@@ -30,9 +30,9 @@ const ORBIT_STATES = {
   enroll: {
     key: "enroll",
     title: "周二匹配",
-    sub: "每周三 9:00 – 下周一 23:00 报名",
+    sub: "每周三 9:00 – 下周一 22:00 报名",
     headerTitle: "周二匹配",
-    headerTime: "每周三 9:00 – 下周一 23:00",
+    headerTime: "每周三 9:00 – 下周一 22:00",
     headerDesc: "报名参与本期匹配，周二 9:00 公布结果",
     statusText: "正在聚集同频的连接…",
     showProgress: true,
@@ -57,7 +57,7 @@ const ORBIT_STATES = {
     title: "周二匹配",
     sub: "系统计算中 · 周二 9:00 公布",
     headerTitle: "周二匹配",
-    headerTime: "每周一 23:00 – 周二 9:00",
+    headerTime: "每周一 22:00 – 周二 9:00",
     headerDesc: "系统正在为你计算匹配，请耐心等待",
     statusText: "正在为你寻找同频的人…",
     showProgress: true,
@@ -178,18 +178,20 @@ function resolveOrbitKey(data, pageState) {
     if (step === "pairing" || step === "waiting_arrival" || step === "meeting" || step === "date" || step === "done") {
       return "enroll";
     }
-    if (data.status === "matched" || data.phase === "results") return "result";
+    if (data.status === "matched" || resolveDisplayPhase(data) === "results") return "result";
   }
   if (config.TUESDAY_MATCH_TEST_MODE) {
-    if (tuesdayMatch.resolveDisplayPhase(data) === "compute" && data.enrolled) {
-      return "compute";
-    }
+    if (tuesdayMatch.resolveDisplayPhase(data) === "compute") return "compute";
     return "enroll";
   }
   const uiPhase = tuesdayMatch.resolveDisplayPhase(data);
-  if (uiPhase === "compute" && (pageState.view === "form" || pageState.view === "waiting")) {
-    return "compute";
-  }
+  const enrollViews =
+    pageState.view === "form" ||
+    pageState.view === "waiting" ||
+    pageState.view === "missed" ||
+    pageState.view === "unmatched";
+  if (uiPhase === "compute" && enrollViews) return "compute";
+  if (uiPhase === "results" && enrollViews) return "enroll";
   if (pageState.view === "waiting" && uiPhase === "compute") return "compute";
   return "enroll";
 }
@@ -224,8 +226,22 @@ function buildOrbitPatch(orbitKey, options = {}) {
     showProgress = true;
   }
 
+  if (options.view === "missed" || options.view === "unmatched") {
+    headerDesc = headerCopy?.headerDesc || headerDesc;
+    showProgress = true;
+    primaryBtn = "";
+    primaryAction = "";
+    enrollBtn = false;
+  }
+
+  if (options.view === "waiting") {
+    if (headerCopy?.headerDesc) headerDesc = headerCopy.headerDesc;
+    if (headerCopy?.statusText) statusText = headerCopy.statusText;
+    showProgress = phase === "compute" || phase === "results" || phase === "enroll";
+  }
+
   if (orbitKey === "compute" || (orbitKey === "enroll" && phase === "compute")) {
-    headerTime = headerCopy?.headerTime || "周一 23:00 – 周二 9:00";
+    headerTime = headerCopy?.headerTime || "周一 22:00 – 周二 9:00";
     headerDesc = headerCopy?.headerDesc || "夜深了煤球还在帮你对对碰";
     statusText = enrolled ? "你在这轮名单里" : "煤球崽悄悄对对碰";
     showProgress = true;

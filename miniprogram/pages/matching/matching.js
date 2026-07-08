@@ -152,7 +152,8 @@ Page({
     microQuestionTotal: 0,
     microSkipChosen: false,
     pendingMicroAnswers: [],
-    microSubmitting: false
+    microSubmitting: false,
+    infoCard: null
   },
 
   onLoad() {
@@ -811,7 +812,26 @@ Page({
         canCancel: !!state.canCancel,
         autoEnroll: !!state.autoEnroll,
         enrolled: !!data.enrolled,
-        canToggleAuto: !!state.canToggleAuto
+        canToggleAuto: !!state.canToggleAuto,
+        infoCard: {
+          type: "waiting",
+          icon: state.icon || "💛",
+          title: state.title || "等待本期配对",
+          subtitle: state.sub || "",
+          scheduleTitle: "",
+          scheduleLines: [],
+          footer: ""
+        }
+      });
+    } else if (state.view === "missed" || state.view === "unmatched") {
+      Object.assign(patch, {
+        infoCard: state.infoCard || null,
+        enrolled: !!data.enrolled,
+        canEnroll: false,
+        canCancel: false,
+        enrollButtonText: (state.infoCard && state.infoCard.primaryLabel) || "去完善资料",
+        autoEnroll: !!data.autoEnroll,
+        canToggleAuto: tuesdayMatch.canToggleAutoEnroll(data)
       });
     } else if (state.view === "blocked") {
       Object.assign(patch, {
@@ -855,6 +875,7 @@ Page({
       enrolled: this.data.profileReviewPending ? false : enrolled,
       miniCount,
       phase: displayPhase,
+      view: state.view,
       headerCopy: tuesdayMatch.phaseHeaderCopy(data)
     });
     if (orbitKey === "result" && patch.consentStatus && patch.consentStatus !== "pending") {
@@ -883,15 +904,17 @@ Page({
       this.clearProfileGate(patch);
     }
     this.applyProfileReviewGate(patch, orbitPatch);
-    if (!patch.profileGateActive && (state.view === "form" || state.view === "waiting")) {
+    if (!patch.profileGateActive && (state.view === "form" || state.view === "waiting" || state.view === "missed" || state.view === "unmatched")) {
       const actions = tuesdayMatch.resolveEnrollActions(data, state, {
         profileGateActive: false,
         hasPhone: !!this.getLoggedInPhone(),
         submitting: false
       });
-      orbitPatch.orbitPrimaryBtn = actions.showEnrollBtn ? actions.enrollBtnText : "";
-      orbitPatch.orbitPrimaryAction = actions.showEnrollBtn ? "enroll" : "";
-      orbitPatch.orbitPrimaryDisabled = actions.enrollDisabled;
+      orbitPatch.orbitPrimaryBtn =
+        actions.orbitPrimaryBtn || (actions.showEnrollBtn ? actions.enrollBtnText : "");
+      orbitPatch.orbitPrimaryAction =
+        actions.orbitPrimaryAction || (actions.showEnrollBtn ? "enroll" : "");
+      orbitPatch.orbitPrimaryDisabled = actions.orbitPrimaryDisabled;
       orbitPatch.orbitWaiting = actions.showWaitingBtn;
       orbitPatch.orbitShowAuto = actions.showAutoSwitch;
       if (actions.orbitStatusText) {

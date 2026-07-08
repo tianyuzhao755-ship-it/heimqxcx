@@ -13,54 +13,38 @@ async function verifyServerAuth() {
     };
   }
 
-  if (!session.hasWechatLogin()) {
+  if (!session.getMemberId() && !session.getJwt() && !session.getPhone()) {
     return {
       wechatBound: false,
-      phoneBound: session.hasBoundPhone(),
-      canEnter: session.hasBoundPhone(),
-      phone: session.getPhone()
+      phoneBound: false,
+      canEnter: false,
+      phone: ""
     };
   }
 
-  let status = null;
   try {
-    status = await api.wechatAuthStatus();
+    const res = await api.authSession();
+    const phone = (res && res.session && res.session.phone) || session.getPhone();
+    const loggedIn = !!(res && (res.session || res.member));
+    return {
+      wechatBound: loggedIn,
+      phoneBound: !!phone,
+      canEnter: loggedIn && !!phone,
+      phone: phone || ""
+    };
   } catch (err) {
-    console.warn("微信状态查询失败，使用本地会话:", err);
+    console.warn("登录态查询失败，使用本地会话:", err);
+    const phone = session.getPhone();
+    const localOk = session.hasWechatLogin() && !!phone;
     return {
-      wechatBound: session.hasWechatLogin(),
-      phoneBound: session.hasBoundPhone(),
-      canEnter: session.hasBoundPhone(),
-      phone: session.getPhone()
+      wechatBound: localOk,
+      phoneBound: !!phone,
+      canEnter: localOk,
+      phone: phone || ""
     };
   }
-
-  if (!status || !status.loggedIn) {
-    return {
-      wechatBound: false,
-      phoneBound: session.hasBoundPhone(),
-      canEnter: session.hasBoundPhone(),
-      phone: session.getPhone()
-    };
-  }
-
-  if (status.phone) {
-    session.savePhone(status.phone);
-  }
-
-  const phone = status.phone || session.getPhone();
-  const phoneBound = !!(status.hasPhone && status.phone) || session.hasBoundPhone();
-  return {
-    wechatBound: true,
-    phoneBound,
-    canEnter: phoneBound,
-    phone: phone || ""
-  };
 }
 
-/**
- * 绑定手机号后自动注册客户：仅写入手机号，其它资料留空
- */
 async function registerCustomerByPhone(phone) {
   const normalized = session.normalizePhone(phone || session.getPhone());
   if (!normalized) {
@@ -85,9 +69,6 @@ async function registerCustomerByPhone(phone) {
   return normalized;
 }
 
-/**
- * 绑定手机号后：注册客户并拉取后端用户资料
- */
 async function syncUserProfileAfterBind() {
   const auth = await verifyServerAuth();
   if (!auth.phone) {
@@ -95,6 +76,27 @@ async function syncUserProfileAfterBind() {
   }
 
   await registerCustomerByPhone(auth.phone);
+
+  const memberId = session.getMemberId();
+  if (memberId) {
+    try {
+      const member = await api.getMember(memberId);
+      const p = (member && member.profile) || {};
+      const app = getApp();
+      if (app && member && member.memberId && typeof app.applyUser === "function") {
+        app.applyUser({
+          phone: p.phone || auth.phone,
+          name: p.name || "",
+          city: p.city || "",
+          mbti: p.mbti || "",
+          bio: (member.values && member.values.personalityDesc) || "",
+          customColor: app.globalData.customColor
+        });
+      }
+    } catch (e) {
+      /* 会员资料尚未登记 */
+    }
+  }
 
   const app = getApp();
   if (app && typeof app.refreshUser === "function") {
@@ -112,9 +114,6 @@ async function syncUserProfileAfterBind() {
   return auth;
 }
 
-/**
- * @deprecated 使用 syncUserProfileAfterBind
- */
 async function syncAfterPhoneBind() {
   return syncUserProfileAfterBind();
 }
@@ -124,7 +123,8 @@ function isFullyBound() {
   if (app && app.globalData.authReady && app.globalData.canEnter) {
     return true;
   }
-  return session.hasWechatLogin() && session.hasBoundPhone();
+  const authState = require("./auth-state");
+  return authState.isLoggedIn();
 }
 
 module.exports = {

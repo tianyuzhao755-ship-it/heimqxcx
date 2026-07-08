@@ -1,15 +1,37 @@
 <view class="edit-page" style="{{pageStyle}}">
-  <view class="edit-top-fixed" style="{{navStyle}}">
-    <view class="page-header-row">
+  <view class="edit-top-fixed">
+    <view class="page-header-row" style="{{navStyle}}">
       <view class="icon-btn" bindtap="goBack">←</view>
-      <view class="header-center">
-        <text class="page-header-title">煤球会员登记</text>
-        <text class="header-step-sub">{{stepShort}}</text>
-      </view>
-      <text class="header-step-fraction">{{stepFraction}}</text>
+      <text class="page-header-title">煤球会员登记</text>
+      <view class="icon-btn placeholder" />
     </view>
-    <view class="header-progress-track">
-      <view class="header-progress-fill" style="width: {{progressWidth}};" />
+    <view wx:if="{{!pageLoading}}" class="step-top-panel">
+      <view class="step-progress-wrap">
+        <view class="step-dash-track">
+          <view
+            wx:for="{{stepDots}}"
+            wx:for-item="dot"
+            wx:for-index="idx"
+            wx:key="short"
+            class="step-dash-cell {{idx < currentStep ? 'tappable' : ''}}"
+            data-index="{{idx}}"
+            bindtap="onStepDotTap"
+          >
+            <view class="step-dash {{dot.done ? 'done' : ''}} {{dot.active ? 'active' : ''}}" />
+            <text class="step-dash-label {{dot.active ? 'active' : ''}} {{dot.done ? 'done' : ''}}">{{dot.short}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="step-info">
+        <view class="step-info-head">
+          <text class="step-badge">{{stepBadge}}</text>
+          <text class="step-info-title">{{stepTitle}}</text>
+          <text wx:if="{{stepPriority}}" class="step-tag">同频优先</text>
+          <text class="step-fraction">{{stepFraction}}</text>
+        </view>
+        <text wx:if="{{stepCopy}}" class="step-copy">{{stepCopy}}</text>
+      </view>
+      <text class="privacy-inline">🔒 资料保密 · 仅用于匹配</text>
     </view>
   </view>
 
@@ -25,44 +47,8 @@
       <text class="page-loading-text">正在同步资料…</text>
     </view>
 
-    <view wx:if="{{!pageLoading}}" class="step-rail">
-      <view class="step-rail-track">
-        <view
-          wx:for="{{stepDots}}"
-          wx:key="short"
-          class="step-seg {{item.active ? 'active' : ''}} {{item.done ? 'done' : ''}} {{index < currentStep ? 'tappable' : ''}}"
-          data-index="{{index}}"
-          bindtap="onStepDotTap"
-        />
-      </view>
-      <view class="step-rail-meta">
-        <text class="step-rail-title">{{stepTitle}}</text>
-        <text class="step-rail-counter">{{stepCounter}}</text>
-      </view>
-    </view>
-
-    <view wx:if="{{currentStep === 0}}" class="reg-intro">
-      <view class="reg-intro-row">
-        <text class="reg-intro-icon">🔒</text>
-        <text class="reg-intro-text"><text class="strong">资料保密</text> · 仅用于煤球匹配，加密保存</text>
-      </view>
-      <view class="reg-intro-row">
-        <text class="reg-badge">同频优先</text>
-        <text class="reg-intro-text">三观与生活方式是主角，硬性条件作基础参考</text>
-      </view>
-    </view>
-
-    <view wx:if="{{isEditMode && currentStep > 0}}" class="edit-banner inline-only"><text>修改模式 · 提交后更新保存</text></view>
-
     <!-- STEP 1 -->
     <view wx:if="{{currentStep === 0}}" class="step-card">
-      <view class="step-hero">
-        <text class="step-hero-badge">STEP 01 · 基础联系</text>
-        <text class="step-hero-title">嘿，新朋友 👋</text>
-        <text class="step-hero-copy">先从「你是谁」开始——接下来咱们会聊三观与生活方式，那才是煤球最看重的部分</text>
-      </view>
-      <view class="step-note"><text><text class="strong">煤球说：</text>这些信息只用于匹配和联系，加密保存、严格保密，放心填～</text></view>
-
       <view class="section-card">
         <view class="section-head"><text class="section-icon">🪪</text><text class="section-title">认识一下你</text></view>
         <view class="form-group">
@@ -114,12 +100,6 @@
 
     <!-- STEP 2 三观 -->
     <view wx:if="{{currentStep === 1}}" class="step-card">
-      <view class="step-hero priority">
-        <view class="hero-badges"><text class="reg-badge">煤球最看重</text><text class="reg-badge alt">同频优先</text></view>
-        <text class="step-hero-badge">STEP 02 · 三观与人格</text>
-        <text class="step-hero-title">煤球匹配核心</text>
-        <text class="step-hero-copy">条件可以商量，三观得先对得上 —— 这是煤球判断是否「同频」的第一依据 🔥</text>
-      </view>
       <view class="section-card priority-card">
         <view class="section-head"><text class="section-title">人格标签</text><text class="inline-badge">煤球最看重</text></view>
         <view class="tag-head"><text class="form-label">选几个最像你的</text><text class="tag-counter">{{personalityTagCount}}</text></view>
@@ -143,12 +123,6 @@
 
     <!-- STEP 3 生活方式 -->
     <view wx:if="{{currentStep === 2}}" class="step-card">
-      <view class="step-hero priority">
-        <view class="hero-badges"><text class="reg-badge">煤球最看重</text><text class="reg-badge alt">生活方式契合</text></view>
-        <text class="step-hero-badge">STEP 03 · 生活方式</text>
-        <text class="step-hero-title">日常能不能同频</text>
-        <text class="step-hero-copy">爱好与日常习惯 —— 几句话，比一百个硬性标签更有温度 💛</text>
-      </view>
       <view class="section-card priority-card">
         <view class="section-head"><text class="section-title">日常习惯</text><text class="inline-badge">同频优先</text></view>
         <view class="form-row">
@@ -187,16 +161,21 @@
       </view>
       <view class="section-card priority-card">
         <view class="section-head"><text class="section-title">个人照片</text><text class="inline-badge">必填</text></view>
-        <text class="field-hint">本人生活照至少 1 张，最多 6 张 · JPG/PNG · 单张不超过 5MB</text>
+        <text class="field-hint">本人生活照至少 1 张，最多 6 张 · 选图后本地真人认证 · JPG/PNG · 单张不超过 5MB</text>
         <view class="photo-actions">
-          <view class="btn-secondary photo-btn" bindtap="choosePhotos">📷 选择照片</view>
-        </view>
-        <view class="photo-grid">
-          <view wx:for="{{serverPhotos}}" wx:key="photoId" class="photo-item">
-            <image src="{{item.url || '/assets/coal-main.jpg'}}" mode="aspectFill" class="photo-img" lazy-load />
+          <view class="btn-secondary photo-btn {{photoVerifying ? 'disabled' : ''}}" bindtap="choosePhotos">
+            {{photoVerifying ? '检测中…' : '📷 选择照片'}}
           </view>
-          <view wx:for="{{pendingPhotos}}" wx:key="path" class="photo-item pending">
+        </view>
+        <text wx:if="{{photoMsg}}" class="photo-msg {{photoMsgError ? 'err' : ''}}">{{photoMsg}}</text>
+        <view class="photo-grid">
+          <view wx:for="{{serverPhotos}}" wx:key="photoId" class="photo-item verified-server">
+            <image src="{{item.url || '/assets/coal-main.jpg'}}" mode="aspectFill" class="photo-img" lazy-load />
+            <view class="photo-verify-badge ok">已上传</view>
+          </view>
+          <view wx:for="{{pendingPhotos}}" wx:key="path" class="photo-item pending {{item.verified ? 'verified' : ''}}">
             <image src="{{item.path}}" mode="aspectFill" class="photo-img" lazy-load />
+            <view wx:if="{{item.verified}}" class="photo-verify-badge ok">真人✓</view>
             <view class="photo-remove" data-index="{{index}}" bindtap="removePendingPhoto">×</view>
           </view>
         </view>
@@ -219,11 +198,6 @@
 
     <!-- STEP 4 身体城市 -->
     <view wx:if="{{currentStep === 3}}" class="step-card">
-      <view class="step-hero secondary">
-        <text class="step-hero-badge">STEP 04 · 基础门槛</text>
-        <text class="step-hero-title">身体与城市</text>
-        <text class="step-hero-copy">这些是匹配的基础参考项，填清楚即可 —— 煤球更在意你前面说的三观与生活方式 📍</text>
-      </view>
       <view class="section-card">
         <text class="section-subtitle">所在城市 <text class="label-sub">基础门槛</text></text>
         <view class="form-group">
@@ -253,11 +227,6 @@
 
     <!-- STEP 5 职业生活 -->
     <view wx:if="{{currentStep === 4}}" class="step-card">
-      <view class="step-hero secondary">
-        <text class="step-hero-badge">STEP 05 · 基础门槛</text>
-        <text class="step-hero-title">职业与生活状态</text>
-        <text class="step-hero-copy">收入与资产是现实参考，但同频的节奏感比标签更重要 💼</text>
-      </view>
       <view class="section-card">
         <text class="section-subtitle">职业与经济</text>
         <view class="form-row">
@@ -293,12 +262,6 @@
 
     <!-- STEP 6 规划 -->
     <view wx:if="{{currentStep === 5}}" class="step-card">
-      <view class="step-hero">
-        <text class="step-hero-badge">STEP 06 · 规划与同频期待</text>
-        <text class="step-hero-title">相处规划与同频期待</text>
-        <text class="step-hero-copy">先想清楚你要怎样的同频，再补充基础门槛 —— 不将就，也不等完美 💫</text>
-      </view>
-
       <view class="section-card">
         <text class="section-subtitle">我的相处规划</text>
         <view class="form-row">
@@ -447,3 +410,4 @@
     </view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

@@ -66,6 +66,7 @@
         <view class="match-deco-star">✦</view>
         <text class="match-enroll-title">{{orbitHeaderTitle}}</text>
         <text class="match-enroll-time">{{orbitHeaderTime}}</text>
+        <text wx:if="{{orbitHeaderDesc}}" class="match-enroll-desc text-muted text-small">{{orbitHeaderDesc}}</text>
       </view>
 
       <view class="match-journey-stage {{orbitEnrollPulse ? 'enroll-pulse' : ''}} {{orbitAutoGlow ? 'auto-glow' : ''}} {{profileGateActive ? 'is-disabled' : ''}}">
@@ -152,6 +153,25 @@
           </view>
         </view>
         <text wx:elif="{{orbitStatusText}}" class="match-enroll-status-text">{{orbitStatusText}}</text>
+      </view>
+
+      <view wx:if="{{infoCard}}" class="match-info-card match-info-card--{{infoCard.type}}">
+        <view class="match-info-head">
+          <text class="match-info-icon">{{infoCard.icon}}</text>
+          <view class="match-info-titles">
+            <text class="match-info-title">{{infoCard.title}}</text>
+            <text class="match-info-subtitle">{{infoCard.subtitle}}</text>
+          </view>
+        </view>
+        <view wx:if="{{infoCard.scheduleLines && infoCard.scheduleLines.length}}" class="match-info-schedule">
+          <text class="match-info-schedule-label">{{infoCard.scheduleTitle}}</text>
+          <text
+            wx:for="{{infoCard.scheduleLines}}"
+            wx:key="*this"
+            class="match-info-schedule-line"
+          >{{item}}</text>
+        </view>
+        <text wx:if="{{infoCard.footer}}" class="match-info-footer">{{infoCard.footer}}</text>
       </view>
 
       <text wx:if="{{formError && !profileGateActive}}" class="match-error match-enroll-error">{{formError}}</text>
@@ -377,3 +397,4 @@
     </view>
   </view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />

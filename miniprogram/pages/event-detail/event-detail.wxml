@@ -22,8 +22,8 @@
       circular
       autoplay="{{false}}"
     >
-      <swiper-item wx:for="{{activity.imageUrls}}" wx:key="*this">
-        <image class="detail-cover" src="{{item}}" mode="aspectFill" bindtap="previewImages" data-index="{{index}}" />
+      <swiper-item wx:for="{{activity.imageUrls}}" wx:for-index="slideIndex" wx:key="slideIndex">
+        <image class="detail-cover" src="{{item}}" mode="aspectFill" bindtap="previewImages" data-index="{{slideIndex}}" />
       </swiper-item>
     </swiper>
     <image wx:else class="detail-cover solo" src="{{activity.image}}" mode="aspectFill" />
@@ -34,11 +34,6 @@
         data-tab="info"
         bindtap="switchTab"
       >详情</view>
-      <view
-        class="detail-tab {{activeTab === 'feed' ? 'active' : ''}}"
-        data-tab="feed"
-        bindtap="switchTab"
-      >动态 {{feedCount ? feedCount : ''}}</view>
       <view
         class="detail-tab {{activeTab === 'album' ? 'active' : ''}}"
         data-tab="album"
@@ -66,12 +61,9 @@
           <view class="host-avatar">主</view>
           <view class="host-info">
             <text class="host-name">{{activity.creatorName}}</text>
-            <text wx:if="{{activity.contactInfo}}" class="host-sub text-muted text-small">{{activity.contactInfo}}</text>
-            <text wx:elif="{{activity.contactHidden}}" class="host-sub text-muted text-small">报名后可查看联系方式</text>
-            <text wx:else class="host-sub text-muted text-small">活动主理人</text>
+            <text class="host-sub text-muted text-small">活动主理人</text>
           </view>
           <view class="host-side">
-            <text wx:if="{{activity.contactInfo}}" class="host-copy" catchtap="copyContact">复制</text>
             <text class="host-arrow">›</text>
           </view>
         </view>
@@ -159,58 +151,6 @@
           <text class="detail-map-name">{{activity.locationDisplay}}</text>
           <text class="detail-map-nav">导航 ›</text>
         </view>
-      </view>
-
-      <view wx:elif="{{activeTab === 'feed'}}" class="detail-panel">
-        <view wx:if="{{communitySupported === false}}" class="empty-block">
-          <text class="empty-title">动态功能暂不可用</text>
-          <text class="text-muted text-small">请确认线上服务 https://heimq.cn 可用，或检查网络连接</text>
-        </view>
-        <block wx:else>
-        <view wx:if="{{communityError}}" class="empty-block">
-          <text class="empty-title">动态加载失败</text>
-          <text class="text-muted text-small">{{communityError}}</text>
-          <view class="retry-btn" data-tab="feed" bindtap="retryCommunity">重试</view>
-        </view>
-        <block wx:else>
-        <view wx:if="{{canPostFeed}}" class="feed-compose">
-          <input
-            class="feed-input"
-            placeholder="说点什么，让搭子们看见你～"
-            maxlength="200"
-            value="{{feedDraft}}"
-            bindinput="onFeedInput"
-          />
-          <view class="feed-send {{feedDraft ? 'ready' : ''}}" bindtap="submitFeed">发送</view>
-        </view>
-        <view wx:elif="{{!sessionReady}}" class="feed-hint text-muted text-small">登录后可发布动态</view>
-        <view wx:else class="feed-hint text-muted text-small">报名后可发布活动动态</view>
-
-        <view wx:if="{{feedLoading}}" class="empty-block text-muted">加载动态中…</view>
-        <view wx:elif="{{!feedList.length}}" class="empty-block">
-          <text class="empty-title">还没有动态</text>
-          <text class="text-muted text-small">报名后可以说说你的期待，和搭子们热聊起来</text>
-        </view>
-        <view wx:else class="feed-list">
-          <view class="feed-item" wx:for="{{feedList}}" wx:key="id">
-            <view class="feed-avatar">{{item.avatarLetter}}</view>
-            <view class="feed-body">
-              <view class="feed-meta">
-                <text class="feed-name">{{item.memberName}}</text>
-                <text class="feed-time text-muted text-small">{{item.timeLabel}}</text>
-              </view>
-              <text class="feed-content">{{item.content}}</text>
-              <text
-                wx:if="{{item.isSelf}}"
-                class="feed-delete text-muted text-small"
-                data-id="{{item.id}}"
-                bindtap="deleteFeed"
-              >删除</text>
-            </view>
-          </view>
-        </view>
-        </block>
-        </block>
       </view>
 
       <!-- 影集 -->

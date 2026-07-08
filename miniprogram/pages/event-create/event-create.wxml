@@ -1,72 +1,141 @@
 <view class="create-page" style="{{pageStyle}}">
-  <view class="page-header" style="{{navStyle}}">
+  <view class="page-header create-header" style="{{navStyle}}">
     <view class="icon-btn" bindtap="goBack">←</view>
     <text class="page-header-title">{{pageTitle}}</text>
     <view class="icon-btn placeholder" />
   </view>
 
-  <scroll-view scroll-y class="create-scroll" enable-back-to-top>
-    <view class="form-group">
-      <text class="form-label text-muted text-small">活动标题</text>
-      <input class="input" placeholder="例如：周末咖啡局 · 认识新朋友" value="{{title}}" bindinput="onTitle" maxlength="80" />
-    </view>
-
-    <view class="form-group">
-      <text class="form-label text-muted text-small">活动分类</text>
-      <view class="category-grid">
-        <view
-          wx:for="{{categories}}"
-          wx:key="*this"
-          class="category-btn {{category === item ? 'active' : ''}}"
-          data-cat="{{item}}"
-          bindtap="pickCategory"
-        >{{item}}</view>
+  <scroll-view scroll-y="{{!imageDragging}}" class="create-scroll" enable-back-to-top>
+    <!-- 活动图片：首张为封面，长按拖动排序 -->
+    <view class="section-card section-card--hero">
+      <view class="section-head">
+        <text class="section-title">活动图片</text>
+        <text class="section-meta">{{images.length}}/9 · 首张为封面</text>
       </view>
+      <scroll-view scroll-x="{{!imageDragging}}" class="image-strip" enable-flex show-scrollbar="{{false}}">
+        <view
+          class="image-strip-inner {{imageDragging ? 'image-strip--dragging' : ''}}"
+          catchtouchmove="onStripTouchMove"
+        >
+          <view
+            class="image-tile image-tile--sortable {{index === 0 ? 'image-tile--cover' : ''}} {{imageDragging && dragFromIndex === index ? 'image-tile--dragging' : ''}} {{imageDragging && dragOverIndex === index ? 'image-tile--drag-over' : ''}}"
+            wx:for="{{images}}"
+            wx:key="key"
+            data-index="{{index}}"
+            catchlongpress="onImageLongPress"
+            catchtouchmove="onImageTouchMove"
+            catchtouchend="onImageTouchEnd"
+            catchtouchcancel="onImageTouchEnd"
+          >
+            <view wx:if="{{index === 0}}" class="cover-badge">封面</view>
+            <image
+              class="image-tile-img"
+              src="{{item.displaySrc || item.src}}"
+              mode="aspectFill"
+              bindtap="previewImages"
+              data-index="{{index}}"
+            />
+            <view
+              wx:if="{{images.length > MIN_IMAGES}}"
+              class="image-tile-remove"
+              data-key="{{item.key}}"
+              data-index="{{index}}"
+              catchtap="removeImage"
+            >×</view>
+          </view>
+          <view wx:if="{{images.length < 9}}" class="image-tile image-tile--add" catchtap="chooseImages">
+            <text class="image-add-plus">+</text>
+            <text class="image-add-label">添加</text>
+          </view>
+        </view>
+      </scroll-view>
+      <text class="section-hint">长按拖动调整顺序，拖到第一位即为封面</text>
     </view>
 
-    <view class="form-group">
-      <text class="form-label text-muted text-small">活动介绍</text>
-      <textarea class="textarea" placeholder="活动内容、注意事项等" value="{{description}}" bindinput="onDescription" maxlength="2000" />
-    </view>
-
-    <view class="form-group location-panel">
-      <text class="form-label text-muted text-small">活动地点</text>
-      <view class="location-search-row">
+    <!-- 基本信息 -->
+    <view class="section-card">
+      <view class="field-row">
+        <text class="field-label">活动标题</text>
         <input
-          class="input location-search-input"
-          placeholder="搜索地点名称或地址，如「天府广场」"
-          value="{{locationKeyword}}"
-          bindinput="onLocationKeywordInput"
-          confirm-type="search"
-          bindconfirm="searchLocation"
+          class="field-input field-input--title"
+          placeholder="给活动起个吸引人的名字"
+          value="{{title}}"
+          bindinput="onTitle"
           maxlength="80"
         />
-        <view class="location-search-btn {{locationSearching ? 'disabled' : ''}}" bindtap="searchLocation">
-          {{locationSearching ? '搜索中' : '搜索'}}
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">活动分类</text>
+        <scroll-view scroll-x class="category-scroll" enable-flex show-scrollbar="{{false}}">
+          <view class="category-pills">
+            <view
+              wx:for="{{categories}}"
+              wx:key="*this"
+              class="category-pill {{category === item ? 'active' : ''}}"
+              data-cat="{{item}}"
+              bindtap="pickCategory"
+            >{{item}}</view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">活动介绍</text>
+        <textarea
+          class="field-textarea"
+          placeholder="活动内容、流程、注意事项…"
+          value="{{description}}"
+          bindinput="onDescription"
+          maxlength="2000"
+        />
+      </view>
+    </view>
+
+    <!-- 时间 -->
+    <view class="section-card">
+      <view class="section-head">
+        <text class="section-title">活动时间</text>
+      </view>
+      <view class="time-block">
+        <text class="time-label">开始</text>
+        <view class="datetime-row">
+          <picker mode="date" value="{{startDate}}" start="{{startDateMin}}" bindchange="onStartDate">
+            <view class="picker-chip">{{startDate || '日期'}}</view>
+          </picker>
+          <picker mode="time" value="{{startTime}}" bindchange="onStartTime">
+            <view class="picker-chip">{{startTime || '时间'}}</view>
+          </picker>
         </view>
       </view>
-      <view wx:if="{{locationResults.length}}" class="location-result-list">
-        <view
-          wx:for="{{locationResults}}"
-          wx:key="id"
-          class="location-result-item"
-          data-index="{{index}}"
-          bindtap="pickLocationResult"
-        >
-          <text class="location-result-name">{{item.name}}</text>
-          <text wx:if="{{item.address}}" class="location-result-address text-muted text-small">{{item.address}}</text>
+      <view class="time-divider" />
+      <view class="time-block">
+        <text class="time-label">结束</text>
+        <view class="datetime-row">
+          <picker mode="date" value="{{endDate}}" start="{{endDateMin}}" bindchange="onEndDate">
+            <view class="picker-chip">{{endDate || '日期'}}</view>
+          </picker>
+          <picker mode="time" value="{{endTime}}" bindchange="onEndTime">
+            <view class="picker-chip">{{endTime || '时间'}}</view>
+          </picker>
         </view>
       </view>
-      <view wx:elif="{{locationSearchAttempted && !locationSearching}}" class="location-search-empty text-muted text-small">
-        未找到相关地点，请换关键词或改用地图选点
+      <text wx:if="{{scheduleHint}}" class="section-hint section-hint--warn">{{scheduleHint}}</text>
+      <text wx:else class="section-hint">结束时间须晚于开始时间；开始时间不能早于当前</text>
+    </view>
+
+    <!-- 地点 -->
+    <view id="locationPanel" class="section-card">
+      <view class="section-head">
+        <text class="section-title">活动地点</text>
       </view>
-      <view class="location-actions">
-        <view class="btn-secondary location-choose-btn" bindtap="chooseLocation">
-          {{hasLocation ? '地图重新选点' : '在地图上选点'}}
-        </view>
-        <text wx:if="{{hasLocation}}" class="location-saved-tag text-accent">已保存</text>
+      <view class="location-picker" catchtap="openLocationPicker">
+        <text class="location-picker-text {{hasLocation ? '' : 'placeholder'}}">
+          {{hasLocation ? locationDisplay : '搜索并选择地点'}}
+        </text>
+        <text class="location-picker-arrow">›</text>
       </view>
-      <view wx:if="{{hasLocation}}" class="location-map-wrap" bindtap="previewChosenLocation">
+      <view wx:if="{{hasLocation}}" class="location-map-wrap" catchtap="previewChosenLocation">
         <map
           id="activityLocationMap"
           class="location-map"
@@ -78,115 +147,48 @@
           enable-zoom="{{false}}"
           show-location="{{true}}"
         />
-        <view class="location-map-overlay">
-          <text class="location-map-name">{{locationName}}</text>
-          <text wx:if="{{locationAddress}}" class="location-map-address text-muted text-small">{{locationAddress}}</text>
-        </view>
-      </view>
-      <view wx:else class="location-map-wrap location-map-wrap--empty" bindtap="chooseLocation">
-        <view class="location-map-placeholder">
-          <text class="cover-placeholder">点击选择地图位置</text>
-        </view>
-      </view>
-      <text wx:if="{{locationName}}" class="location-selected">{{locationName}}</text>
-      <text wx:if="{{locationAddress}}" class="location-address text-muted text-small">{{locationAddress}}</text>
-      <text wx:if="{{hasLocation}}" class="location-hint text-muted text-small">点击地图可全屏查看</text>
-    </view>
-
-    <view class="form-group">
-      <text class="form-label text-muted text-small">开始时间</text>
-      <view class="datetime-row">
-        <picker mode="date" value="{{startDate}}" start="{{startDateMin}}" bindchange="onStartDate">
-          <view class="picker-box">{{startDate || '选择日期'}}</view>
-        </picker>
-        <picker mode="time" value="{{startTime}}" bindchange="onStartTime">
-          <view class="picker-box">{{startTime || '选择时间'}}</view>
-        </picker>
       </view>
     </view>
 
-    <view class="form-group">
-      <text class="form-label text-muted text-small">结束时间（建议填写）</text>
-      <view class="datetime-row">
-        <picker mode="date" value="{{endDate}}" bindchange="onEndDate">
-          <view class="picker-box">{{endDate || '选择日期'}}</view>
-        </picker>
-        <picker mode="time" value="{{endTime}}" bindchange="onEndTime">
-          <view class="picker-box">{{endTime || '选择时间'}}</view>
-        </picker>
+    <!-- 报名设置 -->
+    <view class="section-card">
+      <view class="section-head">
+        <text class="section-title">报名设置</text>
       </view>
-    </view>
+      <view class="quota-row">
+        <text class="field-label">人数上限</text>
+        <text class="quota-hint text-muted text-small">0 表示不限，最高 88</text>
+      </view>
+      <slider
+        min="0"
+        max="88"
+        value="{{maxCount}}"
+        activeColor="#D9FF00"
+        backgroundColor="#2c2c2e"
+        block-color="#D9FF00"
+        show-value
+        bindchange="onMaxCount"
+      />
 
-    <view class="form-group">
-      <text class="form-label text-muted text-small">活动图片（最多 9 张）</text>
-      <view class="image-actions">
-        <view class="btn-secondary image-choose-btn" catchtap="chooseImages">选择图片</view>
-        <text class="image-count text-muted text-small">{{images.length}}/9</text>
-      </view>
-      <view class="image-grid">
-        <view class="image-item" wx:for="{{images}}" wx:key="key">
-          <image
-            class="image-thumb"
-            src="{{item.displaySrc || item.src}}"
-            mode="aspectFill"
-            bindtap="previewImages"
-            data-index="{{index}}"
-          />
-          <view class="image-remove" data-key="{{item.key}}" data-index="{{index}}" catchtap="removeImage">×</view>
-        </view>
-        <view wx:if="{{images.length < 9}}" class="image-add" catchtap="chooseImages" hover-class="image-add-hover">
-          <text class="image-add-plus">+</text>
-          <text class="image-add-text">添加</text>
-        </view>
-      </view>
-      <text class="text-muted text-small image-hint">支持 JPG / PNG / WebP，单张 5MB 以内</text>
-    </view>
-
-    <view wx:if="{{editMode}}" class="form-group">
-      <view class="group-editor-head">
-        <text class="form-label text-muted text-small">活动影集</text>
-        <view class="group-add-btn" bindtap="goActivityDetail">去详情管理</view>
-      </view>
-      <view wx:if="{{albumLoading}}" class="album-edit-empty text-muted text-small">加载影集中…</view>
-      <view wx:elif="{{!albumPhotos.length}}" class="album-edit-empty text-muted text-small">暂无影集照片，活动现场可在活动详情上传</view>
-      <view wx:else class="album-edit-grid">
-        <image
-          wx:for="{{albumPhotos}}"
-          wx:key="id"
-          class="album-edit-thumb"
-          src="{{item.url}}"
-          mode="aspectFill"
-          bindtap="previewAlbumPhoto"
-          data-index="{{index}}"
-        />
-      </view>
-    </view>
-
-    <view class="form-group">
-      <text class="form-label text-muted text-small">人数上限（0 表示不限，最高 88 人）</text>
-      <slider min="0" max="88" value="{{maxCount}}" activeColor="#D9FF00" backgroundColor="#1c1c1e" block-color="#D9FF00" show-value bindchange="onMaxCount" />
-    </view>
-
-    <view class="form-group">
-      <view class="group-editor-head">
-        <text class="form-label text-muted text-small">报名分组</text>
+      <view class="group-head">
+        <text class="field-label">报名分组</text>
         <view class="group-add-btn" bindtap="addRegistrationGroup">+ 添加</view>
       </view>
-      <view class="group-editor-list">
-        <view wx:for="{{registrationGroups}}" wx:key="id" class="group-editor-row">
-          <view class="group-editor-fields">
+      <view class="group-list">
+        <view wx:for="{{registrationGroups}}" wx:key="id" class="group-row">
+          <view class="group-fields">
             <input
-              class="input group-name-input"
-              placeholder="分组名称，如早鸟票 / 男生席"
+              class="field-input"
+              placeholder="分组名称，如早鸟票"
               value="{{item.name}}"
               data-index="{{index}}"
               bindinput="onGroupNameInput"
               maxlength="20"
             />
-            <view class="group-quota-row">
+            <view class="group-quota-inline">
               <text class="text-muted text-small">名额</text>
               <input
-                class="input group-quota-input"
+                class="field-input field-input--quota"
                 type="number"
                 placeholder="0=不限"
                 value="{{item.maxParticipants}}"
@@ -195,7 +197,7 @@
               />
             </view>
             <input
-              class="input group-desc-input"
+              class="field-input field-input--desc"
               placeholder="分组说明（选填）"
               value="{{item.description}}"
               data-index="{{index}}"
@@ -208,20 +210,39 @@
             class="group-remove"
             data-index="{{index}}"
             bindtap="removeRegistrationGroup"
-          >删除</view>
+          >删</view>
         </view>
       </view>
     </view>
 
-    <view class="form-group">
-      <text class="form-label text-muted text-small">联系方式</text>
-      <input class="input" placeholder="默认使用登录手机号" value="{{contactInfo}}" bindinput="onContact" maxlength="80" />
+    <view wx:if="{{editMode}}" class="section-card">
+      <view class="section-head">
+        <text class="section-title">活动影集</text>
+        <view class="group-add-btn" bindtap="goActivityDetail">管理 ›</view>
+      </view>
+      <view wx:if="{{albumLoading}}" class="album-empty text-muted text-small">加载中…</view>
+      <view wx:elif="{{!albumPhotos.length}}" class="album-empty text-muted text-small">暂无现场照片</view>
+      <scroll-view wx:else scroll-x class="album-strip" enable-flex>
+        <image
+          wx:for="{{albumPhotos}}"
+          wx:key="id"
+          class="album-strip-thumb"
+          src="{{item.url}}"
+          mode="aspectFill"
+          bindtap="previewAlbumPhoto"
+          data-index="{{index}}"
+        />
+      </scroll-view>
     </view>
 
     <view class="scroll-bottom-spacer" />
-    <view class="btn-primary submit-btn {{submitting || loading ? 'disabled' : ''}}" bindtap="submit">
-      {{submitting ? '保存中...' : (loading ? '加载中...' : submitLabel)}}
-    </view>
   </scroll-view>
+
+  <view class="create-footer">
+    <view class="btn-primary footer-submit {{submitting || loading ? 'disabled' : ''}}" catchtap="submit">
+      {{submitting ? '保存中…' : (loading ? '加载中…' : submitLabel)}}
+    </view>
+  </view>
+
   <privacy-popup show="{{showPrivacyPopup}}" />
 </view>

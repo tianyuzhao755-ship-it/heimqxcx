@@ -9,12 +9,14 @@ const wechatAuth = require("../../utils/wechat-auth");
 const accountSync = require("../../utils/account-sync");
 const memberCache = require("../../utils/member-cache");
 const glowEffects = require("../../utils/glow-effects");
-const quickRegister = require("../../utils/member-quick-register");
+const authState = require("../../utils/auth-state");
+const authPending = require("../../utils/auth-pending");
 const { isAssessmentCompleted, mapAssessmentResult } = require("../../utils/quiz");
 const { computeMemberActivityStats } = require("../../utils/social-activity");
+const coalGrowth = require("../../utils/coal-growth");
 
-const GENDER_OPTIONS = ["男", "女"];
-const BIND_SHEET_MS = 340;
+const AUTH_SHEET_MS = 340;
+const LOGOUT_SHEET_MS = 340;
 
 const SWIPE_BUBBLE_TIPS = [
   "左右滑一滑，换颗煤球点燃不同焰色",
@@ -22,7 +24,7 @@ const SWIPE_BUBBLE_TIPS = [
   "八种煤球无限轮播，滑一下试试",
   "填充不同煤球，外圈光晕跟着变色",
   "煤球轮播中…循环切换主题与燃烧感",
-  "长按煤球，挑选喜欢的外圈燃烧特效"
+  "长按煤球，挑选喜欢的外圈特效（4 种）"
 ];
 
 const BUBBLE_SHOW_MS = 6500;
@@ -97,8 +99,23 @@ function randomBubbleTip() {
   return SWIPE_BUBBLE_TIPS[Math.floor(Math.random() * SWIPE_BUBBLE_TIPS.length)];
 }
 
+function getXpProgressPercent(coalXp, xpPerLevel) {
+  const xp = coalGrowth.normalizeXp(coalXp);
+  const cap = parseInt(xpPerLevel, 10) || coalGrowth.XP_PER_LEVEL;
+  if (cap <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((xp / cap) * 100)));
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length === 11) {
+    return digits.slice(0, 3) + "****" + digits.slice(7);
+  }
+  return digits || "已登录";
+}
+
 function avatarFrameStyle(color) {
-  return "";
+  return coalAvatars.avatarFrameStyle(color);
 }
 
 Page({
@@ -109,6 +126,12 @@ Page({
     bio: "",
     ageGroup: "95后",
     coalLevel: 1,
+    coalXp: 0,
+    coalXpPercent: 0,
+    levelTitle: coalGrowth.getLevelTitle(1),
+    levelTitleShort: coalGrowth.getLevelTitleShort(1),
+    levelEmoji: coalGrowth.getLevelEmoji(1),
+    xpPerLevel: coalGrowth.XP_PER_LEVEL,
     customColor: theme.DEFAULT_COLOR,
     pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
     themeLabel: theme.COLOR_PRESETS[0].label,
@@ -138,21 +161,12 @@ Page({
     avatarPressing: false,
     needsPhone: true,
     loadingProfile: true,
-    bindModalVisible: false,
-    bindModalAnim: "",
-    bindStep: "phone",
-    bindPhone: "",
-    bindName: "",
-    bindGender: "",
-    bindBirthYear: "",
-    bindAgeLabel: "",
-    bindError: "",
-    bindLoading: false,
-    wechatPhoneBind: false,
-    genderOptions: GENDER_OPTIONS,
-    birthYearOptions: memberForm.buildBirthYearOptions(),
-    picker_bindGender: 0,
-    picker_bindBirthYear: 0
+    authSheetVisible: false,
+    authSheetAnim: "",
+    authSheetOpenStep: "auto",
+    logoutSheetVisible: false,
+    logoutSheetAnim: "",
+    loggedInPhoneLabel: ""
   },
 
   onLoad() {
@@ -175,8 +189,11 @@ Page({
     if (this.data.glowSheetVisible) {
       this.setData({ glowSheetVisible: false, glowSheetAnim: "" });
     }
-    if (this.data.bindModalVisible) {
-      this.setData({ bindModalVisible: false, bindModalAnim: "" });
+    if (this.data.authSheetVisible) {
+      this.setData({ authSheetVisible: false, authSheetAnim: "" });
+    }
+    if (this.data.logoutSheetVisible) {
+      this.setData({ logoutSheetVisible: false, logoutSheetAnim: "" });
     }
   },
 
@@ -187,7 +204,8 @@ Page({
     this.clearPressFeedbackTimer();
     this.clearGlowSheetTimer();
     if (this._burnPulseTimer) clearTimeout(this._burnPulseTimer);
-    if (this._bindSheetTimer) clearTimeout(this._bindSheetTimer);
+    if (this._authSheetTimer) clearTimeout(this._authSheetTimer);
+    if (this._logoutSheetTimer) clearTimeout(this._logoutSheetTimer);
   },
 
   clearLongPressTimer() {
@@ -208,13 +226,6 @@ Page({
     if (this._glowSheetTimer) {
       clearTimeout(this._glowSheetTimer);
       this._glowSheetTimer = null;
-    }
-  },
-
-  clearBindSheetTimer() {
-    if (this._bindSheetTimer) {
-      clearTimeout(this._bindSheetTimer);
-      this._bindSheetTimer = null;
     }
   },
 
@@ -433,25 +444,64 @@ Page({
     theme.syncTabBarTheme(color);
     nav.syncNavBar(this);
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 2 });
+      this.getTabBar().setData({ selected: 1 });
     }
-    this.loadUser();
+    Promise.resolve(this.loadUser()).finally(() => this.syncCoalGrowth());
     this.loadActivityStats();
     this.scheduleSwipeBubble();
-    this.loadWechatPhoneBind();
+    if (authPending.hasPending() && !authState.isLoggedIn()) {
+      wx.nextTick(() => {
+        if (!this.data.authSheetVisible) {
+          this.openAuthSheet();
+        }
+      });
+    }
   },
 
-  loadWechatPhoneBind() {
-    api
-      .wechatConfig()
-      .then((config) => {
-        this.setData({
-          wechatPhoneBind: !!(config && config.wechatReady && config.phoneBindViaWechat)
-        });
-      })
-      .catch(() => {
-        this.setData({ wechatPhoneBind: false });
+  syncCoalGrowth() {
+    const fallback = () => {
+      const app = getApp();
+      this.applyCoalGrowth({
+        coalLevel: app.globalData.coalLevel || 1,
+        coalXp: app.globalData.coalXp || 0
       });
+    };
+    return memberSession
+      .resolveMember(api)
+      .then((resolved) => {
+        const memberId = (resolved && resolved.memberId) || session.getMemberId();
+        const phone = session.getPhone();
+        if (!memberId && !phone) {
+          fallback();
+          return null;
+        }
+        return api.getCoalGrowth({ memberId, phone });
+      })
+      .then((res) => {
+        if (res) this.applyCoalGrowth(res);
+      })
+      .catch((err) => {
+        console.warn("[profile] coal growth:", err);
+        fallback();
+      });
+  },
+
+  applyCoalGrowth(raw) {
+    const growth = coalGrowth.formatGrowthPayload(raw);
+    const app = getApp();
+    coalGrowth.syncToApp(app, growth);
+    const color = this.data.customColor || theme.getThemeColor();
+    this.setData({
+      coalLevel: growth.coalLevel,
+      coalXp: growth.coalXp,
+      coalXpPercent: getXpProgressPercent(growth.coalXp, growth.xpPerLevel),
+      levelTitle: growth.levelTitle,
+      levelTitleShort: growth.levelTitleShort,
+      levelEmoji: growth.levelEmoji,
+      xpPerLevel: growth.xpPerLevel,
+      avatarFrameStyle: avatarFrameStyle(color)
+    });
+    return growth;
   },
 
   syncLoginSession() {
@@ -560,7 +610,6 @@ Page({
       mbti: p.mbti || "",
       bio: (member.values && member.values.personalityDesc) || "",
       ageGroup: p.birthYear ? `${String(p.birthYear).slice(-2)}后` : "",
-      coalLevel: 1,
       customColor: color,
       pageStyle: theme.toPageStyle(color),
       themeLabel: coalAvatars.presetByColor(color).label,
@@ -578,6 +627,7 @@ Page({
         matchesSuccess: prevStats.matchesSuccess || 0
       }
     });
+    this.syncCoalGrowth();
   },
 
   setUnboundState() {
@@ -677,7 +727,11 @@ Page({
     if (!this._avatarMoved) {
       this._carouselDragPx = 0;
       this.syncCarouselTranslate(true);
-      this.openBindModal();
+      if (authState.isLoggedIn() && !this.data.needsPhone) {
+        this.openLogoutSheet();
+      } else {
+        this.openAuthSheet();
+      }
       return;
     }
 
@@ -685,180 +739,138 @@ Page({
     this.syncCarouselTranslate(true);
   },
 
-  openBindModal() {
-    if (this.data.bindModalVisible || this.data.glowSheetVisible) return;
-    const phone = session.getPhone() || "";
-    const birthYears = this.data.birthYearOptions || memberForm.buildBirthYearOptions();
-    this.setData({
-      bindModalVisible: true,
-      bindModalAnim: "enter",
-      bindStep: "phone",
-      bindPhone: phone,
-      bindName: "",
-      bindGender: "",
-      bindBirthYear: "",
-      bindAgeLabel: "",
-      bindError: "",
-      bindLoading: false,
-      birthYearOptions: birthYears,
-      picker_bindGender: 0,
-      picker_bindBirthYear: 0
-    });
-  },
-
-  closeBindModal() {
-    if (!this.data.bindModalVisible || this.data.bindModalAnim === "leave") return;
-    this.setData({ bindModalAnim: "leave", bindLoading: false });
-    this.clearBindSheetTimer();
-    this._bindSheetTimer = setTimeout(() => {
-      this.setData({
-        bindModalVisible: false,
-        bindModalAnim: "",
-        bindStep: "phone",
-        bindError: ""
-      });
-    }, BIND_SHEET_MS);
-  },
-
-  onBindPhoneInput(e) {
-    this.setData({ bindPhone: e.detail.value, bindError: "" });
-  },
-
-  onBindNameInput(e) {
-    this.setData({ bindName: e.detail.value, bindError: "" });
-  },
-
-  onBindGenderChange(e) {
-    const idx = parseInt(e.detail.value, 10) || 0;
-    this.setData({
-      picker_bindGender: idx,
-      bindGender: GENDER_OPTIONS[idx] || "",
-      bindError: ""
-    });
-  },
-
-  onBindBirthYearChange(e) {
-    const idx = parseInt(e.detail.value, 10) || 0;
-    const years = this.data.birthYearOptions || [];
-    const birthYear = years[idx] || "";
-    this.setData({
-      picker_bindBirthYear: idx,
-      bindBirthYear: birthYear,
-      bindAgeLabel: quickRegister.computeAgeFromBirthYear(birthYear),
-      bindError: ""
-    });
-  },
-
-  onBindPhoneSubmit() {
-    if (this.data.bindLoading) return;
-    const phone = session.normalizePhone(this.data.bindPhone);
-    if (!/^1\d{10}$/.test(phone)) {
-      this.setData({ bindError: "请输入正确的 11 位手机号" });
-      return;
+  resolveAuthOpenStep() {
+    if (authPending.hasPending() && !authState.isLoggedIn()) {
+      return "register";
     }
-    this.setData({ bindLoading: true, bindError: "", bindPhone: phone });
-    this.lookupMemberByPhone(phone);
+    return "auth";
   },
 
-  onWechatGetPhone(e) {
-    if (this.data.bindLoading) return;
-    const phoneCode = e.detail && e.detail.code;
-    if (!phoneCode) {
-      if (e.detail && e.detail.errMsg && !/cancel/i.test(e.detail.errMsg)) {
-        wx.showToast({ title: "未能获取微信手机号", icon: "none" });
+  openAuthSheet() {
+    if (this.data.glowSheetVisible || this.data.logoutSheetVisible) return;
+    const openStep = this.resolveAuthOpenStep();
+    if (this.data.authSheetVisible) {
+      if (this.data.authSheetAnim === "leave") {
+        this.clearAuthSheetTimer();
+        this.setData({ authSheetAnim: "", authSheetOpenStep: openStep });
+      } else {
+        this.setData({ authSheetOpenStep: openStep });
+        const sheet = this.selectComponent("#authSheet");
+        if (sheet && typeof sheet.onOpen === "function") {
+          sheet.onOpen();
+        }
+        return;
       }
-      return;
     }
-    this.setData({ bindLoading: true, bindError: "" });
-    wechatAuth
-      .ensureWechatLogin()
-      .then(() => api.wechatBindPhoneCode(phoneCode))
-      .then((res) => {
-        const phone = session.normalizePhone((res && res.phone) || "");
-        if (!/^1\d{10}$/.test(phone)) {
-          throw new Error("未能绑定微信手机号");
-        }
-        session.savePhone(phone);
-        this.setData({ bindPhone: phone });
-        return this.lookupMemberByPhone(phone);
-      })
-      .catch((err) => {
-        this.setData({
-          bindLoading: false,
-          bindError: (err && err.message) || "微信手机号绑定失败"
-        });
-      });
-  },
-
-  lookupMemberByPhone(phone) {
-    const normalized = session.normalizePhone(phone);
-    return api
-      .memberLookupByPhone(normalized)
-      .then((lookup) => {
-        if (!lookup || !lookup.memberId) {
-          return this.showBindRegisterStep(normalized);
-        }
-        return api.getMember(lookup.memberId).then((member) => this.finishBindSuccess(member));
-      })
-      .catch((err) => {
-        if (memberSession.isMemberNotFoundError(err)) {
-          return this.showBindRegisterStep(normalized);
-        }
-        this.setData({
-          bindLoading: false,
-          bindError: (err && err.message) || "查询失败，请稍后重试"
-        });
-      });
-  },
-
-  showBindRegisterStep(phone) {
     this.setData({
-      bindStep: "register",
-      bindPhone: phone,
-      bindLoading: false,
-      bindError: ""
+      authSheetOpenStep: openStep,
+      authSheetVisible: true,
+      authSheetAnim: "enter"
     });
   },
 
-  onBindRegisterSubmit() {
-    if (this.data.bindLoading) return;
-    const form = {
-      name: this.data.bindName,
-      gender: this.data.bindGender,
-      birthYear: this.data.bindBirthYear,
-      phone: this.data.bindPhone
-    };
-    const errMsg = quickRegister.validateQuickRegister(form);
-    if (errMsg) {
-      this.setData({ bindError: errMsg });
-      return;
-    }
-    this.setData({ bindLoading: true, bindError: "" });
-    api
-      .memberRegister(quickRegister.buildRegisterPayload(form))
-      .then((member) => this.finishBindSuccess(member))
-      .catch((err) => {
-        this.setData({
-          bindLoading: false,
-          bindError: (err && err.message) || "注册失败，请稍后重试"
-        });
+  closeAuthSheet() {
+    if (!this.data.authSheetVisible || this.data.authSheetAnim === "leave") return;
+    this.setData({ authSheetAnim: "leave" });
+    this.clearAuthSheetTimer();
+    this._authSheetTimer = setTimeout(() => {
+      this.setData({
+        authSheetVisible: false,
+        authSheetAnim: ""
       });
+    }, AUTH_SHEET_MS);
   },
 
-  finishBindSuccess(member) {
-    if (!member || !member.memberId) {
-      this.setData({ bindLoading: false, bindError: "资料同步失败" });
-      return;
+  clearAuthSheetTimer() {
+    if (this._authSheetTimer) {
+      clearTimeout(this._authSheetTimer);
+      this._authSheetTimer = null;
     }
+  },
+
+  onAuthSuccess(e) {
+    const member = e.detail && e.detail.member;
+    if (!member) return;
     this.applyMemberData(member);
     this.loadActivityStats(true);
+    authState.syncGlobalAuth(getApp());
+    this.closeAuthSheet();
+  },
+
+  openLogoutSheet() {
+    if (
+      this.data.logoutSheetVisible ||
+      this.data.glowSheetVisible ||
+      this.data.authSheetVisible
+    ) {
+      return;
+    }
+    this.setData({
+      logoutSheetVisible: true,
+      logoutSheetAnim: "enter",
+      loggedInPhoneLabel: maskPhone(session.getPhone())
+    });
+  },
+
+  closeLogoutSheet() {
+    if (!this.data.logoutSheetVisible || this.data.logoutSheetAnim === "leave") return;
+    this.setData({ logoutSheetAnim: "leave" });
+    this.clearLogoutSheetTimer();
+    this._logoutSheetTimer = setTimeout(() => {
+      this.setData({
+        logoutSheetVisible: false,
+        logoutSheetAnim: "",
+        loggedInPhoneLabel: ""
+      });
+    }, LOGOUT_SHEET_MS);
+  },
+
+  clearLogoutSheetTimer() {
+    if (this._logoutSheetTimer) {
+      clearTimeout(this._logoutSheetTimer);
+      this._logoutSheetTimer = null;
+    }
+  },
+
+  onLogoutConfirm() {
+    wx.showModal({
+      title: "退出登录",
+      content: "退出后需重新授权微信登录",
+      confirmText: "退出",
+      confirmColor: "#ff6b6b",
+      cancelText: "取消",
+      success: (res) => {
+        if (!res.confirm) return;
+        this.performLogout();
+      }
+    });
+  },
+
+  performLogout() {
+    authState.clearAuthSession();
+    memberCache.clearMember();
+    this._loadSeq = (this._loadSeq || 0) + 1;
     const app = getApp();
     if (app) {
-      app.globalData.phoneBound = true;
-      app.globalData.profileBound = true;
+      app.globalData.user = null;
+      app.globalData.cachedMember = null;
+      app.globalData.profileBound = false;
+      authState.syncGlobalAuth(app);
     }
-    wx.showToast({ title: "资料已同步", icon: "success" });
-    this.closeBindModal();
+    this.setData({
+      name: "嘿！煤球君",
+      city: "成都",
+      mbti: "INFJ",
+      bio: "",
+      ageGroup: "95后"
+    });
+    this.setUnboundState();
+    this.closeLogoutSheet();
+    wx.showToast({ title: "已退出登录", icon: "success" });
+  },
+
+  openBindModal() {
+    this.openAuthSheet();
   },
 
   openGlowSheet() {

@@ -87,3 +87,4 @@
     <view class="scroll-bottom-spacer" />
   </scroll-view>
 </view>
+<privacy-popup show="{{showPrivacyPopup}}" />
