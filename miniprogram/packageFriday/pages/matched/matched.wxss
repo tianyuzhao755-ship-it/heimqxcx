@@ -1,0 +1,112 @@
+.matched-page {
+  min-height: 100vh;
+  background-color: var(--page-bg, #FFF6E8);
+  background-image: var(--page-bg-glow, none);
+  padding: 48rpx 32rpx;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--page-text, #3D2A1F);
+}
+
+.matched-header {
+  padding-top: 32rpx;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 28rpx;
+  font-weight: bold;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--accent-bg, var(--accent-border-soft, rgba(92, 24, 24, 0.08)));
+  border: 1rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.16));
+}
+
+.matched-title {
+  display: block;
+  font-size: 56rpx;
+  font-weight: 900;
+  color: var(--accent-color, #5C1818);
+  margin: 16rpx 0;
+}
+
+.matched-visual {
+  position: relative;
+  height: 400rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 24rpx 0;
+}
+
+.matched-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(251, 191, 36, 0.12) 0%, transparent 70%);
+}
+
+.matched-ball {
+  width: 320rpx;
+  height: 320rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.2));
+  z-index: 1;
+}
+
+.matched-card {
+  text-align: left;
+}
+
+.tip-bubble {
+  background: var(--card-subtle, #FFE9C8);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  position: relative;
+}
+
+.tip-title {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8rpx;
+  font-size: 28rpx;
+}
+
+.tip-text {
+  font-size: 28rpx;
+  color: var(--text-muted, #9a8168);
+  line-height: 1.6;
+}
+
+.highlight {
+  color: var(--page-text, #3D2A1F);
+  font-weight: bold;
+}
+
+.btn-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.flex1 {
+  flex: 1;
+}
+
+.accepted-block {
+  background: var(--card-bg, #FFFCFA);
+  border-color: rgba(16, 185, 129, 0.2);
+  text-align: center;
+}
+
+.accepted-title {
+  color: #4ade80;
+  font-weight: bold;
+  font-size: 28rpx;
+}
+
+.accepted-desc {
+  display: block;
+  margin: 16rpx 0 24rpx;
+  line-height: 1.6;
+}

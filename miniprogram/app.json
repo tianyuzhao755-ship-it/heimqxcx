@@ -5,8 +5,6 @@
     "pages/events/events",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
-    "pages/matching/matching",
-    "pages/matched/matched",
     "pages/cabin/cabin",
     "pages/chat/chat",
     "pages/matches/matches",
@@ -53,9 +51,23 @@
       "desc": "用于选择活动图片与现场影集"
     }
   },
-  "requiredPrivateInfos": ["getLocation", "chooseLocation"],
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
   "__usePrivacyCheck__": true,
   "usingComponents": {
     "privacy-popup": "/components/privacy-popup/privacy-popup"
-  }
+  },
+  "subPackages": [
+    {
+      "root": "packageFriday",
+      "name": "friday",
+      "pages": [
+        "pages/matching/matching",
+        "pages/matched/matched",
+        "pages/onsite/onsite"
+      ]
+    }
+  ]
 }

@@ -834,6 +834,31 @@ module.exports = {
       data: phoneBody(payload)
     }),
 
+  /** 现场座位清单：留座座位号 + 可选的落座座位号 */
+  tuesdayMatchOnsiteSeats: (weekKey) => {
+    const p = session.normalizePhone(session.getPhone());
+    if (!p) return Promise.reject(new Error("请先完成会员登记并填写手机号"));
+    const qs = `?phone=${encodeURIComponent(p)}${
+      weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""
+    }`;
+    return profileRequest(`/api/tuesday-match/onsite/seats${qs}`);
+  },
+
+  /**
+   * 某座位上的关键词（同座的人的后台生成提示词）。
+   * withInterpretation=1 时附带解读；withReveal=1 时附带「这是谁的关键词」。
+   */
+  tuesdayMatchOnsiteSeatContent: (seatNo, weekKey, options = {}) => {
+    const p = session.normalizePhone(session.getPhone());
+    if (!p) return Promise.reject(new Error("请先完成会员登记并填写手机号"));
+    const qs = `?phone=${encodeURIComponent(p)}&seatNo=${encodeURIComponent(
+      seatNo
+    )}${weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""}${
+      options.withInterpretation ? "&withInterpretation=1" : ""
+    }${options.withReveal ? "&withReveal=1" : ""}`;
+    return profileRequest(`/api/tuesday-match/onsite/seat-content${qs}`);
+  },
+
   /** @deprecated 使用 getTuesdayMatchResult */
   getTuesdayMatch: () => {
     const phone = session.getPhone();

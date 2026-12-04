@@ -1,0 +1,49 @@
+<view class="matched-page" style="{{pageStyle}}" wx:if="{{match}}">
+  <view class="matched-header">
+    <text class="badge text-accent">✨ MATCH SUCCESS</text>
+    <text class="matched-title">留座成功</text>
+    <text class="text-muted text-small">你和 "{{match.name}}" 互相有好感 🖤</text>
+  </view>
+
+  <view class="matched-visual">
+    <view class="matched-glow" />
+    <image class="matched-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+  </view>
+
+  <view wx:if="{{match.status === 'pending'}}" class="matched-card card">
+    <view class="tip-bubble">
+      <text class="tip-title text-accent">💡 契合属性提示：</text>
+      <text class="tip-text">你们都对
+        <block wx:for="{{match.commonInterests}}" wx:key="*this">
+          <text wx:if="{{index > 0}}">、</text><text class="highlight">'{{item}}'</text>
+        </block>
+        极度同频 🎙️
+      </text>
+    </view>
+    <view class="btn-row">
+      <view class="btn-primary flex1" bindtap="accept">同意结识 🤝</view>
+      <view class="btn-secondary flex1" bindtap="reject">婉拒放手 👋</view>
+    </view>
+  </view>
+
+  <view wx:elif="{{match.status === 'accepted'}}" class="matched-card card accepted-block">
+    <text class="accepted-title">🤝 已同意结识对方！</text>
+    <text class="accepted-desc text-muted text-small">你已经确认了与 {{match.name}} 的缘分。可以前往「我的」-「我的专场结果」随时查看。</text>
+    <view class="btn-row">
+      <view class="btn-secondary flex1" bindtap="goChat">开始聊天 💬</view>
+      <view class="btn-primary flex1" bindtap="goHome">返回首页</view>
+    </view>
+  </view>
+
+  <view wx:else class="matched-card card">
+    <text class="text-muted">已取消本次留座，期待下个周五 🔮</text>
+    <text class="accepted-desc text-muted text-small">系统尊重你的选择，期待下个周五雷达再次为你寻觅同频小煤球。</text>
+    <view class="btn-primary" bindtap="goHome">返回首页</view>
+  </view>
+</view>
+
+<view class="empty-state" style="{{pageStyle}}" wx:else>
+  <text>加载专场信息...</text>
+  <view class="btn-primary" bindtap="goHome">返回首页</view>
+</view>
+<privacy-popup show="{{showPrivacyPopup}}" />

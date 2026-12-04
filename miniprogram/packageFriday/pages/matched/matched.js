@@ -1,0 +1,22 @@
+const theme = require("../../../utils/theme");
+
+Page({
+  data: {
+    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
+    match: null,
+    showPrivacyPopup: false
+  },
+
+  onLoad() {
+    theme.syncPageTheme(this);
+    wx.redirectTo({ url: "/packageFriday/pages/matching/matching" });
+  },
+
+  onShow() {
+    theme.syncPageTheme(this);
+  },
+
+  goHome() {
+    wx.switchTab({ url: "/pages/home/home" });
+  }
+});

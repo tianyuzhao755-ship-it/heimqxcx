@@ -389,17 +389,49 @@ if (/PORT\s*=\s*parseInt\(process\.env\.PORT\s*\|\|\s*"8080"/.test(serverTs)) {
   fail("server.ts 默认端口 8080", "应与小程序 DEV_PORT 一致");
 }
 
-await testProfileApi("GET /api/tuesday-match/result", "/api/tuesday-match/result?phone=13900000000");
-const communityProbe = await testProfileApi(
-  "GET /api/social-activities/SA20260629-101/feed",
-  "/api/social-activities/SA20260629-101/feed"
+await testTuesdayMatchResult(
+  "GET /api/tuesday-match/result",
+  "/api/tuesday-match/result?phone=13900000000");
+// 线下现场：座位清单 + 座位关键词（解读 / 揭晓）
+const onsiteSeats = await testProfileApi(
+  "GET /api/tuesday-match/onsite/seats",
+  "/api/tuesday-match/onsite/seats?phone=13900000519&weekKey=2026-12-04"
 );
-if (communityProbe) pass("GET 活动动态接口可用");
+if (onsiteSeats?.ok && Array.isArray(onsiteSeats.seats) && onsiteSeats.seats.length) {
+  pass("现场座位清单可用", `${onsiteSeats.seats.length} 个座位`);
+  const probeSeat = Number(onsiteSeats.mySeatNo || onsiteSeats.seats[0].seatNo);
+  const seatContent = await testProfileApi(
+    "GET /api/tuesday-match/onsite/seat-content",
+    `/api/tuesday-match/onsite/seat-content?phone=13900000519&weekKey=2026-12-04&seatNo=${probeSeat}&withReveal=1`
+  );
+  if (seatContent?.ok && Array.isArray(seatContent.keywords)) {
+    pass("现场座位关键词可用", `${seatContent.keywords.length} 个关键词`);
+  }
+} else if (onsiteSeats) {
+  skip("现场座位清单", "本期暂无配对数据");
+}
+// 活动动态接口：动态取一个活动 ID 探测，避免硬编码种子 ID 失效
+const activityListForFeed = await fetch(
+  `${profileApiBase}/api/social-activities?pageSize=5`
+)
+  .then((r) => r.json())
+  .catch(() => ({}));
+const feedActivityId = (activityListForFeed.activities || [])[0]?.activityId;
+if (feedActivityId) {
+  const communityProbe = await testProfileApi(
+    "GET 活动动态接口",
+    `/api/social-activities/${encodeURIComponent(feedActivityId)}/feed`
+  );
+  if (communityProbe) pass("GET 活动动态接口可用");
+} else {
+  skip("GET 活动动态接口", "无可用活动数据");
+}
 
 console.log("\n--- 煤球资料 API ---");
 
 await testProfileApi("GET profile /health", "/health");
-const pinHeaders = { "Content-Type": "application/json", Authorization: "Bearer heimeiqiu_admin" };
+// 管理接口需鉴权：/mq-staff 管理后台用 X-Admin-Pin（PIN 会话）
+const pinHeaders = { "Content-Type": "application/json", ...adminHeaders };
 await testProfileApi("GET /api/admin/users", "/api/admin/users", { headers: pinHeaders });
 
 console.log("\n--- 小程序用户流程 E2E ---");
