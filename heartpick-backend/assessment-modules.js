@@ -365,9 +365,12 @@ function validateAnswers(answers) {
 function getPublicQuestions() {
   return QUESTIONS.map((q) => ({
     id: q.id,
-    text: q.type === 'choice' ? q.text : q.text,
+    text: q.text,
     type: q.type,
-    options: q.type === 'choice'
+    module: q.module || "",
+    dimension: q.dimension || "",
+    reversed: !!q.reversed,
+    options: q.type === "choice"
       ? q.options.map((o, i) => ({ index: i, label: o.label }))
       : undefined,
   }));

@@ -90,6 +90,18 @@ function splitHobbies(member) {
   return parseTagList(member.values?.hobbies);
 }
 
+/**
+ * 交友态度分类：偏轻社交 / 开放式交友
+ * - 「积极社交」：主动结识新朋友
+ * - 「煤球随缘，不设限」：完全开放，不设边界
+ * 历史值（玩乐探索 / 同频社交，不设限 / 煤球社交，不设限 等）一并兼容
+ */
+function isCasualSeeking(seekingType) {
+  const s = String(seekingType || '').trim();
+  if (!s) return false;
+  return /积极社交|主动|广交|玩乐|探索|交朋友|社交|随缘|不设限/.test(s);
+}
+
 const ASSESSMENT_DIM_LABELS = {
   romantic: '浪漫感性',
   pragmatic: '务实理性',
@@ -712,6 +724,7 @@ function scoreValuesFit(seeker, candidate) {
     } else if (
       (ma.seekingType.includes('结婚') && mb.seekingType.includes('结婚'))
       || (ma.seekingType.includes('恋爱') && mb.seekingType.includes('恋爱'))
+      || (isCasualSeeking(ma.seekingType) && isCasualSeeking(mb.seekingType))
     ) {
       score += 12;
       reasons.push('交往目标相近');
@@ -807,8 +820,8 @@ function scoreCriticalValues(seeker, candidate) {
   if (seekA && seekB) {
     const aMarriage = /结婚|成家|长期/.test(seekA);
     const bMarriage = /结婚|成家|长期/.test(seekB);
-    const aCasual = /恋爱|了解|随缘/.test(seekA);
-    const bCasual = /恋爱|了解|随缘/.test(seekB);
+    const aCasual = /恋爱|了解|随缘|不设限|积极社交/.test(seekA);
+    const bCasual = /恋爱|了解|随缘|不设限|积极社交/.test(seekB);
     if ((aMarriage && bCasual) || (bMarriage && aCasual)) {
       penalty += 18;
       relationshipGoalConflict = true;

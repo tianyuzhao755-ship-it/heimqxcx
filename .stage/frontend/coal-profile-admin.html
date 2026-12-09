@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js?v=20260708-132528" data-admin-page="coal-profile-admin"></script>
+  <title>煤球客户资料 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260708-132528">
+  <link rel="stylesheet" href="coal-profile.css?v=20260708-132528">
+</head>
+<body class="mq-admin" data-admin-page="coal-profile-admin">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+    <div class="container">
+      <div class="mq-admin-intro">
+        <h1 class="mq-admin-title">煤球客户资料</h1>
+        <p>查看与管理小程序 / H5 用户资料</p>
+        <div id="adminNavMount"></div>
+      </div>
+
+      <div class="mq-card" id="pinGate">
+        <h2>🔐 管理 PIN 登录</h2>
+        <p class="hint">请输入管理员 PIN</p>
+        <div class="mq-pin-gate">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••">
+          <button type="button" class="btn-primary" id="btnPinLogin">进入管理</button>
+          <div class="error" id="pinError"></div>
+        </div>
+      </div>
+
+      <div id="adminMain" hidden>
+        <div class="coal-admin-toolbar">
+          <input type="search" class="coal-input" id="searchInput" placeholder="搜索昵称 / 城市 / MBTI / 手机 / ID">
+          <button type="button" class="btn-primary" id="btnSearch">搜索</button>
+          <button type="button" class="btn-secondary" id="btnRefresh">刷新</button>
+          <button type="button" class="btn-primary" id="btnCreate">新增客户</button>
+        </div>
+        <p class="coal-admin-summary" id="listSummary">—</p>
+        <div class="coal-admin-table-wrap">
+          <table class="coal-admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>昵称</th>
+                <th>手机</th>
+                <th>城市</th>
+                <th>MBTI</th>
+                <th>主题</th>
+                <th>完善度</th>
+                <th>等级</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mq-card coal-admin-editor" id="editorPanel" hidden>
+          <div class="coal-admin-editor-head">
+            <h2 id="editorTitle">编辑客户</h2>
+            <button type="button" class="coal-back-btn" id="btnCloseEditor">✕</button>
+          </div>
+          <form id="editorForm" class="coal-form coal-admin-form">
+            <div class="coal-field-row">
+              <div class="coal-field">
+                <label>煤球昵称</label>
+                <input class="coal-input" id="editName" required>
+              </div>
+              <div class="coal-field">
+                <label>手机号</label>
+                <input class="coal-input" id="editPhone" inputmode="numeric" maxlength="11">
+              </div>
+            </div>
+            <div class="coal-field-row">
+              <div class="coal-field">
+                <label>城市</label>
+                <input class="coal-input" id="editCity">
+              </div>
+              <div class="coal-field">
+                <label>MBTI</label>
+                <input class="coal-input" id="editMbti">
+              </div>
+            </div>
+            <div class="coal-field">
+              <label>年龄段</label>
+              <div class="coal-age-grid" id="editAgeGrid"></div>
+            </div>
+            <div class="coal-field">
+              <label>个性签名</label>
+              <textarea class="coal-textarea" id="editBio"></textarea>
+            </div>
+            <div class="coal-field">
+              <label>专属色彩气场</label>
+              <div class="coal-color-grid" id="editColorGrid"></div>
+            </div>
+            <div class="coal-field-row" id="levelRow">
+              <div class="coal-field">
+                <label>煤球等级</label>
+                <input class="coal-input" id="editLevel" type="number" min="1">
+              </div>
+              <div class="coal-field">
+                <label>经验值</label>
+                <input class="coal-input" id="editXp" type="number" min="0">
+              </div>
+            </div>
+            <button type="submit" class="coal-btn-primary" id="btnSaveUser">保存资料</button>
+            <p class="coal-form-msg" id="editorMsg" hidden></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="coal-app-api.js"></script>
+  <script src="coal-admin-api.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="coal-profile-admin.js?v=20260708-132528"></script>
+</body>
+</html>

@@ -94,9 +94,9 @@ function formatWeekLabel(weekKey: string): string {
 function getPhaseWindowLabel(phase: Phase): string {
   switch (phase) {
     case "enroll":
-      return "每周三 9:00 – 下周一 23:00";
+      return "每周五 21:00 – 下周一 22:00";
     case "compute":
-      return "每周一 23:00 – 周二 9:00";
+      return "每周一 23:00 – 周二 8:00";
     case "results":
       return "每周二 9:00 – 周三 9:00";
     default:
@@ -155,12 +155,13 @@ async function enforceConsentTimeouts(phone: string): Promise<void> {
 
 /** 当前周期：weekKey = 公布结果的周二 */
 function getCycle(now = chinaNow()): CycleInfo {
+  const day = now.getDay();
+  let targetTue = new Date(now);
+  const diffToTue = (2 - day + 7) % 7;
+  targetTue.setDate(targetTue.getDate() + diffToTue);
+  targetTue.setHours(0, 0, 0, 0);
+
   if (isTestMode()) {
-    const day = now.getDay();
-    const targetTue = new Date(now);
-    const diffToTue = (2 - day + 7) % 7;
-    targetTue.setDate(targetTue.getDate() + (day === 2 ? 0 : diffToTue || 7));
-    targetTue.setHours(0, 0, 0, 0);
     const weekKey = formatDateKey(targetTue);
     return {
       weekKey,
@@ -171,49 +172,10 @@ function getCycle(now = chinaNow()): CycleInfo {
     };
   }
 
-  const day = now.getDay();
-  const hour = now.getHours();
-  const minute = now.getMinutes();
-  const mins = hour * 60 + minute;
-
-  let targetTue = new Date(now);
-  const diffToTue = (2 - day + 7) % 7;
-  targetTue.setDate(targetTue.getDate() + diffToTue);
-  targetTue.setHours(0, 0, 0, 0);
-
-  if (day === 2 && mins < 9 * 60) {
-    // 周二 9:00 前仍属上一周期（计算中）
-  } else if (day === 3 && mins < 9 * 60) {
-    // 周三 9:00 前仍属结果期
-    targetTue = addDays(targetTue, -7);
-  } else if (day > 2 || (day === 2 && mins >= 9 * 60)) {
-    // 已过本周二 9:00，若还在 Wed 9 前则 targetTue 正确；否则下一周期
-    if (day === 3 && mins >= 9 * 60) {
-      // 新周期报名已开始，weekKey 指向下周二
-    } else if (day > 3 || (day === 3 && mins >= 9 * 60)) {
-      // Wed 9 后至下周二前：weekKey = 即将到来的周二
-    }
-  }
-
-  if (day === 3 && mins >= 9 * 60) {
-    // 周三 9:00 后：报名下一期，weekKey = 下一个周二
-    if (diffToTue === 0) targetTue = addDays(targetTue, 7);
-  } else if (day > 3 || day === 0 || day === 1) {
-    // 周四~周一：weekKey = 本周二或下周二
-    if (day > 2) {
-      // 已过周二，target 是 next Tue
-    }
-  } else if (day === 2 && mins >= 9 * 60) {
-    // 周二结果公布后到周三 9 前
-  } else if (day === 2 && mins < 9 * 60) {
-    targetTue = addDays(targetTue, 0);
-  }
-
-  // 简化：用周期窗口反推 weekKey
+  // 用周期窗口反推 weekKey（与 heartpick-backend 相对偏移一致）
   const candidates: Date[] = [];
   for (let offset = -1; offset <= 2; offset++) {
-    const t = addDays(targetTue, offset * 7);
-    candidates.push(t);
+    candidates.push(addDays(targetTue, offset * 7));
   }
 
   let weekKey = formatDateKey(targetTue);
@@ -223,9 +185,11 @@ function getCycle(now = chinaNow()): CycleInfo {
 
   for (const tue of candidates) {
     const wk = formatDateKey(tue);
-    const enrollStart = atDate(9, 0, addDays(tue, -6)); // 上周三 9:00
-    const enrollEnd = atDate(23, 0, addDays(tue, -1)); // 周一 23:00
-    const computeEnd = atDate(9, 0, tue);
+    const enrollStart = atDate(21, 0, addDays(tue, -4)); // 上周五 21:00
+    const enrollEnd = atDate(22, 0, addDays(tue, -1)); // 周一 22:00
+    const computeStart = atDate(23, 0, addDays(tue, -1)); // 周一 23:00
+    const computeEnd = atDate(8, 0, tue); // 周二 8:00
+    const resultsStart = atDate(9, 0, tue); // 周二 9:00
     const resultsEnd = atDate(9, 0, addDays(tue, 1)); // 周三 9:00
 
     if (now >= enrollStart && now < enrollEnd) {
@@ -235,13 +199,13 @@ function getCycle(now = chinaNow()): CycleInfo {
       canManageEnrollment = true;
       break;
     }
-    if (now >= enrollEnd && now < computeEnd) {
+    if (now >= computeStart && now < computeEnd) {
       weekKey = wk;
       phase = "compute";
       canManageEnrollment = false;
       break;
     }
-    if (now >= computeEnd && now < resultsEnd) {
+    if (now >= resultsStart && now < resultsEnd) {
       weekKey = wk;
       phase = "results";
       canManageEnrollment = false;
@@ -332,7 +296,7 @@ async function buildResultPayload(phone: string) {
     return {
       ...base,
       status: "matched",
-      message: `请先完成 ${formatWeekLabel(pendingWeek)} 的约会反馈，再查看新的匹配结果`,
+      message: `请先完成 ${formatWeekLabel(pendingWeek)} 的派对反馈，再查看新的匹配结果`,
       canEnroll: false,
     };
   }
@@ -427,7 +391,7 @@ async function buildResultPayload(phone: string) {
       },
       reveal: {
         template: {
-          greeting: "你好！本周二匹配结果已出：",
+          greeting: "你好！本周五匹配结果已出：",
           objectLine: `✅ 你的本周匹配对象：【${partnerName}】`,
           scoreLine: `📊 综合适配分数：${score} 分（满分 100）`,
           highlightsLine: `合拍点：${interests.slice(0, 3).join(" · ") || "关系节奏接近 · 沟通同频"}`,
@@ -463,12 +427,44 @@ async function buildResultPayload(phone: string) {
   }
 
   if (cycle.phase === "results" && !enrollment) {
+    const nextWeekLabel = formatWeekLabel(
+      (() => {
+        const p = cycle.weekKey.slice(0, 10).split("-").map(Number);
+        if (p.length < 3) return cycle.weekKey;
+        const t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 7));
+        return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+      })()
+    );
     return {
       ...base,
-      status: "waiting",
-      message: "本期结果已公布，您未报名本期匹配",
+      status: "missed_enrollment",
+      message: "未报名本次活动，可参与下次活动",
       phase: "results",
       canEnroll: false,
+      phaseSchedule: "本轮公布 · 周二 9:00 – 周三 9:00",
+      nextEnrollWindow: "每周五 21:00 – 下周一 22:00",
+      nextWeekLabel,
+    };
+  }
+
+  if (!enrollment && cycle.phase === "compute") {
+    const nextWeekLabel = formatWeekLabel(
+      (() => {
+        const p = cycle.weekKey.slice(0, 10).split("-").map(Number);
+        if (p.length < 3) return cycle.weekKey;
+        const t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 7));
+        return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+      })()
+    );
+    return {
+      ...base,
+      status: "missed_enrollment",
+      message: "未报名本次活动，报名已于周一 22:00 截止",
+      phase: "compute",
+      canEnroll: false,
+      phaseSchedule: "本轮计算 · 周一 23:00 – 周二 8:00",
+      nextEnrollWindow: "每周五 21:00 – 下周一 22:00",
+      nextWeekLabel,
     };
   }
 
@@ -488,16 +484,6 @@ async function buildResultPayload(phone: string) {
       phase: cycle.phase,
       status: "enroll",
       message: "开放报名中",
-    };
-  }
-
-  if (!enrollment && cycle.phase === "compute") {
-    return {
-      ...base,
-      status: "waiting",
-      message: "报名已截止，系统正在计算匹配",
-      phase: "compute",
-      canEnroll: false,
     };
   }
 
@@ -533,13 +519,13 @@ export async function enrollTuesdayMatch(body: Record<string, unknown>) {
   if (pendingWeek) {
     return {
       ok: false,
-      error: `请先完成 ${formatWeekLabel(pendingWeek)} 的约会反馈`,
+      error: `请先完成 ${formatWeekLabel(pendingWeek)} 的派对反馈`,
       pendingDateFeedback: true,
     };
   }
 
   if (!cycle.canEnroll && !isTestMode()) {
-    return { ok: false, error: "当前不在报名时段 · 开放：每周三 9:00 – 下周一 23:00" };
+    return { ok: false, error: "当前不在报名时段 · 开放：每周五 21:00 – 下周一 22:00" };
   }
 
   const member = await resolveMember(phone);

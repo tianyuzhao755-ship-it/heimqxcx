@@ -1,3 +1,15 @@
+const path = require('path');
+try {
+  // 加载仓库根目录 .env（本地联调：TUESDAY_MATCH_TEST_MODE 等）
+  require(path.join(__dirname, '..', 'node_modules', 'dotenv')).config({
+    path: path.join(__dirname, '..', '.env'),
+    // 允许 .env 覆盖空的系统环境变量，避免 WECHAT_APP_SECRET="" 导致未配置
+    override: true,
+  });
+} catch (_) {
+  /* dotenv 可选 */
+}
+
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
@@ -12,11 +24,30 @@ const heartpickTags = require('./heartpick-tags');
 const heartpickHistory = require('./heartpick-history');
 const verifications = require('./member-verifications');
 const wechatJssdk = require('./wechat-jssdk');
+const memberAuth = require('./member-auth');
+const memberAccount = require('./member-account');
+const wechatOAuth = require('./wechat-oauth');
+const jwtAuth = require('./jwt-auth');
+const phoneSmsAuth = require('./phone-sms-auth');
 const dateDropMatch = require('./date-drop-match');
+const tuesdaySchedule = require('./tuesday-match-schedule');
 const tuesdayMatchJobs = require('./tuesday-match-jobs');
 const coalAppUsers = require('./coal-app-users');
 const socialActivities = require('./social-activities');
+const socialActivityCategories = require('./social-activity-categories');
 const socialActivityHost = require('./social-activity-host');
+const socialActivityHosts = require('./social-activity-hosts');
+const coalAiChat = require('./coal-ai-chat');
+const coalChatInsights = require('./coal-chat-insights');
+const coalSuggestions = require('./coal-suggestions');
+const coalChatHistory = require('./coal-chat-history');
+const coalFortune = require('./coal-fortune');
+const coalUsageLimits = require('./coal-usage-limits');
+const coalMatchPool = require('./coal-match-pool');
+const coalMemberTimeline = require('./coal-member-timeline');
+const coalGrowth = require('./coal-growth');
+const socialActivityPay = require('./social-activity-pay');
+const wechatPay = require('./wechat-pay');
 
 const SELECT_DURATION_HOURS_DEFAULT = 4;
 
@@ -81,11 +112,19 @@ function isSubmissionSelectOpen(config) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3457;
-const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.FRONTEND_PORT || 8080}`).replace(/\/$/, '');
+// 统一入口 .env 里 PORT=8080 是 Nginx/前端；本进程只听 BACKEND_PORT（默认 3457）
+const PORT = Number(process.env.BACKEND_PORT || process.env.HEARTPICK_PORT || 3457) || 3457;
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.FRONTEND_PORT || process.env.PORT || 8080}`).replace(/\/$/, '');
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
+app.use(jwtAuth.attachAuthContext());
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && 'body' in err) {
+    return res.status(400).json({ error: err.message || 'JSON 解析失败', code: 'REQUEST_ERROR' });
+  }
+  return next(err);
+});
 
 const importUpload = multer({
   storage: multer.memoryStorage(),
@@ -102,13 +141,19 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.get('/api/config', (req, res) => {
+app.get('/api/config', async (req, res) => {
   const photoVerify = require('./photo-verify');
   const fvCfg = photoVerify.getConfig();
+  let uiTheme = 'yellow';
+  try {
+    const cfg = await members.readMemberConfig();
+    uiTheme = cfg.uiTheme === 'dark' ? 'dark' : 'yellow';
+  } catch (e) {}
   res.json({
     publicBaseUrl: getPublicBaseUrl(req),
     registerUrl: buildRegisterUrl(req),
     wechatJssdk: wechatJssdk.isConfigured(),
+    uiTheme,
     faceVerify: {
       mode: photoVerify.useCloudApi() ? 'api' : 'local',
       configured: photoVerify.useCloudApi() && photoVerify.isConfigured(),
@@ -278,7 +323,7 @@ app.get('/api/events/verify', async (req, res) => {
   if (!eventId) return;
   const config = attachSelectWindow(await db.getEventConfig(eventId));
   res.json({
-    eventId,
+    eventId: config?.eventId || eventId,
     hasConfig: !!config,
     status: config?.status || null,
     active: !!(config && config.status === 'open'),
@@ -846,7 +891,7 @@ app.post('/api/submissions/vibe', async (req, res) => {
   if (isNaN(num) || num < 1) return res.status(400).json({ error: '无效编号' });
   const list = await enrichSubmissionsWithMembers(eventId, await db.listSubmissions(eventId));
   const sub = list.find((s) => s.from === num);
-  if (!sub) return res.status(404).json({ error: '请先完成心动互选提交' });
+  if (!sub) return res.status(404).json({ error: '请先完成煤球伙伴选择提交' });
   const tags = heartpickTags.sanitizeVibeTags(vibeTags);
   await db.updateSubmissionVibeTags(eventId, num, tags);
   sub.vibeTags = tags;
@@ -967,15 +1012,15 @@ app.post('/api/submissions', async (req, res) => {
     const closedByDeadline = config.closedReason === 'deadline';
     return res.status(403).json({
       error: closedByDeadline
-        ? '活动填写已截止，无法再提交心动互选'
-        : `心动互选挑选已开放 ${config.selectDurationHours || SELECT_DURATION_HOURS_DEFAULT} 小时，挑选已截止`,
+        ? '活动填写已截止，无法再提交煤球伙伴选择'
+        : `选伙伴开放 ${config.selectDurationHours || SELECT_DURATION_HOURS_DEFAULT} 小时，挑选已截止`,
       code: closedByDeadline ? 'SELECT_DEADLINE_PASSED' : 'SELECT_WINDOW_CLOSED',
       selectDeadline: config.selectDeadline || null,
       selectClosesAt: config.selectClosesAt || null,
     });
   }
   if (config.status !== 'open') {
-    return res.status(403).json({ error: '互选已结束，无法提交', code: 'EVENT_CLOSED' });
+    return res.status(403).json({ error: '选伙伴已结束，无法提交', code: 'EVENT_CLOSED' });
   }
   const num = parseInt(from, 10);
   if (isNaN(num) || num < 1) return res.status(400).json({ error: '无效编号' });
@@ -1041,12 +1086,10 @@ app.post('/api/submissions', async (req, res) => {
     from: num,
     gender,
     picks: cleanPicks,
+    // vibe 标签已取消必填，允许空数组
     vibeTags: heartpickTags.sanitizeVibeTags(vibeTags),
     timestamp: new Date().toISOString(),
   };
-  if (submission.vibeTags.length < 3) {
-    return res.status(400).json({ error: '请至少选择 3 个 vibe 标签' });
-  }
   const err = validateSubmission(submission, config);
   if (err) return res.status(400).json({ error: err });
 
@@ -1110,17 +1153,19 @@ app.get('/api/members/config', async (req, res) => {
     membershipDays: config.membershipDays,
     defaultTier: config.defaultTier,
     registrationEnabled: config.registrationEnabled !== false,
+    uiTheme: config.uiTheme === 'dark' ? 'dark' : 'yellow',
   });
 });
 
 app.put('/api/members/config', async (req, res) => {
   if (!(await requireAdminPin(req, res))) return;
-  const { membershipDays, defaultTier, adminPin, registrationEnabled } = req.body || {};
+  const { membershipDays, defaultTier, adminPin, registrationEnabled, uiTheme } = req.body || {};
   const config = await members.writeMemberConfig({
     membershipDays,
     defaultTier,
     adminPin,
     registrationEnabled,
+    uiTheme,
   });
   res.json({
     ok: true,
@@ -1128,6 +1173,7 @@ app.put('/api/members/config', async (req, res) => {
       membershipDays: config.membershipDays,
       defaultTier: config.defaultTier,
       registrationEnabled: config.registrationEnabled !== false,
+      uiTheme: config.uiTheme === 'dark' ? 'dark' : 'yellow',
     },
   });
 });
@@ -1144,6 +1190,230 @@ app.get('/api/members/register/status', async (req, res) => {
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+app.get('/api/auth/config', async (req, res) => {
+  try {
+    const config = await memberAccount.getAuthConfig();
+    const base = getPublicBaseUrl(req);
+    const redirectUri = `${base}/member-login.html`;
+    const oauth = wechatOAuth.buildOAuthAuthorizeUrl(redirectUri, 'meiqiu_login');
+    res.json({
+      ...config,
+      loginUrl: `${base}/member-login.html`,
+      registerUrl: buildRegisterUrl(req),
+      publicBaseUrl: base,
+      wechatOAuthUrl: oauth.ok ? oauth.url : '',
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const result = await memberAccount.registerAccount(req.body || {});
+    if (result.error) {
+      const status = result.code === 'REGISTRATION_CLOSED' ? 403
+        : result.notFound ? 404
+          : 400;
+      return res.status(status).json(result);
+    }
+    console.log(`[auth/register] ${result.updated ? 'existing' : 'new'} ${result.session?.memberId} phone=${req.body?.phone || ''}`);
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/register] failed:', e);
+    res.status(500).json({ error: '注册失败，请稍后重试' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const result = await memberAccount.loginByPhone(req.body?.phone);
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/login] failed:', e);
+    res.status(500).json({ error: '登录失败，请稍后重试' });
+  }
+});
+
+app.post('/api/auth/sms/send', async (req, res) => {
+  try {
+    const result = await phoneSmsAuth.sendSmsCode(req.body?.phone);
+    if (result.error) {
+      return res.status(429).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/sms/send] failed:', e);
+    res.status(500).json({ error: '验证码发送失败' });
+  }
+});
+
+app.post('/api/auth/sms/verify', async (req, res) => {
+  try {
+    const result = await phoneSmsAuth.verifySmsCode(req.body?.phone, req.body?.code);
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/sms/verify] failed:', e);
+    res.status(500).json({ error: '验证码校验失败' });
+  }
+});
+
+app.post('/api/auth/sms/check-token', async (req, res) => {
+  try {
+    const result = phoneSmsAuth.assertVerifyToken(req.body?.phone, req.body?.verifyToken);
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+    const member = await db.findMemberByPhone(result.phone);
+    const registered = !!(member && !members.isExpired(member.expiresAt));
+    res.json({
+      ok: true,
+      phone: result.phone,
+      registered,
+      needRegister: !registered,
+    });
+  } catch (e) {
+    res.status(500).json({ error: '验证状态无效' });
+  }
+});
+
+app.post('/api/auth/miniprogram/verify-phone', async (req, res) => {
+  try {
+    const result = await memberAccount.miniprogramVerifyPhone(req.body || {});
+    if (result.error) {
+      const status = result.errcode ? 502 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/miniprogram/verify-phone] failed:', e);
+    res.status(500).json({ error: '手机号验证失败，请稍后重试' });
+  }
+});
+
+app.post('/api/auth/miniprogram/bind-after-register', async (req, res) => {
+  try {
+    const result = await memberAccount.miniprogramBindAfterRegister(req.body || {});
+    if (result.error) {
+      const status = result.code === 'NOT_REGISTERED' ? 404
+        : /CONFLICT|EXPIRED/.test(result.code || '') ? 409
+          : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/miniprogram/bind-after-register] failed:', e);
+    res.status(500).json({ error: '登录绑定失败，请稍后重试' });
+  }
+});
+
+app.post('/api/auth/miniprogram/login', async (req, res) => {
+  try {
+    const result = await memberAccount.miniprogramLogin(req.body || {});
+    if (result.error) {
+      const status = result.code === 'REGISTRATION_CLOSED' ? 403
+        : result.code === 'NOT_REGISTERED' || result.needRegister ? 404
+          : /CONFLICT|ORPHAN/.test(result.code || '') ? 409
+            : result.errcode ? 502
+              : 400;
+      return res.status(status).json(result);
+    }
+    console.log(`[auth/miniprogram] ${result.isNewUser ? 'register' : 'login'} ${result.session?.memberId} openid=${result.user?.openid?.slice(0, 8) || ''}`);
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/miniprogram/login] failed:', e);
+    if (e && e.code) {
+      const status = /CONFLICT|EXPIRED/.test(String(e.code)) ? 409 : 400;
+      return res.status(status).json({ error: e.message || '登录失败', code: e.code });
+    }
+    res.status(500).json({ error: '小程序登录失败，请稍后重试' });
+  }
+});
+
+app.post('/api/auth/session', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const auth = await memberAuth.resolveAuthenticatedMember(req, body);
+    if (auth.error) {
+      return res.status(auth.status || 401).json({ error: auth.error, code: auth.code });
+    }
+    const result = await memberAccount.getSession({
+      memberId: auth.member.memberId,
+      token: auth.member.token,
+      phone: auth.member.profile?.phone,
+    });
+    if (result.error) return res.status(401).json(result);
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: '获取登录状态失败' });
+  }
+});
+
+app.post('/api/auth/wechat/login', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const result = await memberAccount.loginByWechatCode(body.code || body.wxCode, {
+      prefer: body.wxPrefer || 'auto',
+    });
+    if (result.error) {
+      const status = result.needRegister ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/wechat/login] failed:', e);
+    res.status(500).json({ error: '微信登录失败' });
+  }
+});
+
+app.post('/api/auth/wechat/bind', async (req, res) => {
+  try {
+    const body = req.body || {};
+    let memberId = body.memberId;
+    let token = body.token;
+    let phone = body.phone;
+
+    if (!memberId || !token) {
+      const auth = await memberAuth.resolveAuthenticatedMember(req, body);
+      if (auth.member) {
+        memberId = auth.member.memberId;
+        token = auth.member.token;
+        phone = phone || auth.member.profile?.phone;
+      }
+    }
+
+    const result = await memberAccount.bindWechat({
+      ...body,
+      memberId,
+      token,
+      phone,
+    });
+    if (result.error) {
+      const status = result.notFound ? 404 : result.code === 'AUTH_REQUIRED' ? 401 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[auth/wechat/bind] failed:', e);
+    res.status(500).json({ error: '微信绑定失败' });
+  }
+});
+
+app.get('/api/auth/wechat/authorize-url', (req, res) => {
+  const base = getPublicBaseUrl(req);
+  const redirect = String(req.query.redirect || `${base}/member-login.html`).trim();
+  const result = wechatOAuth.buildOAuthAuthorizeUrl(redirect, req.query.state || 'meiqiu_login');
+  if (result.error) return res.status(400).json(result);
+  res.json(result);
 });
 
 app.put('/api/members/register/gate', async (req, res) => {
@@ -1342,45 +1612,192 @@ app.post('/api/members/lookup-by-phone', async (req, res) => {
 });
 
 app.post('/api/tuesday-match/enroll', async (req, res) => {
-  const result = await dateDropMatch.enrollByPhone(req.body?.phone, {
-    autoEnroll: req.body?.autoEnroll,
-    weeklyMood: req.body?.weeklyMood,
-  });
-  if (result.error) {
-    const status = result.notFound ? 404 : 400;
-    return res.status(status).json(result);
+  try {
+    const result = await dateDropMatch.enrollByPhone(req.body?.phone, {
+      autoEnroll: req.body?.autoEnroll,
+      weeklyMood: req.body?.weeklyMood,
+      skipMicroQuestions: req.body?.skipMicroQuestions,
+      microAnswers: req.body?.microAnswers,
+    });
+    if (result.error) {
+      // 业务失败统一 400，避免小程序把 404 当成「接口不存在 / 无法连接」
+      return res.status(400).json(result);
+    }
+    try {
+      const phone = req.body?.phone;
+      const member = phone ? await db.findMemberByPhone(String(phone).replace(/\D/g, '')) : null;
+      const weekKey = result.weekKey || coalUsageLimits.getFortuneDayKey();
+      result.growth = await coalGrowth.award({
+        memberId: member?.memberId,
+        phone,
+        eventType: 'tuesday_enroll',
+        refId: weekKey,
+      });
+    } catch (e) {
+      console.warn('[coal-growth] tuesday_enroll:', e.message);
+    }
+    res.json(result);
+  } catch (e) {
+    console.error('[tuesday-match/enroll]', e);
+    res.status(500).json({ error: e.message || '报名失败，请稍后重试' });
   }
-  res.json(result);
 });
 
 app.post('/api/tuesday-match/preferences', async (req, res) => {
-  const result = await dateDropMatch.setAutoEnrollByPhone(req.body?.phone, req.body?.autoEnroll);
-  if (result.error) return res.status(400).json(result);
-  res.json(result);
+  try {
+    if (req.body?.autoEnroll != null) {
+      const result = await dateDropMatch.setAutoEnrollByPhone(req.body?.phone, req.body?.autoEnroll);
+      if (result.error) return res.status(400).json(result);
+      return res.json(attachScheduleSnapshot(result));
+    }
+    // 仅同步心情文案时不改自动报名开关，返回当前状态
+    const result = await dateDropMatch.getResultByPhone(req.body?.phone);
+    if (result.error) return res.status(400).json(result);
+    res.json(attachScheduleSnapshot(result));
+  } catch (e) {
+    console.error('[tuesday-match/preferences]', e);
+    res.status(500).json({ error: e.message || '保存偏好失败' });
+  }
+});
+
+/**
+ * 给会员侧响应补上周期时间快照（schedule / scheduleCustom）。
+ *
+ * 小程序 utils/tuesday-schedule.js 会吸收这个快照，
+ * 从而在接口响应里就直接拿到「报名 / 匹配 / 意向确认 / 见面」四段时间，
+ * 不必再单独请求 /api/tuesday-match/schedule。
+ */
+function attachScheduleSnapshot(payload) {
+  if (!payload || !payload.ok || !payload.weekKey) return payload;
+  try {
+    const schedule = tuesdaySchedule.buildSchedulePayload(payload.weekKey);
+    if (!schedule) return payload;
+    return { ...payload, schedule, scheduleCustom: false };
+  } catch (e) {
+    return payload;
+  }
+}
+
+app.get('/api/tuesday-match/schedule', (req, res) => {
+  try {
+    // 小程序 utils/tuesday-schedule.js 拉取四段时间（报名 / 匹配 / 意向确认 / 见面）
+    const weekKey = String(req.query.weekKey || '').slice(0, 10);
+    const schedule = tuesdaySchedule.buildSchedulePayload(weekKey);
+    if (!schedule) {
+      return res.status(400).json({ error: '周次参数无效' });
+    }
+    const phase = tuesdaySchedule.getWeekPhase(weekKey);
+    res.json({
+      ok: true,
+      weekKey: schedule.weekKey,
+      custom: false,
+      phase: phase.phase,
+      schedule,
+    });
+  } catch (e) {
+    console.error('[tuesday-match/schedule]', e);
+    res.status(500).json({ error: e.message || '加载周期时间失败' });
+  }
 });
 
 app.post('/api/tuesday-match/cancel-enrollment', async (req, res) => {
-  const result = await dateDropMatch.cancelEnrollmentByPhone(req.body?.phone);
-  if (result.error) return res.status(400).json(result);
-  res.json(result);
+  try {
+    const result = await dateDropMatch.cancelEnrollmentByPhone(req.body?.phone);
+    if (result.error) return res.status(400).json(result);
+    res.json(result);
+  } catch (e) {
+    console.error('[tuesday-match/cancel-enrollment]', e);
+    res.status(500).json({ error: e.message || '取消报名失败' });
+  }
 });
 
 app.get('/api/tuesday-match/result', async (req, res) => {
-  const result = await dateDropMatch.getResultByPhone(req.query.phone);
-  if (result.error) return res.status(400).json(result);
-  res.json(result);
+  try {
+    const result = await dateDropMatch.getResultByPhone(req.query.phone);
+    if (result.error) return res.status(400).json(result);
+    if (result.ok && result.status === 'matched' && result.weekKey) {
+      try {
+        const phone = req.query.phone;
+        const member = phone ? await db.findMemberByPhone(String(phone).replace(/\D/g, '')) : null;
+        result.growth = await coalGrowth.award({
+          memberId: result.memberId || member?.memberId,
+          phone,
+          eventType: 'tuesday_matched',
+          refId: result.weekKey,
+        });
+      } catch (e) {
+        console.warn('[coal-growth] tuesday_matched:', e.message);
+      }
+    }
+    res.json(attachScheduleSnapshot(result));
+  } catch (e) {
+    console.error('[tuesday-match/result]', e);
+    res.status(500).json({ error: e.message || '获取匹配结果失败' });
+  }
+});
+
+/** 微题门禁：当前算法不强制微题，返回可跳过，避免小程序 404 */
+app.get('/api/tuesday-match/micro-questions', async (req, res) => {
+  try {
+    const phone = String(req.query.phone || '').replace(/\D/g, '');
+    if (!/^1\d{10}$/.test(phone)) {
+      return res.status(400).json({ error: '请输入正确的 11 位手机号' });
+    }
+    res.json({
+      ok: true,
+      needMicroQuestions: false,
+      canSkip: true,
+      message: '',
+      microQuestionSet: { questions: [] },
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '加载失败' });
+  }
+});
+
+app.post('/api/tuesday-match/micro-questions/submit', async (req, res) => {
+  try {
+    res.json({ ok: true, needMicroQuestions: false, accepted: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '提交失败' });
+  }
 });
 
 app.post('/api/tuesday-match/consent', async (req, res) => {
-  const result = await dateDropMatch.submitMatchConsent(req.body?.phone, req.body);
-  if (result.error) return res.status(400).json(result);
-  res.json(result);
+  try {
+    const result = await dateDropMatch.submitMatchConsent(req.body?.phone, req.body);
+    if (result.error) return res.status(400).json(result);
+    res.json(result);
+  } catch (e) {
+    console.error('[tuesday-match/consent]', e);
+    res.status(500).json({ error: e.message || '提交意向失败' });
+  }
 });
 
 app.post('/api/tuesday-match/feedback', async (req, res) => {
-  const result = await dateDropMatch.submitMatchFeedback(req.body?.phone, req.body);
-  if (result.error) return res.status(400).json(result);
-  res.json(result);
+  try {
+    const result = await dateDropMatch.submitMatchFeedback(req.body?.phone, req.body);
+    if (result.error) return res.status(400).json(result);
+    res.json(result);
+  } catch (e) {
+    console.error('[tuesday-match/feedback]', e);
+    res.status(500).json({ error: e.message || '提交反馈失败' });
+  }
+});
+
+app.post('/api/tuesday-match/arrival', async (req, res) => {
+  try {
+    // 到场确认走 feedback 流程扩展字段；暂无独立实现时返回明确业务错误（非 404）
+    if (typeof dateDropMatch.submitMatchArrival === 'function') {
+      const result = await dateDropMatch.submitMatchArrival(req.body?.phone, req.body);
+      if (result.error) return res.status(400).json(result);
+      return res.json(result);
+    }
+    return res.status(400).json({ ok: false, error: '到场确认暂未开放，请使用派对反馈' });
+  } catch (e) {
+    console.error('[tuesday-match/arrival]', e);
+    res.status(500).json({ error: e.message || '到场确认失败' });
+  }
 });
 
 app.post('/api/tuesday-match/run', async (req, res) => {
@@ -1468,6 +1885,26 @@ app.post('/api/manage/tuesday-match/restore-normal', async (req, res) => {
   res.json(result);
 });
 
+/**
+ * 清掉某期某些会员的意向/到场/反馈记录（手动测试用）。
+ *
+ * ⚠️ 仅在 TUESDAY_MATCH_TEST_MODE=1 时开放。
+ * 生产环境这个接口直接 404，避免误用导致真实反馈被删除。
+ */
+app.post('/api/manage/tuesday-match/reset-feedbacks', async (req, res) => {
+  if (process.env.TUESDAY_MATCH_TEST_MODE !== '1') {
+    return res.status(404).json({ error: 'Not Found' });
+  }
+  if (!(await requireAdminPin(req, res))) return;
+  const weekKey = req.body?.weekKey || dateDropMatch.resolveDefaultWeekKey();
+  const result = await dateDropMatch.adminResetMatchFeedbacks(
+    weekKey,
+    req.body?.memberIds,
+  );
+  if (result.error) return res.status(400).json(result);
+  res.json(result);
+});
+
 app.get('/api/manage/tuesday-match/applications', async (req, res) => {
   if (!(await requireAdminPin(req, res))) return;
   const weekKey = req.query.weekKey ? String(req.query.weekKey).slice(0, 16) : null;
@@ -1501,8 +1938,36 @@ app.post('/api/manage/tuesday-match/complaint-status', async (req, res) => {
   res.json(result);
 });
 
+app.get('/api/social-activities/categories', (_req, res) => {
+  res.json(socialActivityCategories.listCategoriesPayload());
+});
+
+async function respondSocialActivityCreateAccess(req, res) {
+  try {
+    const result = await socialActivityHosts.canCreateActivity({
+      memberId: req.query.memberId || req.query.member_id,
+      phone: req.query.phone,
+    });
+    res.json({
+      ...result,
+      isHost: !!result.canCreate,
+      hostStatus: result.canCreate ? 'active' : 'none',
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '查询发起权限失败' });
+  }
+}
+
+/** 与 mq-staff 活动主理人授权对齐；create-access 为兼容别名 */
+app.get('/api/social-activities/host-capability', respondSocialActivityCreateAccess);
+app.get('/api/social-activities/create-access', respondSocialActivityCreateAccess);
+
 app.get('/api/social-activities', async (req, res) => {
-  res.json(await socialActivities.listPublicActivities(req.query));
+  try {
+    res.json(await socialActivities.listPublicActivities(req.query));
+  } catch (e) {
+    res.status(500).json({ error: e.message || '加载活动失败' });
+  }
 });
 
 app.get('/api/social-activities/mine', async (req, res) => {
@@ -1545,7 +2010,11 @@ app.get('/api/social-activities/hosts/:hostMemberId', async (req, res) => {
 });
 
 app.get('/api/social-activities/:activityId', async (req, res) => {
-  const result = await socialActivities.getPublicActivity(req.params.activityId, req.query.phone);
+  const result = await socialActivities.getPublicActivity(
+    req.params.activityId,
+    req.query.phone,
+    req.query.memberId || req.query.member_id,
+  );
   if (result.error) {
     const status = result.notFound ? 404 : 400;
     return res.status(status).json(result);
@@ -1559,7 +2028,53 @@ app.post('/api/social-activities', async (req, res) => {
     const status = result.notFound ? 404 : 400;
     return res.status(status).json(result);
   }
+  try {
+    const activityId = result.activity?.activityId || result.activity?.activity_id;
+    result.growth = await coalGrowth.award({
+      phone: req.body?.phone,
+      eventType: 'activity_create',
+      refId: activityId || 'new',
+    });
+  } catch (e) {
+    console.warn('[coal-growth] activity_create:', e.message);
+  }
   res.status(201).json(result);
+});
+
+app.put('/api/social-activities/:activityId', async (req, res) => {
+  try {
+    const result = await socialActivities.updateActivityByPhone(
+      req.params.activityId,
+      req.body?.phone,
+      req.body || {},
+      req.body?.memberId || req.body?.member_id
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '更新活动失败' });
+  }
+});
+
+app.put('/api/social-activities/:activityId/images/reorder', async (req, res) => {
+  try {
+    const result = await socialActivities.reorderActivityImagesByPhone(
+      req.params.activityId,
+      req.body?.phone || req.query.phone,
+      req.body?.memberId || req.body?.member_id || req.query.memberId || req.query.member_id,
+      req.body?.indices
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '保存图片顺序失败' });
+  }
 });
 
 app.post('/api/social-activities/:activityId/register', async (req, res) => {
@@ -1572,7 +2087,184 @@ app.post('/api/social-activities/:activityId/register', async (req, res) => {
     const status = result.notFound ? 404 : 400;
     return res.status(status).json(result);
   }
+  if (result.needPay) {
+    const pay = await socialActivityPay.createPaymentForRegistration(
+      req.params.activityId,
+      req.body?.phone,
+      req.body,
+    );
+    if (pay.error && pay.code === 'PAY_NOT_CONFIGURED') {
+      return res.json({
+        ...result,
+        needPay: true,
+        payUnavailable: true,
+        message: pay.error,
+      });
+    }
+    if (pay.error) {
+      return res.status(400).json({ ...result, ...pay });
+    }
+    return res.json({ ...result, ...pay });
+  }
+  try {
+    result.growth = await coalGrowth.award({
+      phone: req.body?.phone,
+      eventType: 'activity_join',
+      refId: req.params.activityId,
+    });
+  } catch (e) {
+    console.warn('[coal-growth] activity_join:', e.message);
+  }
   res.json(result);
+});
+
+app.post('/api/social-activities/:activityId/pay', async (req, res) => {
+  try {
+    const result = await socialActivityPay.createPaymentForRegistration(
+      req.params.activityId,
+      req.body?.phone,
+      req.body,
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '发起支付失败' });
+  }
+});
+
+app.post('/api/social-activities/:activityId/pay/sync', async (req, res) => {
+  try {
+    const result = await socialActivityPay.syncPaymentStatus(
+      req.params.activityId,
+      req.body?.phone,
+      req.body?.outTradeNo || req.body?.out_trade_no,
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '同步支付状态失败' });
+  }
+});
+
+app.post('/api/pay/wechat/notify', async (req, res) => {
+  try {
+    const result = await socialActivityPay.handleWechatNotify(req.body || {});
+    if (result.error) {
+      console.error('[wechat-pay] notify error:', result.error);
+      return res.status(400).json({ code: 'FAIL', message: result.error });
+    }
+    res.json({ code: 'SUCCESS', message: '成功' });
+  } catch (e) {
+    console.error('[wechat-pay] notify exception:', e);
+    res.status(500).json({ code: 'FAIL', message: e.message || '处理失败' });
+  }
+});
+
+app.post('/api/pay/wechat/refund-notify', async (req, res) => {
+  try {
+    const result = await socialActivityPay.handleRefundNotify(req.body || {});
+    if (result.error) {
+      console.error('[wechat-pay] refund notify error:', result.error);
+      return res.status(400).json({ code: 'FAIL', message: result.error });
+    }
+    res.json({ code: 'SUCCESS', message: '成功' });
+  } catch (e) {
+    console.error('[wechat-pay] refund notify exception:', e);
+    res.status(500).json({ code: 'FAIL', message: e.message || '处理失败' });
+  }
+});
+
+app.get('/api/social-activities/:activityId/settlement', async (req, res) => {
+  try {
+    const result = await socialActivityPay.getSettlementOverview(
+      req.params.activityId,
+      req.query.phone || req.query.memberPhone,
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '查询结算失败' });
+  }
+});
+
+app.post('/api/social-activities/:activityId/settlement/apply', async (req, res) => {
+  try {
+    const result = await socialActivityPay.settleActivityByCreator(
+      req.params.activityId,
+      req.body?.phone,
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '申请结算失败' });
+  }
+});
+
+/** 本地模拟支付完成（仅 WECHAT_PAY_MOCK=1） */
+app.post('/api/social-activities/:activityId/pay/mock-complete', async (req, res) => {
+  if (!wechatPay.isMockMode()) {
+    return res.status(403).json({ error: '仅模拟支付模式可用' });
+  }
+  try {
+    const outTradeNo = String(req.body?.outTradeNo || req.body?.out_trade_no || '').trim();
+    if (!outTradeNo) return res.status(400).json({ error: '缺少 outTradeNo' });
+    const result = await socialActivityPay.handleWechatNotify({
+      mock: true,
+      out_trade_no: outTradeNo,
+      transaction_id: `mock_${Date.now()}`,
+    });
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '模拟支付失败' });
+  }
+});
+
+app.post('/api/manage/social-activities/:activityId/registrations/:registrationId/mark-paid', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await socialActivityPay.markRegistrationPaidByAdmin(
+      req.params.activityId,
+      req.params.registrationId,
+      req.body?.note,
+    );
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '标记已付失败' });
+  }
+});
+
+app.post('/api/manage/social-activities/:activityId/settlement', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await socialActivityPay.settleActivityByAdmin(req.params.activityId);
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '结算失败' });
+  }
 });
 
 app.post('/api/social-activities/:activityId/cancel', async (req, res) => {
@@ -1587,9 +2279,87 @@ app.post('/api/social-activities/:activityId/cancel', async (req, res) => {
   res.json(result);
 });
 
+app.post('/api/social-activities/:activityId/check-in', async (req, res) => {
+  const result = await socialActivities.confirmCheckInByPhone(
+    req.params.activityId,
+    req.body?.phone,
+    req.body || {},
+  );
+  if (result.error) {
+    const status = result.notFound ? 404 : 400;
+    return res.status(status).json(result);
+  }
+  if (!result.alreadyCheckedIn) {
+    try {
+      const phone = req.body?.phone;
+      const member = phone ? await db.findMemberByPhone(String(phone).replace(/\D/g, '')) : null;
+      result.growth = await coalGrowth.award({
+        memberId: member?.memberId || req.body?.memberId,
+        phone,
+        eventType: 'activity_checkin',
+        refId: req.params.activityId,
+      });
+    } catch (e) {
+      console.warn('[coal-growth] activity_checkin:', e.message);
+    }
+  }
+  res.json(result);
+});
+
 app.get('/api/manage/social-activities', async (req, res) => {
   if (!(await requireAdminPin(req, res))) return;
   res.json(await socialActivities.listAdminActivities(req.query));
+});
+
+app.get('/api/manage/social-activity-hosts', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    res.json(await socialActivityHosts.listHosts(req.query));
+  } catch (e) {
+    res.status(500).json({ error: e.message || '加载主理人失败' });
+  }
+});
+
+app.post('/api/manage/social-activity-hosts', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await socialActivityHosts.addHost(req.body || {});
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '添加主理人失败' });
+  }
+});
+
+app.put('/api/manage/social-activity-hosts/:id', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await socialActivityHosts.updateHost(req.params.id, req.body || {});
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '更新主理人失败' });
+  }
+});
+
+app.delete('/api/manage/social-activity-hosts/:id', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await socialActivityHosts.removeHost(req.params.id);
+    if (result.error) {
+      const status = result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message || '移除主理人失败' });
+  }
 });
 
 app.get('/api/manage/social-activities/:activityId', async (req, res) => {
@@ -1645,6 +2415,312 @@ app.post('/api/members/:memberId/assessment', async (req, res) => {
     return res.status(status).json(result);
   }
   res.json(result);
+});
+
+/** 煤球小屋每日用量（聊天 8 次 / 占卜 1 次） */
+app.get('/api/coal/usage', async (req, res) => {
+  try {
+    const memberId = req.query.memberId || req.headers['x-member-id'];
+    const phone = req.query.phone || req.headers['x-member-phone'];
+    const result = await coalUsageLimits.getUsageSummary({ memberId, phone });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球小屋 — 库内择偶匹配池脱敏统计（软/强 + 同城/全国） */
+app.get('/api/coal/match-pool-summary', async (req, res) => {
+  try {
+    const memberId = req.query.memberId || req.headers['x-member-id'];
+    const phone = req.query.phone || req.headers['x-member-phone'] || req.headers['x-coal-phone'];
+    const result = await coalMatchPool.computeMatchPoolSummary({ memberId, phone });
+    if (!result.ok) {
+      const status =
+        result.error === 'IDENTITY_REQUIRED' ? 401 : result.error === 'GENDER_REQUIRED' ? 400 : 400;
+      return res.status(status).json(coalMatchPool.toClientPayload(result));
+    }
+    res.json(coalMatchPool.toClientPayload(result));
+  } catch (err) {
+    console.warn('[coal/match-pool-summary]', err.message || err);
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+app.post('/api/coal/match-pool-summary', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const memberId = body.memberId || req.headers['x-member-id'];
+    const phone =
+      body.phone || req.headers['x-member-phone'] || req.headers['x-coal-phone'];
+    const result = await coalMatchPool.computeMatchPoolSummary({ memberId, phone });
+    if (!result.ok) {
+      const status =
+        result.error === 'IDENTITY_REQUIRED' ? 401 : result.error === 'GENDER_REQUIRED' ? 400 : 400;
+      return res.status(status).json(coalMatchPool.toClientPayload(result));
+    }
+    res.json(coalMatchPool.toClientPayload(result));
+  } catch (err) {
+    console.warn('[coal/match-pool-summary]', err.message || err);
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球成长 — 等级与 XP（与煤球乐园统一） */
+app.get('/api/coal/growth', async (req, res) => {
+  try {
+    const memberId = req.query.memberId || req.headers['x-member-id'];
+    const phone = req.query.phone || req.headers['x-member-phone'] || req.headers['x-coal-phone'];
+    const result = await coalGrowth.getStatus({ memberId, phone });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 小程序本地发经验后同步等级/经验（只升不降） */
+app.post('/api/coal/growth/sync', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const memberId = body.memberId || req.headers['x-member-id'];
+    const phone = body.phone || req.headers['x-member-phone'] || req.headers['x-coal-phone'];
+    const result = await coalGrowth.syncFromClient({
+      memberId,
+      phone,
+      coalLevel: body.coalLevel != null ? body.coalLevel : body.level,
+      coalXp: body.coalXp != null ? body.coalXp : body.xp,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球小屋 — 标记本周期已使用话题提示条 */
+app.post('/api/coal/chat-prompt/used', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const memberId = body.memberId || req.headers['x-member-id'];
+    const phone = body.phone || req.headers['x-member-phone'];
+    const dayKey = body.dayKey || coalUsageLimits.getFortuneDayKey();
+    const result = await db.markChatPromptUsed({ memberId, phone, dayKey });
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球聊天历史（按会员独立） */
+app.get('/api/chat/history', async (req, res) => {
+  try {
+    const result = await coalChatHistory.getHistory({
+      memberId: req.query.memberId,
+      phone: req.query.phone,
+      limit: req.query.limit,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 同步一轮对话（本地发经验；此处入库 + 同步等级） */
+app.post('/api/chat/turn', async (req, res) => {
+  const {
+    memberId,
+    phone,
+    userMessage,
+    assistantMessage,
+    sessionId,
+    skipGrowthAward,
+    coalLevel,
+    coalXp,
+    level,
+    xp,
+  } = req.body || {};
+  try {
+    const saved = await coalChatHistory.appendTurn({
+      memberId,
+      phone,
+      userMessage,
+      assistantMessage,
+      sessionId,
+    });
+    if (saved.error) {
+      return res.status(400).json(saved);
+    }
+    let growth = null;
+    const hasClientGrowth =
+      coalLevel != null || coalXp != null || level != null || xp != null;
+    if (hasClientGrowth || skipGrowthAward) {
+      growth = await coalGrowth.syncFromClient({
+        memberId: saved.memberId || memberId,
+        phone: saved.phone || phone,
+        coalLevel: coalLevel != null ? coalLevel : level,
+        coalXp: coalXp != null ? coalXp : xp,
+      });
+    } else {
+      growth = await coalGrowth.award({
+        memberId: saved.memberId || memberId,
+        phone: saved.phone || phone,
+        eventType: 'cabin_chat',
+        refId: String(saved.assistantMessageId || Date.now()),
+      });
+    }
+    res.json({
+      ok: true,
+      memberId: saved.memberId,
+      assistantMessageId: saved.assistantMessageId,
+      growth,
+    });
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球 AI 人设（含会员个性化上下文） */
+app.get('/api/chat/persona', async (req, res) => {
+  try {
+    const payload = await coalAiChat.getPersonaPayload({
+      memberId: req.query.memberId,
+      phone: req.query.phone,
+      level: req.query.level,
+      levelTitle: req.query.levelTitle,
+    });
+    res.json(payload);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球 AI 聊天（CloudBase 大模型代理 + 个性化 prompt） */
+app.post('/api/chat', async (req, res) => {
+  const body = req.body || {};
+  const message = body.message;
+  const history = body.history;
+  const level = body.level;
+  const levelTitle = body.levelTitle;
+  const memberId =
+    body.memberId ||
+    req.headers['x-member-id'] ||
+    req.headers['x-memberid'] ||
+    '';
+  const phone =
+    body.phone ||
+    req.headers['x-member-phone'] ||
+    req.headers['x-coal-phone'] ||
+    '';
+  if (!message) {
+    return res.status(400).json({ error: 'Message is required' });
+  }
+  try {
+    // 聊天次数由小程序本地限制；服务端不再拦截 CHAT_DAILY_LIMIT
+    const result = await coalAiChat.chat({ message, history, level, levelTitle, memberId, phone });
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+    // AI 不可用时的套话：不算成功聊天（chat 内已 skipPersist）
+    if (
+      result.fallback &&
+      /CLOUD_AI_CONFIG|ACTION_FORBIDDEN|CLOUD_AI_EMPTY|EXCEED_TOKEN|QUOTA/i.test(
+        String(result.reason || '')
+      )
+    ) {
+      return res.status(503).json({
+        error: result.reason || 'CLOUD_AI_UNAVAILABLE',
+        reason: result.reason,
+        fallback: true,
+        text: '',
+        message: '煤球脑瓜暂时连不上，请稍后再试',
+      });
+    }
+    let growth = null;
+    try {
+      growth = await coalGrowth.award({
+        memberId,
+        phone,
+        eventType: 'cabin_chat',
+        refId: `chat-${Date.now()}`,
+      });
+    } catch (growthErr) {
+      console.warn('[api/chat] growth award failed:', growthErr.message || growthErr);
+    }
+    res.json({
+      text: result.text,
+      fallback: result.fallback,
+      reason: result.reason,
+      personalized: result.personalized,
+      growth,
+    });
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球聊后标签提取 — 严格准入（离开聊天页/主动触发，基于库内完整对话） */
+app.post('/api/chat/extract-insights', async (req, res) => {
+  const { memberId, phone, sessionId } = req.body || {};
+  let resolvedId = memberId;
+  if (!resolvedId && phone) {
+    const member = await db.findMemberByPhone(String(phone).trim());
+    resolvedId = member && member.memberId;
+  }
+  if (!resolvedId) {
+    return res.status(400).json({ error: 'memberId or phone required' });
+  }
+  try {
+    const result = await coalChatInsights.tryExtractForMember(resolvedId, { sessionId });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 煤球标签提取进度（小程序/后台可查） */
+app.get('/api/chat/extract-progress', async (req, res) => {
+  let memberId = req.query.memberId;
+  if (!memberId && req.query.phone) {
+    const member = await db.findMemberByPhone(String(req.query.phone).trim());
+    memberId = member && member.memberId;
+  }
+  if (!memberId) {
+    return res.status(400).json({ error: 'memberId or phone required' });
+  }
+  try {
+    const result = await coalChatInsights.assessMemberEligibility(memberId);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 小程序「提个建议」 */
+app.post('/api/suggest', async (req, res) => {
+  const { suggestion, memberId, phone } = req.body || {};
+  const result = await coalSuggestions.submit({ suggestion, memberId, phone });
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  res.json({ ok: true, id: result.id });
+});
+
+/** 今日运势 — 大模型 + 入库 */
+app.post('/api/fortune', async (req, res) => {
+  const mood = req.body?.mood;
+  const phone = req.body?.phone || req.headers['x-member-phone'];
+  const memberId = req.body?.memberId || req.headers['x-member-id'];
+  try {
+    const result = await coalFortune.draw({ mood, memberId, phone });
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
 });
 
 app.get('/api/members/:memberId/assessment-matches', async (req, res) => {
@@ -1782,8 +2858,16 @@ app.post('/api/members/:memberId/photos', (req, res, next) => {
 }, async (req, res) => {
   try {
     const pin = req.headers['x-admin-pin'];
-    const token = req.body?.token || req.query.token;
-    const phone = String(req.body?.phone || req.query.phone || '').replace(/\D/g, '');
+    const token = String(
+      req.body?.token || req.query.token || req.headers['x-member-token'] || ''
+    ).trim();
+    const phone = String(
+      req.body?.phone ||
+        req.query.phone ||
+        req.headers['x-member-phone'] ||
+        req.headers['x-coal-phone'] ||
+        ''
+    ).replace(/\D/g, '');
     const member = await members.findMember(req.params.memberId);
     if (!member) return res.status(404).json({ error: '会员不存在' });
 
@@ -1791,13 +2875,19 @@ app.post('/api/members/:memberId/photos', (req, res, next) => {
     const isOwner = token && member.token === token;
     const memberPhone = String(member.profile?.phone || '').replace(/\D/g, '');
     const isPhoneOwner = /^1\d{10}$/.test(phone) && phone === memberPhone;
-    if (!isAdmin && !isOwner && !isPhoneOwner) {
+    const jwtMember = req.auth?.member;
+    const isJwtOwner = !!(jwtMember && jwtMember.memberId === member.memberId);
+    if (!isAdmin && !isOwner && !isPhoneOwner && !isJwtOwner) {
       return res.status(401).json({ error: '无权上传照片' });
+    }
+
+    if (!req.files?.length) {
+      return res.status(400).json({ error: '未收到照片文件，请重新选择后再试' });
     }
 
     const result = await memberPhotos.addPhotos(req.params.memberId, req.files, {
       isAdmin,
-      strictVerify: true,
+      strictVerify: false,
     });
     if (result.error) {
       const status = result.error === '会员不存在' ? 404 : 400;
@@ -1866,13 +2956,26 @@ app.get('/api/appearance-types', (req, res) => {
 app.delete('/api/members/:memberId/photos/:photoId', async (req, res) => {
   try {
     const pin = req.headers['x-admin-pin'];
-    const token = req.query.token || req.body?.token;
+    const token = String(
+      req.query.token || req.body?.token || req.headers['x-member-token'] || ''
+    ).trim();
+    const phone = String(
+      req.query.phone ||
+        req.body?.phone ||
+        req.headers['x-member-phone'] ||
+        req.headers['x-coal-phone'] ||
+        ''
+    ).replace(/\D/g, '');
     const member = await members.findMember(req.params.memberId);
     if (!member) return res.status(404).json({ error: '会员不存在' });
 
     const isAdmin = pin && (await members.checkAdminPin(pin));
     const isOwner = token && member.token === token;
-    if (!isAdmin && !isOwner) {
+    const memberPhone = String(member.profile?.phone || '').replace(/\D/g, '');
+    const isPhoneOwner = /^1\d{10}$/.test(phone) && phone === memberPhone;
+    const jwtMember = req.auth?.member;
+    const isJwtOwner = !!(jwtMember && jwtMember.memberId === member.memberId);
+    if (!isAdmin && !isOwner && !isPhoneOwner && !isJwtOwner) {
       return res.status(401).json({ error: '无权删除照片' });
     }
 
@@ -2079,6 +3182,43 @@ app.get('/api/manage/members/:memberId/insights', async (req, res) => {
     return res.status(status).json(result);
   }
   res.json(result);
+});
+
+/** 煤球互动时间轴（聊天 / 运势 / 反馈 / 提取摘要） */
+app.get('/api/manage/members/:memberId/coal-profile', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  try {
+    const result = await coalMemberTimeline.getMemberTimeline(req.params.memberId);
+    if (result.error) {
+      const status = result.error === '会员不存在' ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (err) {
+    console.error('[coal-profile]', err);
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+/** 用户反馈列表（概览页） */
+app.get('/api/manage/app-suggestions', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  const since = req.query.since ? String(req.query.since) : null;
+  const status = req.query.status ? String(req.query.status) : null;
+  const limit = parseInt(req.query.limit, 10) || 20;
+  const offset = parseInt(req.query.offset, 10) || 0;
+  const result = await coalSuggestions.listForAdmin({ since, status, limit, offset });
+  const pendingTotal = await db.countAppSuggestions({ status: 'new' });
+  res.json({ ...result, pendingTotal });
+});
+
+app.patch('/api/manage/app-suggestions/:id', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  const status = req.body?.status;
+  if (!status) return res.status(400).json({ error: 'status required' });
+  const row = await db.updateAppSuggestionStatus(parseInt(req.params.id, 10), status);
+  if (!row) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true, item: row });
 });
 
 app.get('/api/manage/assessment-match-interests', async (req, res) => {
@@ -2369,6 +3509,13 @@ app.delete('/api/admin/users/:id', async (req, res) => {
 });
 
 async function start() {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[backend] unhandledRejection:', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('[backend] uncaughtException:', err);
+  });
+
   await db.waitForDb();
   await db.initSchema();
   memberPhotos.ensureUploadsRoot();
@@ -2386,8 +3533,16 @@ async function start() {
   app.listen(PORT, '0.0.0.0', () => {
     tuesdayMatchJobs.startTuesdayMatchJobs();
     const sample = 'E20250602-01';
+    const wxMini = wechatOAuth.getMiniConfigStatus();
     console.log('');
     console.log('  💗 嘿！煤球 API 已启动');
+    if (wxMini.ready) {
+      console.log(`  微信小程序: 已配置 AppID ${wxMini.appId}`);
+    } else if (wxMini.hasAppId) {
+      console.log('  微信小程序: ⚠ 已填 AppID，但缺少 WECHAT_APP_SECRET（真机登录不可用）');
+    } else {
+      console.log('  微信小程序: ⚠ 未配置 WECHAT_APP_ID / WECHAT_APP_SECRET');
+    }
     if (photoVerify.useCloudApi() && photoVerify.isConfigured()) {
       console.log(`  真人校验:   云端 API (${fvCfg.provider}, 最低分 ${fvCfg.minScore})`);
     } else if (photoVerify.useCloudApi() && photoVerify.isRequireApi()) {
@@ -2399,7 +3554,7 @@ async function start() {
     console.log(`  会员登记:   ${PUBLIC_BASE_URL}/member-register.html`);
     console.log(`  煤球资料:   ${PUBLIC_BASE_URL}/coal-profile.html`);
     console.log(`  客户后台:   ${PUBLIC_BASE_URL}/admin-shell.html#coal-profile-admin`);
-    console.log(`  周二匹配:   ${PUBLIC_BASE_URL}/tuesday-match.html`);
+    console.log(`  煤球派对:   ${PUBLIC_BASE_URL}/tuesday-match.html`);
     console.log(`  匹配后台:   ${PUBLIC_BASE_URL}/tuesday-match-admin.html`);
     console.log(`  社交活动:   ${PUBLIC_BASE_URL}/social-activities.html`);
     console.log(`  活动管理:   ${PUBLIC_BASE_URL}/admin-shell.html#social-activity-admin`);

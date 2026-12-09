@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "cloudbase": {
+      "source": "tencentcloudbase/cloudbase-skills",
+      "sourceType": "github",
+      "skillPath": "skills/cloudbase/SKILL.md",
+      "computedHash": "53173f6660c436fdc2efe615622e8bab88f2275e7535b1ece98de606c4e4db9d"
+    }
+  }
+}

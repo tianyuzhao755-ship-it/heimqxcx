@@ -40,7 +40,7 @@ window.AdminNav = (function () {
           label: '测评意向',
           badge: 'interests',
         },
-        { id: 'tuesday-match-admin', href: 'tuesday-match-admin.html', label: '周二匹配' },
+        { id: 'tuesday-match-admin', href: 'tuesday-match-admin.html', label: '周五专场' },
       ],
     },
   ];

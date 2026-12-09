@@ -4,11 +4,15 @@
   right: 0;
   top: 0;
   bottom: 0;
-  z-index: 1001;
+  /* 高于自定义底部导航栏（9999），避免被其压住 */
+  z-index: 10050;
+  /* 底部自定义导航栏总高度：栏体 120rpx + 中间煤球凸起 36rpx + 安全区 */
+  --auth-tab-offset: calc(120rpx + env(safe-area-inset-bottom) + 36rpx);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 0 20rpx calc(20rpx + env(safe-area-inset-bottom));
+  /* 底部留出自定义导航栏高度，弹框整体上移不被遮挡 */
+  padding: 0 20rpx calc(var(--auth-tab-offset) + 16rpx);
   box-sizing: border-box;
   background: rgba(0, 0, 0, 0);
 }
@@ -23,6 +27,9 @@
 
 .auth-sheet-panel {
   width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
   transform: translateY(110%);
   opacity: 0;
 }
@@ -37,11 +44,11 @@
 
 @keyframes auth-mask-in {
   from { background: rgba(0, 0, 0, 0); }
-  to { background: rgba(0, 0, 0, 0.52); }
+  to { background: var(--sheet-mask, rgba(61, 42, 31, 0.36)); }
 }
 
 @keyframes auth-mask-out {
-  from { background: rgba(0, 0, 0, 0.52); }
+  from { background: var(--sheet-mask, rgba(61, 42, 31, 0.36)); }
   to { background: rgba(0, 0, 0, 0); }
 }
 
@@ -56,33 +63,53 @@
 }
 
 .auth-sheet-card {
-  background: rgba(44, 44, 48, 0.96);
+  background: var(--sheet-bg, #FFFCFA);
   border-radius: 28rpx;
-  box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.35);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
+  box-shadow: 0 20rpx 60rpx var(--shadow-soft, rgba(180, 120, 60, 0.18));
   overflow: hidden;
+  color: var(--page-text, #3D2A1F);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 1;
 }
 
 .auth-sheet-header {
   padding: 28rpx 32rpx 12rpx;
   text-align: center;
+  flex-shrink: 0;
 }
 
 .auth-sheet-title {
   display: block;
   font-size: 32rpx;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--page-text, #3D2A1F);
 }
 
 .auth-sheet-sub {
   display: block;
   margin-top: 8rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.38);
+  color: var(--text-muted, #9A8168);
 }
 
 .auth-sheet-body {
+  /* 弹框上移后高度受限，内容超出时可滚动，避免被裁切 */
+  max-height: calc(100vh - var(--auth-tab-offset, calc(120rpx + env(safe-area-inset-bottom) + 36rpx)) - 260rpx);
+  flex-shrink: 1;
+  box-sizing: border-box;
+}
+
+.auth-sheet-body-inner {
   padding: 8rpx 32rpx 24rpx;
+  box-sizing: border-box;
+}
+
+.auth-celebrate-body .auth-sheet-body-inner {
+  padding-top: 12rpx;
+  padding-bottom: 8rpx;
 }
 
 .auth-wechat-block {
@@ -96,7 +123,8 @@
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--menu-icon-bg, rgba(92, 24, 24, 0.06));
+  border: 1rpx solid var(--menu-icon-border, rgba(92, 24, 24, 0.08));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,46 +138,64 @@
 .auth-wechat-hint {
   font-size: 28rpx;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--page-text, #3D2A1F);
+}
+
+.auth-phone-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16rpx auto 0;
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background: var(--accent-bg, rgba(92, 24, 24, 0.08));
+  border: 1rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.16));
+  color: var(--accent-color, #5C1818);
+  font-size: 26rpx;
+  font-weight: 700;
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.auth-phone-chip.register-chip {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 24rpx;
 }
 
 .auth-agreement {
   display: flex;
-  align-items: flex-start;
-  gap: 14rpx;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8rpx;
   margin-top: 24rpx;
   width: 100%;
   padding: 0 4rpx;
   box-sizing: border-box;
 }
 
-.auth-agreement-check {
-  flex-shrink: 0;
-  width: 32rpx;
-  height: 32rpx;
-  margin-top: 2rpx;
-  border-radius: 8rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.28);
+.auth-agreement-group {
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
 }
 
-.auth-agreement-check.checked {
-  border-color: var(--accent-color, #D9FF00);
-  background: var(--accent-color, #D9FF00);
+.auth-agreement-label {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
 }
 
-.auth-agreement-tick {
-  font-size: 20rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  line-height: 1;
+/* 官方 checkbox 组件 */
+.auth-agreement-box {
+  transform: scale(0.8);
+  transform-origin: left center;
+  margin-right: -6rpx;
 }
 
-.auth-agreement.unchecked-row .auth-agreement-check {
-  border-color: rgba(255, 107, 107, 0.45);
+.auth-doc-link {
+  font-size: 22rpx;
+  color: var(--accent-color, #5C1818);
+  line-height: 1.55;
+  text-decoration: underline;
 }
 
 .auth-agreement-hint {
@@ -157,14 +203,14 @@
   width: 100%;
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: rgba(255, 107, 107, 0.75);
+  color: rgba(200, 80, 80, 0.85);
   text-align: center;
 }
 
 .auth-agreement-text {
   flex: 1;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.52);
+  color: var(--text-muted, #9A8168);
   line-height: 1.55;
 }
 
@@ -175,8 +221,8 @@
   height: 88rpx;
   line-height: 88rpx;
   border-radius: 18rpx;
-  background: var(--accent-color, #D9FF00);
-  color: #1a1a1a;
+  background: var(--accent-color, #5C1818);
+  color: var(--btn-on-accent, #FFF8F0);
   font-size: 30rpx;
   font-weight: 700;
   border: none;
@@ -194,27 +240,37 @@
   margin-top: 28rpx;
   height: 88rpx;
   line-height: 88rpx;
+  padding: 0;
   border-radius: 18rpx;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.42);
+  background: var(--card-subtle, #FFE9C8);
+  color: var(--text-muted, #9A8168);
   font-size: 28rpx;
   font-weight: 600;
   text-align: center;
-  border: 2rpx dashed rgba(255, 255, 255, 0.16);
+  border: 2rpx dashed var(--border-color, rgba(92, 24, 24, 0.16));
   box-sizing: border-box;
+}
+
+.auth-wechat-btn--agreement::after {
+  border: none;
 }
 
 .auth-wechat-btn--waiting {
   margin-top: 28rpx;
   height: 88rpx;
   line-height: 88rpx;
+  padding: 0;
   border-radius: 18rpx;
-  background: rgba(217, 255, 0, 0.35);
-  color: rgba(26, 26, 26, 0.55);
+  background: var(--accent-bg, rgba(92, 24, 24, 0.12));
+  color: var(--text-muted, #9A8168);
   font-size: 30rpx;
   font-weight: 700;
   text-align: center;
   opacity: 1;
+}
+
+.auth-wechat-btn--waiting::after {
+  border: none;
 }
 
 .auth-wechat-btn--disabled {
@@ -225,7 +281,7 @@
 .auth-wechat-status {
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--text-muted, #9A8168);
 }
 
 .auth-field {
@@ -236,7 +292,7 @@
   display: block;
   margin-bottom: 20rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--text-muted, #9A8168);
   line-height: 1.5;
   text-align: center;
 }
@@ -259,14 +315,15 @@
   padding: 0 24rpx;
   box-sizing: border-box;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--card-subtle, #FFE9C8);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
 }
 
 .auth-birth-cell-value {
   flex: 1;
   min-width: 0;
   font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--page-text, #3D2A1F);
   text-align: center;
 }
 
@@ -275,7 +332,7 @@
   margin-left: 8rpx;
   font-size: 32rpx;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--text-soft, rgba(61, 42, 31, 0.4));
 }
 
 .auth-field-birth .auth-label {
@@ -303,7 +360,7 @@
 .auth-label {
   display: block;
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--text-muted, #9A8168);
   margin-bottom: 10rpx;
 }
 
@@ -319,15 +376,60 @@
   padding: 0 24rpx;
   box-sizing: border-box;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.92);
+  background: var(--card-subtle, #FFE9C8);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
+  color: var(--page-text, #3D2A1F);
   font-size: 28rpx;
+}
+
+.auth-input-nickname {
+  font-weight: 600;
+}
+
+/* ⚠️ 临时模式「只要手机号即可登录」：手机号输入框 */
+.auth-input-phone {
+  letter-spacing: 4rpx;
+  font-weight: 600;
+}
+
+.auth-gender-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.auth-gender-chip {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  background: var(--card-subtle, #FFE9C8);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
+  color: var(--text-muted, #9A8168);
+  font-size: 28rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-gender-chip.active {
+  background: var(--accent-color, #5C1818);
+  border-color: var(--accent-color, #5C1818);
+  color: var(--btn-on-accent, #FFF8F0);
+}
+
+.auth-field-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: var(--text-muted, #9A8168);
 }
 
 .auth-readonly {
   display: block;
   font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--page-text, #3D2A1F);
   padding: 16rpx 0 4rpx;
 }
 
@@ -335,7 +437,7 @@
   min-width: 280rpx;
   text-align: right;
   font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--page-text, #3D2A1F);
   padding: 12rpx 0;
 }
 
@@ -343,14 +445,26 @@
   margin-top: 8rpx;
   padding: 26rpx;
   border-radius: 16rpx;
-  background: var(--accent-color, #D9FF00);
+  background: var(--accent-color, #5C1818);
   text-align: center;
   font-size: 30rpx;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--btn-on-accent, #FFF8F0);
+  border: none;
+  line-height: 1.5;
+}
+
+.auth-submit-btn::after {
+  border: none;
 }
 
 .auth-submit-btn.disabled {
+  opacity: 0.55;
+}
+
+/* ⚠️ 临时模式「只要手机号即可登录」：未勾选 / 登录中 */
+.auth-submit-btn--agreement,
+.auth-submit-btn--disabled {
   opacity: 0.55;
 }
 
@@ -358,19 +472,201 @@
   display: block;
   padding: 0 32rpx 24rpx;
   font-size: 24rpx;
-  color: #ff6b6b;
+  color: #c45a4a;
   text-align: center;
   line-height: 1.5;
 }
 
 .auth-sheet-cancel {
   margin-top: 16rpx;
+  flex-shrink: 0;
   padding: 30rpx;
   border-radius: 28rpx;
-  background: rgba(44, 44, 48, 0.96);
+  background: var(--sheet-bg, #FFFCFA);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
   text-align: center;
   font-size: 32rpx;
   font-weight: 700;
-  color: var(--accent-color, #D9FF00);
-  box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.28);
+  color: var(--accent-color, #5C1818);
+  box-shadow: 0 12rpx 40rpx var(--shadow-soft, rgba(180, 120, 60, 0.14));
+  line-height: 1.5;
+}
+
+.auth-sheet-cancel::after {
+  border: none;
+}
+
+/* —— 用户协议 / 隐私政策 弹窗 —— */
+.auth-doc-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 10060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 32rpx;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.auth-doc-panel {
+  width: 100%;
+  max-width: 680rpx;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: 36rpx 32rpx 28rpx;
+  border-radius: 24rpx;
+  background: var(--sheet-bg, #FFFCFA);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
+  box-shadow: 0 20rpx 60rpx var(--shadow-soft, rgba(180, 120, 60, 0.18));
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.auth-doc-title {
+  display: block;
+  margin-bottom: 20rpx;
+  font-size: 32rpx;
+  font-weight: 800;
+  color: var(--page-text, #3D2A1F);
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.auth-doc-body {
+  flex: 1;
+  min-height: 0;
+  max-height: 58vh;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 26rpx;
+  line-height: 1.65;
+  color: var(--page-text, #3D2A1F);
+}
+
+.auth-doc-close {
+  width: 100%;
+  margin-top: 24rpx;
+  padding: 24rpx 20rpx;
+  border-radius: 16rpx;
+  background: var(--accent-color, #5C1818);
+  color: var(--btn-on-accent, #FFF8F0);
+  font-size: 30rpx;
+  font-weight: 700;
+  text-align: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border: none;
+  line-height: 1.5;
+}
+
+.auth-doc-close::after {
+  border: none;
+}
+
+/* —— 新成员庆祝 —— */
+.auth-celebrate-body {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+.auth-celebrate-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8rpx auto 20rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: var(--accent-color, #5C1818);
+  background: rgba(201, 190, 20, 0.22);
+  border: 1rpx solid rgba(201, 190, 20, 0.4);
+  animation: auth-celebrate-pop 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.auth-celebrate-title {
+  display: block;
+  text-align: center;
+  font-size: 44rpx;
+  font-weight: 900;
+  color: var(--page-text, #3D2A1F);
+  letter-spacing: 2rpx;
+  animation: auth-celebrate-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) 0.06s both;
+}
+
+.auth-celebrate-line {
+  display: block;
+  margin-top: 18rpx;
+  text-align: center;
+  font-size: 28rpx;
+  line-height: 1.55;
+  color: rgba(61, 42, 31, 0.86);
+  animation: auth-celebrate-fade 0.5s ease 0.14s both;
+}
+
+.auth-celebrate-num {
+  color: var(--accent-color, #5C1818);
+  font-weight: 900;
+  font-size: 34rpx;
+  padding: 0 4rpx;
+}
+
+.auth-celebrate-sub {
+  display: block;
+  margin-top: 12rpx;
+  margin-bottom: 8rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: rgba(92, 64, 48, 0.72);
+  letter-spacing: 1rpx;
+  animation: auth-celebrate-fade 0.5s ease 0.22s both;
+}
+
+.auth-celebrate-btn {
+  margin-top: 28rpx;
+  animation: auth-celebrate-fade 0.45s ease 0.3s both;
+}
+
+@keyframes auth-spark-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(0) scale(0.4);
+  }
+  35% {
+    opacity: 0.95;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(-56rpx) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(-110rpx) scale(0.2);
+  }
+}
+
+@keyframes auth-celebrate-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72) translateY(16rpx);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes auth-celebrate-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

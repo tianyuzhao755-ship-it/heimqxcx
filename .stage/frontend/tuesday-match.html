@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <title>周五专场 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260708-132528">
+  <style>
+    .tdm-card { margin-top: 8px; }
+    #matchedCard {
+      border: 1px solid rgba(22, 163, 74, 0.18);
+      box-shadow: 0 14px 34px rgba(21, 128, 61, 0.08);
+    }
+    .tdm-waiting {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--mq-muted, #666);
+    }
+    .tdm-meta {
+      font-size: 0.8rem;
+      color: var(--mq-muted, #888);
+      margin-top: 16px;
+      text-align: center;
+    }
+    #matchWeekLabel {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      color: #166534;
+      background: rgba(220, 252, 231, 0.86);
+      border: 1px solid rgba(22, 163, 74, 0.2);
+      text-align: left;
+    }
+    .tdm-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .tdm-intro-list {
+      margin: 0 0 16px;
+      padding-left: 1.15em;
+    }
+    .tdm-intro-list li {
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #444;
+      margin-bottom: 6px;
+    }
+    .tdm-quote { margin-bottom: 16px; }
+    .tdm-quote-rules {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 196, 0, 0.22);
+      display: grid;
+      gap: 6px;
+    }
+    .tdm-quote-rules span {
+      display: block;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      opacity: 0.88;
+    }
+    .tdm-quote-rules a {
+      color: var(--y, #ffc400);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .tdm-enroll-hint {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      text-align: center;
+      color: var(--mq-muted, #666);
+      background: rgba(0, 0, 0, 0.04);
+    }
+    .tdm-enroll-hint.is-closed { display: none; }
+    .tdm-enroll-hint:not(.is-closed):empty { display: none; }
+    .tdm-form-actions { margin-top: 4px; }
+    @keyframes tdm-auto-glow {
+      0%, 100% { box-shadow: 0 2px 12px rgba(255, 196, 0, 0.2), 0 0 0 0 rgba(255, 196, 0, 0.32); }
+      50% { box-shadow: 0 4px 18px rgba(255, 196, 0, 0.32), 0 0 0 6px rgba(255, 196, 0, 0); }
+    }
+    @keyframes tdm-auto-active-glow {
+      0%, 100% { box-shadow: 0 2px 14px rgba(21, 128, 61, 0.18), inset 0 0 0 1px rgba(21, 128, 61, 0.15); }
+      50% { box-shadow: 0 4px 20px rgba(21, 128, 61, 0.28), inset 0 0 0 1px rgba(21, 128, 61, 0.25); }
+    }
+    @keyframes tdm-auto-shimmer {
+      0% { transform: translateX(-130%); }
+      100% { transform: translateX(130%); }
+    }
+    @keyframes tdm-icon-float {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.06); }
+    }
+    @keyframes tdm-dot-pulse {
+      0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+    .tdm-auto-toggle {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 50px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(230, 168, 0, 0.55);
+      background: linear-gradient(135deg, rgba(255, 236, 160, 0.5), rgba(255, 255, 255, 0.96));
+      color: #7c5200;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+    }
+    .tdm-auto-toggle.hidden { display: none; }
+    .tdm-auto-toggle.is-off:not(:disabled) {
+      animation: tdm-auto-glow 2.4s ease-in-out infinite;
+    }
+    .tdm-auto-toggle.is-off:not(:disabled)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 32%, rgba(255,255,255,.7) 50%, transparent 68%);
+      transform: translateX(-130%);
+      animation: tdm-auto-shimmer 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .tdm-auto-toggle.is-on:not(:disabled) {
+      border-color: rgba(21, 128, 61, 0.45);
+      background: linear-gradient(135deg, rgba(220, 252, 231, 0.85), rgba(255, 251, 235, 0.95));
+      color: #166534;
+      animation: tdm-auto-active-glow 2.2s ease-in-out infinite;
+    }
+    .tdm-auto-toggle.is-on .tdm-auto-toggle-icon { animation: tdm-icon-float 2s ease-in-out infinite; }
+    .tdm-auto-toggle.is-loading { pointer-events: none; opacity: 0.72; animation: none; }
+    .tdm-auto-toggle.is-loading::after { display: none; }
+    .tdm-auto-toggle:active:not(:disabled) { transform: scale(0.98); }
+    .tdm-auto-toggle:disabled { opacity: 0.5; cursor: not-allowed; animation: none; }
+    .tdm-auto-toggle-icon { font-size: 1.12rem; line-height: 1; flex-shrink: 0; }
+    .tdm-auto-dots {
+      display: inline-flex;
+      gap: 3px;
+      margin-left: 2px;
+    }
+    .tdm-auto-dots i {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      font-style: normal;
+      animation: tdm-dot-pulse 1.4s ease-in-out infinite;
+    }
+    .tdm-auto-dots i:nth-child(2) { animation-delay: 0.16s; }
+    .tdm-auto-dots i:nth-child(3) { animation-delay: 0.32s; }
+    .tdm-cancel-btn {
+      color: #b45309;
+      border-color: rgba(180, 83, 9, 0.28);
+    }
+    .tdm-action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 0;
+    }
+    .tdm-waiting-icon {
+      font-size: 2rem;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .tdm-waiting-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin: 0 0 6px;
+      line-height: 1.45;
+    }
+    .tdm-waiting-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--mq-muted, #888);
+      line-height: 1.5;
+    }
+    .tdm-withdraw-btn { display: none; }
+    .tdm-pending-banner {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: rgba(180, 83, 9, 0.1);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: #92400e;
+      line-height: 1.5;
+    }
+    .tdm-feedback {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0,0,0,.06);
+    }
+    .tdm-feedback-head {
+      margin-bottom: 14px;
+    }
+    .tdm-feedback-head h3 {
+      font-size: 1.02rem;
+      margin: 0 0 6px;
+    }
+    .tdm-feedback-head p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--mq-muted, #888);
+      line-height: 1.45;
+    }
+    .tdm-feedback-actions { display: flex; gap: 10px; }
+    .tdm-feedback-actions .mq-btn { flex: 1; min-height: 44px; }
+    .tdm-feedback-form {
+      background: rgba(255,255,255,.65);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 14px;
+      padding: 14px 12px;
+    }
+    .tdm-feedback-section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(0,0,0,.07);
+    }
+    .tdm-feedback-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .tdm-feedback-section > label,
+    .tdm-feedback-section > .tdm-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+    .tdm-emoji-row { display: flex; justify-content: space-between; gap: 6px; }
+    .tdm-emoji-btn {
+      flex: 1; border: 2px solid transparent; background: rgba(255,196,0,.12);
+      border-radius: 12px; padding: 10px 4px; font-size: 1.6rem; cursor: pointer;
+    }
+    .tdm-emoji-btn.is-on { border-color: var(--mq-accent,#e6a800); background: rgba(255,196,0,.28); }
+    .tdm-score-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tdm-score-pill {
+      min-width: 36px; padding: 6px 10px; border-radius: 999px; border: 1px solid #ddd;
+      background: #fff; font-size: 0.85rem; cursor: pointer;
+    }
+    .tdm-score-pill.is-on { border-color: var(--mq-accent,#e6a800); background: rgba(255,196,0,.2); font-weight: 600; }
+    .tdm-reason-grid { display: flex; flex-direction: column; gap: 8px; }
+    .tdm-reason-item {
+      display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; line-height: 1.4; cursor: pointer;
+    }
+    .tdm-reason-item input { margin-top: 3px; accent-color: var(--mq-accent,#e6a800); }
+    .tdm-feedback-done {
+      text-align: center;
+      padding: 20px 12px;
+      background: rgba(21, 128, 61, 0.06);
+      border-radius: 14px;
+      color: var(--mq-muted,#666);
+    }
+    .tdm-feedback-done strong { display: block; color: #15803d; font-size: 1.05rem; margin-bottom: 8px; }
+    .tdm-feedback-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .tdm-report-btn {
+      border: none;
+      background: transparent;
+      color: #b91c1c;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid rgba(185, 28, 28, 0.25);
+    }
+    .tdm-report-btn:active { background: rgba(220, 38, 38, 0.08); }
+    .tdm-reveal {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(240, 253, 244, 0.96), rgba(255, 255, 255, 0.95));
+      border: 1px solid rgba(22, 163, 74, 0.18);
+      border-radius: 16px;
+      padding: 18px 14px 16px;
+      margin-bottom: 14px;
+      line-height: 1.65;
+      font-size: 0.92rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    }
+    .tdm-reveal::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 4px;
+      background: linear-gradient(90deg, #16a34a, #84cc16, #facc15);
+    }
+    .tdm-reveal p { margin: 0 0 10px; }
+    .tdm-reveal p:last-child { margin-bottom: 0; }
+    #revealGreeting {
+      color: #166534;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    #revealObject {
+      position: relative;
+      margin: 10px 0 12px;
+      padding: 42px 13px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(22, 163, 74, 0.26);
+      background: linear-gradient(135deg, #ffffff, #ecfdf5);
+      color: #102a1c;
+      font-size: 1.08rem;
+      font-weight: 900;
+      line-height: 1.5;
+      box-shadow: 0 10px 24px rgba(21, 128, 61, 0.1);
+    }
+    #revealObject::before {
+      content: '本期配对';
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      min-height: 25px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(135deg, #15803d, #16a34a);
+      font-size: 0.78rem;
+      font-weight: 900;
+      line-height: 25px;
+      box-shadow: 0 7px 15px rgba(21, 128, 61, 0.22);
+    }
+    .tdm-reveal.is-top1 #revealObject::before {
+      content: 'TOP1 本期配对';
+    }
+    #revealScore {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      max-width: 100%;
+      padding: 6px 11px;
+      border-radius: 999px;
+      color: #14532d;
+      background: rgba(220, 252, 231, 0.86);
+      border: 1px solid rgba(22, 163, 74, 0.22);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    #revealHighlights {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      color: #374151;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(22, 163, 74, 0.14);
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+    #revealAiConsumer {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(254, 249, 195, 0.55);
+      border: 1px solid rgba(202, 138, 4, 0.22);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #713f12;
+    }
+    #revealAiConsumer.hidden { display: none; }
+    #revealAiConsumer .tdm-ai-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    #revealAiConsumer .tdm-ai-tag {
+      display: inline-flex;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(202, 138, 4, 0.25);
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .tdm-reveal-wechat {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #15803d;
+      letter-spacing: 0.02em;
+      user-select: all;
+    }
+    .tdm-reveal-mood {
+      color: #166534;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tdm-reveal-footer {
+      color: var(--mq-muted,#666);
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    .tdm-reveal-wait { color: #b45309; font-weight: 600; }
+    .tdm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    .tdm-modal-backdrop.hidden { display: none; }
+    .tdm-modal {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px 16px 12px 12px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.18);
+    }
+    .tdm-modal h4 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: #b91c1c;
+    }
+    .tdm-modal p {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--mq-muted, #666);
+      line-height: 1.45;
+    }
+    .tdm-modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .tdm-modal-actions .mq-btn { flex: 1; min-height: 42px; }
+    .tdm-reveal-admin {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #15803d;
+      font-weight: 600;
+    }
+    .tdm-reject-modal .tdm-reject-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .tdm-reject-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+      padding: 14px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(0, 0, 0, 0.08);
+      background: rgba(255, 255, 255, 0.92);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+    .tdm-reject-option strong {
+      font-size: 0.92rem;
+      color: #1a1a1a;
+    }
+    .tdm-reject-option span {
+      font-size: 0.78rem;
+      color: var(--mq-muted, #888);
+      line-height: 1.45;
+    }
+    .tdm-reject-option[data-reject-type="no_rematch"] {
+      border-color: rgba(185, 28, 28, 0.18);
+      background: rgba(254, 242, 242, 0.65);
+    }
+    .tdm-reject-option[data-reject-type="no_rematch"]:hover {
+      border-color: rgba(185, 28, 28, 0.35);
+    }
+    .tdm-reject-option[data-reject-type="busy"]:hover {
+      border-color: rgba(180, 83, 9, 0.35);
+    }
+    .tdm-reject-option:active { transform: scale(0.98); }
+    .tdm-micro-opt.is-selected {
+      border-color: var(--mq-primary, #e85d6a);
+      background: rgba(232, 93, 106, 0.08);
+    }
+    .tdm-partner-reject-badge {
+      display: none;
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      text-align: center;
+      color: #92400e;
+      background: rgba(180, 83, 9, 0.1);
+      border: 1px dashed rgba(180, 83, 9, 0.28);
+    }
+    .tdm-partner-reject-badge.is-visible { display: block; }
+    .tdm-partner-reject-badge.is-no-rematch {
+      color: #991b1b;
+      background: rgba(254, 226, 226, 0.55);
+      border-color: rgba(185, 28, 28, 0.22);
+    }
+    .tdm-blocked-card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #991b1b;
+      margin: 0 0 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tdm-auto-toggle.is-off,
+      .tdm-auto-toggle.is-off::after,
+      .tdm-auto-toggle.is-on,
+      .tdm-auto-toggle-icon,
+      .tdm-auto-dots i { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="mq-body" data-member-page="tuesday-match">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+
+    <header class="mq-header">
+      <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none'">
+      <p class="mq-slogan-rotator"><em>每周一位 · 稳定匹配</em></p>
+      <span class="mq-badge online">周五专场</span>
+    </header>
+
+    <div id="memberNavMount"></div>
+
+    <div class="mq-offline-banner" id="offlineBanner" style="display:none" role="alert"></div>
+
+    <div id="formWrap">
+      <div class="mq-card tdm-card">
+        <div class="mq-quote tdm-quote">
+          <strong>周五专场</strong>
+          每周一位同频推荐，双方同意后再交换联系方式。
+          <div class="tdm-quote-rules">
+            <span>每周五 21:00 – 下周一 22:00 可报名（报名下一周期）</span>
+            <span>见面时间：周五 18:00 – 20:00</span>
+            <span>周二 9:00 公布配对结果，24 小时内确认（超时未处理自动取消并禁配）</span>
+            <span>需先完成<a href="member-assessment.html">三观测评</a>和<a href="member-register.html">资料填写</a>，资料越完整匹配越精准</span>
+          </div>
+        </div>
+        <p class="tdm-enroll-hint" id="enrollHint"></p>
+        <div class="mq-field">
+          <label>手机号 <small style="font-weight:400;color:var(--mq-muted,#888)">登记时填写的 11 位号码</small></label>
+          <input type="tel" class="mq-input" id="phoneInput" placeholder="11 位手机号" maxlength="11" inputmode="numeric" autocomplete="tel">
+        </div>
+        <div class="tdm-form-actions">
+          <div class="mq-field">
+            <label>本期心情 <small style="font-weight:400;color:var(--mq-muted,#888)">一句话</small></label>
+            <input type="text" class="mq-input" id="moodInput" placeholder="例如：这周心情不错，期待认识聊得来的人" maxlength="120">
+            <p class="hint" style="margin-top:6px;font-size:0.78rem">请填写积极真诚的一句话，违规内容将无法参与配对</p>
+          </div>
+          <button type="button" class="mq-btn mq-btn-primary" id="btnEnroll" style="width:100%;margin-top:4px">报名本次</button>
+        </div>
+      </div>
+      <div class="mq-error" id="formError"></div>
+    </div>
+
+    <div id="resultWrap" class="hidden">
+      <div class="mq-card tdm-card" id="matchedCard" style="display:none">
+        <p class="tdm-meta" id="matchWeekLabel" style="margin-top:0;margin-bottom:8px;text-align:left"></p>
+        <div class="tdm-pending-banner hidden" id="pendingBanner"></div>
+        <div class="tdm-reveal" id="matchRevealBlock">
+          <p id="revealGreeting">你好！本周五专场结果已出：</p>
+          <p id="revealObject"></p>
+          <p id="revealScore"></p>
+          <p id="revealPartnerMood" class="tdm-reveal-mood hidden"></p>
+          <p class="tdm-reveal-wechat hidden" id="revealWechat"></p>
+          <p id="revealHighlights"></p>
+          <div id="revealAiConsumer" class="hidden" aria-live="polite"></div>
+          <p class="tdm-reveal-footer" id="revealFooter"></p>
+          <p class="tdm-reveal-admin hidden" id="revealAdmin"></p>
+        </div>
+        <div class="tdm-feedback" id="feedbackPanel">
+          <div id="partnerRejectBadge" class="tdm-partner-reject-badge" role="status"></div>
+          <div id="feedbackConsent">
+            <div class="tdm-feedback-head">
+              <h3>是否愿意继续了解？</h3>
+              <p>双方均同意后可填写派对反馈 · 24 小时内未处理将自动拒绝并暂停匹配</p>
+            </div>
+            <div class="tdm-feedback-actions">
+              <button type="button" class="mq-btn mq-btn-primary" id="btnConsentAccept">同意</button>
+              <button type="button" class="mq-btn mq-btn-ghost" id="btnConsentReject">拒绝</button>
+            </div>
+          </div>
+          <div id="feedbackArrival" class="hidden">
+            <div class="tdm-feedback-head">
+              <h3>是否已到场见面？</h3>
+              <p>双方均同意后，请确认是否已按约定到场；双方都确认后才开始见面计时</p>
+            </div>
+            <div class="tdm-feedback-actions">
+              <button type="button" class="mq-btn mq-btn-primary" id="btnArrivalConfirm">已到场</button>
+              <button type="button" class="mq-btn mq-btn-ghost" id="btnArrivalNoShow">未到场</button>
+            </div>
+          </div>
+          <div id="feedbackDateForm" class="hidden">
+            <div class="tdm-feedback-head">
+              <h3>派对反馈</h3>
+              <p>双方已同意并交换联系方式，请如实填写本次见面感受</p>
+            </div>
+            <div class="tdm-feedback-form">
+              <div class="tdm-feedback-section">
+                <span class="tdm-label">整体感受 <small style="font-weight:400;color:#b45309">必选</small></span>
+                <div class="tdm-emoji-row" id="emojiRow"></div>
+              </div>
+              <div class="tdm-feedback-section">
+                <span class="tdm-label">是否愿意继续了解？</span>
+                <p class="hint" style="margin:0 0 8px;font-size:0.78rem">选择「继续了解」将自动停止后续每周匹配</p>
+                <label class="tdm-reason-item"><input type="radio" name="continueInterest" value="yes"> 愿意，继续了解</label>
+                <label class="tdm-reason-item"><input type="radio" name="continueInterest" value="no" checked> 暂不确定，先保持匹配</label>
+              </div>
+              <div class="tdm-feedback-section">
+                <span class="tdm-label">外貌吸引力 <small style="font-weight:400">选填</small></span>
+                <div class="tdm-score-row" data-dim="scoreAppearance"></div>
+              </div>
+              <div class="tdm-feedback-section">
+                <span class="tdm-label">谈吐与交流 <small style="font-weight:400">选填</small></span>
+                <div class="tdm-score-row" data-dim="scoreCommunication"></div>
+              </div>
+              <div class="tdm-feedback-section">
+                <span class="tdm-label">价值观契合度 <small style="font-weight:400">选填</small></span>
+                <div class="tdm-score-row" data-dim="scoreValues"></div>
+              </div>
+              <div class="tdm-feedback-section">
+                <label for="interestedPoints">派对中让您感兴趣的点</label>
+                <textarea class="mq-input" id="interestedPoints" rows="2" maxlength="300" placeholder="选填"></textarea>
+              </div>
+              <div class="tdm-feedback-section">
+                <label for="concernPoints">派对中让您感到顾虑的点</label>
+                <textarea class="mq-input" id="concernPoints" rows="2" maxlength="300" placeholder="选填"></textarea>
+              </div>
+            </div>
+            <div class="tdm-feedback-toolbar">
+              <button type="button" class="tdm-report-btn" data-report-from="date">举报</button>
+              <button type="button" class="mq-btn mq-btn-primary" id="btnSubmitDateFeedback" style="flex:1;min-height:44px">提交派对反馈</button>
+            </div>
+          </div>
+          <div id="feedbackDone" class="hidden">
+            <div class="tdm-feedback-done">
+              <strong id="feedbackDoneTitle">感谢反馈</strong>
+              <p id="feedbackDoneMsg"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mq-card tdm-card" id="waitingCard" style="display:none">
+        <div class="tdm-waiting">
+          <div class="tdm-waiting-icon" id="waitingIcon" aria-hidden="true">💛</div>
+          <p class="tdm-waiting-title" id="waitingText">已报名，等待本期配对结果</p>
+          <p class="tdm-waiting-sub" id="waitingSub"></p>
+        </div>
+        <div class="tdm-action-btns" id="waitingActionBtns">
+          <button type="button" class="mq-btn mq-btn-ghost tdm-cancel-btn hidden" id="btnWithdrawEnroll">取消报名本次</button>
+          <button type="button" class="tdm-auto-toggle hidden" id="btnAutoToggle" aria-pressed="false">
+            <span class="tdm-auto-toggle-icon" aria-hidden="true">✨</span>
+            <span class="tdm-auto-toggle-label">开启自动报名</span>
+          </button>
+        </div>
+      </div>
+      <div class="mq-card tdm-card" id="blockedCard" style="display:none">
+        <div class="tdm-waiting">
+          <p class="tdm-blocked-card-title">匹配资格已暂停</p>
+          <p id="blockedText">您的匹配资格已暂停</p>
+          <p class="tdm-meta" id="blockedMeta"></p>
+        </div>
+      </div>
+      <div class="mq-error" id="resultError"></div>
+      <div class="tdm-links">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnRetry" style="width:100%">换号重试</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tdm-modal-backdrop hidden" id="rejectModal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle">
+    <div class="tdm-modal tdm-reject-modal">
+      <h4 id="rejectModalTitle">请选择拒绝原因</h4>
+      <p>请如实选择，将影响本期配对及后续匹配安排</p>
+      <div class="tdm-reject-options">
+        <button type="button" class="tdm-reject-option" data-reject-type="no_rematch">
+          <strong>不再匹配对方</strong>
+          <span>以后不再与 TA 配对，后台将永久记录</span>
+        </button>
+        <button type="button" class="tdm-reject-option" data-reject-type="busy">
+          <strong>有事无法赴约</strong>
+          <span>本期暂无法继续了解，不影响后续参与匹配</span>
+        </button>
+      </div>
+      <div class="tdm-modal-actions">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnRejectCancel" style="flex:1">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tdm-modal-backdrop hidden" id="microQuestionModal" role="dialog" aria-modal="true" aria-labelledby="microQuestionModalTitle">
+    <div class="tdm-modal">
+      <h4 id="microQuestionModalTitle">匹配前小问卷（1~3题）</h4>
+      <p id="microQuestionHint">用于了解你的相处偏好，不影响测评分与配对算法。</p>
+      <div id="microQuestionList"></div>
+      <div class="tdm-modal-actions">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnMicroCancel" style="flex:1">稍后</button>
+        <button type="button" class="mq-btn mq-btn-primary" id="btnMicroSubmit" style="flex:1">提交并报名</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tdm-modal-backdrop hidden" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="tdm-modal">
+      <h4 id="reportModalTitle">举报对方</h4>
+      <p>请描述具体情况，提交后进入投诉审核。恶意举报可能影响您的匹配资格。</p>
+      <textarea class="mq-input" id="reportModalText" rows="4" maxlength="800" placeholder="请填写举报理由"></textarea>
+      <div class="tdm-modal-actions">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnReportCancel">取消</button>
+        <button type="button" class="mq-btn mq-btn-primary" id="btnReportSubmit">提交举报</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="site-footer.js"></script>
+  <script src="member-nav.js"></script>
+  <script src="member-api.js"></script>
+  <script src="tuesday-match.js?v=20260717-enroll-review-fix"></script>
+</body>
+</html>

@@ -18,7 +18,7 @@
     </view>
 
     <view class="welcome-bottom">
-      <text class="welcome-slogan {{fontLoaded ? 'font-ready' : ''}}" style="{{welcomeSloganStyle}}">嘿~一起去认识有趣的人吧！</text>
+      <text class="welcome-slogan {{fontLoaded ? 'font-ready' : ''}}" style="{{welcomeSloganStyle}}">嘿~ 一起去认识有趣的人吧！</text>
 
       <button class="welcome-enter-btn" style="{{welcomeBtnStyle}}" bindtap="onEnterTap">
         <text>立即进入</text>

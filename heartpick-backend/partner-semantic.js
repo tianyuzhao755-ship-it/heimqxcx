@@ -285,8 +285,13 @@ function tokenizeFreeText(text) {
 function buildCandidateContext(member) {
   const p = member.profile || {};
   const v = member.values || {};
+  const meta = member.meta || {};
   const tags = [
     ...(v.personalityTags || []),
+    ...(Array.isArray(meta.coalChatTags) ? meta.coalChatTags : []),
+    ...(Array.isArray(meta.coalPartnerHints) ? meta.coalPartnerHints : []),
+    ...(Array.isArray(meta.coalSocialPrefs) ? meta.coalSocialPrefs : []),
+    ...(Array.isArray(meta.coalMoodThemes) ? meta.coalMoodThemes : []),
     ...tokenizeFreeText(v.personalityDesc),
     ...tokenizeFreeText(v.hobbies),
     ...tokenizeFreeText(v.loveView),
@@ -296,6 +301,10 @@ function buildCandidateContext(member) {
     ...tokenizeFreeText(v.conflictStyle),
     ...tokenizeFreeText(v.familyBoundary),
     ...tokenizeFreeText(v.moneyStyle),
+    ...tokenizeFreeText(p.workPace),
+    ...tokenizeFreeText(p.careerLovePriority),
+    ...tokenizeFreeText(p.nearTermFocus),
+    ...tokenizeFreeText(meta.coalChatSummary),
   ];
 
   const fields = {
@@ -306,6 +315,9 @@ function buildCandidateContext(member) {
     occupation: String(p.occupation || '').trim(),
     industry: String(p.industry || '').trim(),
     employmentType: employmentType.normalizeEmploymentType(p.industry) || String(p.industry || '').trim(),
+    workPace: String(p.workPace || '').trim(),
+    careerLovePriority: String(p.careerLovePriority || '').trim(),
+    nearTermFocus: String(p.nearTermFocus || '').trim(),
     city: String(p.city || '').trim(),
     hometown: String(p.hometown || '').trim(),
     marital: normalizeMarital(p.marital),

@@ -11,10 +11,10 @@ const {
   resolveRegistrationState
 } = require("../../utils/social-activity");
 const mediaUrl = require("../../utils/media-url");
+const coalGrowth = require("../../utils/coal-growth");
 
 Page({
   data: {
-    activeTab: "published",
     published: [],
     joined: [],
     detailEvent: null,
@@ -24,22 +24,20 @@ Page({
     loading: true,
     refreshing: false,
     navStyle: "",
-    pageStyle: ""
+    pageStyle: "",
+    uiTheme: theme.getUiTheme()
   },
 
   _coverVersion: 0,
 
   onLoad() {
     nav.syncNavBar(this);
-    this.setData({
-      pageStyle: theme.toPageStyle(theme.getThemeColor())
-    });
+    this.syncThemeStyles();
   },
 
   onShow() {
-    const color = theme.getThemeColor();
     nav.syncNavBar(this);
-    this.setData({ pageStyle: theme.toPageStyle(color) });
+    this.syncThemeStyles();
     let force = true;
     try {
       if (wx.getStorageSync("my_activities_list_stale")) {
@@ -49,6 +47,14 @@ Page({
       }
     } catch (e) {}
     this.loadActivities(force);
+  },
+
+  syncThemeStyles() {
+    const color = theme.getThemeColor();
+    this.setData({
+      pageStyle: theme.toPageStyle(color),
+      uiTheme: theme.getUiTheme()
+    });
   },
 
   mapContext() {
@@ -67,12 +73,6 @@ Page({
 
   goBrowse() {
     wx.switchTab({ url: "/pages/events/events" });
-  },
-
-  switchTab(e) {
-    const tab = e.currentTarget.dataset.tab;
-    if (!tab || tab === this.data.activeTab) return;
-    this.setData({ activeTab: tab });
   },
 
   onRefresh() {
@@ -120,13 +120,10 @@ Page({
         const joined = (data.joined || [])
           .map((item) => mapJoinedRegistration(item, ctx))
           .filter((item) => !publishedIds.has(item.activityId));
-        return Promise.all([
-          mediaUrl.resolveActivitiesForDisplay(published),
-          mediaUrl.resolveActivitiesForDisplay(joined)
-        ]).then(([resolvedPublished, resolvedJoined]) => {
+        return mediaUrl.resolveActivitiesForDisplay(joined).then((resolvedJoined) => {
           this._loaded = true;
           this.setData({
-            published: sortMyActivities(resolvedPublished),
+            published: [],
             joined: sortMyActivities(resolvedJoined),
             loading: false
           });
@@ -275,7 +272,14 @@ Page({
     this.setData({ checkInSubmitting: true });
     api
       .confirmSocialActivityCheckIn(id)
-      .then(() => {
+      .then((res) => {
+        coalGrowth.applyFromApiResult(res, {
+          identity: {
+            memberId: session.getMemberId(),
+            phone: session.getPhone()
+          },
+          toast: false
+        });
         wx.showToast({ title: "已确认到场", icon: "success" });
         this._loaded = false;
         return this.loadActivities(true).then(() => {
@@ -295,17 +299,6 @@ Page({
       })
       .catch((err) => wx.showToast({ title: err.message || "确认失败", icon: "none" }))
       .finally(() => this.setData({ checkInSubmitting: false }));
-  },
-
-  goEdit(e) {
-    const id =
-      (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) ||
-      (this.data.detailEvent && this.data.detailEvent.activityId);
-    if (!id) return;
-    this.closeDetail();
-    wx.navigateTo({
-      url: `/pages/event-create/event-create?activityId=${encodeURIComponent(id)}`
-    });
   },
 
   cancelJoin(e) {
@@ -334,42 +327,6 @@ Page({
           .cancelSocialActivity(id)
           .then(() => {
             wx.showToast({ title: "已取消报名", icon: "success" });
-            this.closeDetail();
-            this._loaded = false;
-            this.loadActivities(true);
-            this.refreshProfileStats();
-          })
-          .catch((err) => wx.showToast({ title: err.message || "取消失败", icon: "none" }));
-      }
-    });
-  },
-
-  cancelPublished(e) {
-    const id = e.currentTarget.dataset.id;
-    if (!id) return;
-
-    const item =
-      this.data.detailEvent ||
-      this.data.published.find((row) => row.activityId === id);
-    const reg = resolveRegistrationState(item || {}, { ...this.mapContext() });
-    if (!reg.canCancelActivity) {
-      wx.showToast({
-        title: reg.registrationClosedReason || "活动已开始，无法取消",
-        icon: "none"
-      });
-      return;
-    }
-
-    wx.showModal({
-      title: "取消活动",
-      content: "确定要取消该活动吗？取消后其他人将无法继续报名。",
-      confirmColor: "#ff6b6b",
-      success: (res) => {
-        if (!res.confirm) return;
-        api
-          .revokeSocialActivity(id)
-          .then(() => {
-            wx.showToast({ title: "活动已取消", icon: "success" });
             this.closeDetail();
             this._loaded = false;
             this.loadActivities(true);

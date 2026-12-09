@@ -2,14 +2,15 @@
  * 周五专场 · 线下现场接口测试
  *
  * 覆盖：
- * - GET /api/tuesday-match/onsite/seats        座位清单（留座座位号 + 可选落座座位号）
- * - GET /api/tuesday-match/onsite/seat-content 某座位的关键词（解读 / 揭晓按需附带）
+ * - GET  /api/tuesday-match/onsite/seats        座位清单（含双方落座状态）
+ * - POST /api/tuesday-match/onsite/seat         落座 / 离座
+ * - GET  /api/tuesday-match/onsite/seat-content 某座位的关键词（双方都落座后才有）
  *
  * 运行：node scripts/test-tuesday-onsite-api.mjs [phone] [weekKey]
  */
 import { apiRequest, getApiBase } from "./api-base.mjs";
 
-const phone = process.argv[2] || "13900000519";
+const phone = process.argv[2] || "18636832486";
 const weekKey = process.argv[3] || "2026-12-04";
 
 function assert(cond, msg) {
@@ -35,87 +36,93 @@ assert(
   seats.json.seats.every((s) => typeof s.isMine === "boolean"),
   "座位缺少 isMine 标记"
 );
+assert(
+  seats.json.seats.every(
+    (s) =>
+      typeof s.maleSeated === "boolean" &&
+      typeof s.femaleSeated === "boolean" &&
+      typeof s.allSeated === "boolean"
+  ),
+  "座位缺少落座状态标记"
+);
 console.log(
   `  ✓ GET onsite/seats → 座位 ${seats.json.seats.length} 个，我的座位 #${seats.json.mySeatNo || "?"}`
 );
 
-/* ---------- 2. 自己座位的关键词：只展示对方 ---------- */
+/* ---------- 2. 未落座时不返回关键词 ---------- */
 const mySeat = Number(seats.json.mySeatNo || 0);
 if (mySeat) {
-  const mine = await apiRequest(
+  const before = await apiRequest(
     "GET",
     `/api/tuesday-match/onsite/seat-content?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${mySeat}`
   );
-  assert(mine.status === 200, `seat-content HTTP ${mine.status}: ${mine.json.error || ""}`);
-  assert(mine.json.ok === true, "seat-content ok !== true");
-  assert(mine.json.isMySeat === true, "自己座位 isMySeat 应为 true");
+  assert(before.status === 200, `seat-content HTTP ${before.status}: ${before.json.error || ""}`);
+  assert(before.json.ok === true, "seat-content ok !== true");
+  assert(before.json.isMySeat === true, "自己座位 isMySeat 应为 true");
+  assert(typeof before.json.allSeated === "boolean", "缺少 allSeated");
+  assert(typeof before.json.waiting === "boolean", "缺少 waiting");
   assert(
-    Array.isArray(mine.json.keywords) && mine.json.keywords.length > 0,
-    "自己座位没有关键词"
+    before.json.allSeated === before.json.waiting === false ||
+      (before.json.allSeated === true && before.json.waiting === false),
+    "allSeated / waiting 组合非法"
   );
-  assert(
-    mine.json.entries.length === 1,
-    `自己座位应只展示同座的 1 位，实际 ${mine.json.entries.length} 位`
-  );
-  assert(
-    !mine.json.entries[0].interpretation,
-    "解读默认不应随列表返回"
-  );
-  console.log(
-    `  ✓ GET seat-content(自己座位 #${mySeat}) → ${mine.json.keywords.length} 个关键词`
-  );
+  if (before.json.waiting) {
+    assert(!before.json.keyword, "未到齐时不应返回关键词");
+    assert(before.json.entries.length === 0, "未到齐时不应返回归属");
+    console.log("  ✓ GET seat-content(未到齐) → waiting 状态，无关键词");
+  } else {
+    assert(!!before.json.keyword, "已到齐时应返回 1 个关键词");
+    console.log(`  ✓ GET seat-content(已到齐) → 关键词「${before.json.keyword}」`);
+  }
 
-  /* ---------- 3. 带解读 ---------- */
-  const withInterp = await apiRequest(
-    "GET",
-    `/api/tuesday-match/onsite/seat-content?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${mySeat}&withInterpretation=1`
+  /* ---------- 3. 落座 ---------- */
+  const sit = await apiRequest(
+    "POST",
+    `/api/tuesday-match/onsite/seat?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${mySeat}&action=sit`
   );
-  assert(withInterp.status === 200, "withInterpretation HTTP 失败");
-  assert(
-    withInterp.json.entries[0].interpretation,
-    "withInterpretation=1 未返回解读"
-  );
-  console.log("  ✓ GET seat-content(withInterpretation=1) → 返回解读");
+  assert(sit.status === 200, `落座 HTTP ${sit.status}: ${sit.json.error || ""}`);
+  assert(sit.json.ok === true, "落座 ok !== true");
+  assert(sit.json.status === "on", "落座后 status 应为 on");
+  console.log(`  ✓ POST onsite/seat(action=sit) → 落座 #${mySeat}`);
 
-  /* ---------- 4. 揭晓归属 ---------- */
-  const reveal = await apiRequest(
+  // 落座后刷新清单，myStatus 应为 on
+  const after = await apiRequest(
     "GET",
-    `/api/tuesday-match/onsite/seat-content?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${mySeat}&withReveal=1`
+    `/api/tuesday-match/onsite/seats?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}`
   );
-  assert(reveal.status === 200, "withReveal HTTP 失败");
-  assert(Array.isArray(reveal.json.owners), "withReveal=1 未返回 owners");
-  assert(reveal.json.owners.length >= 1, "owners 为空");
+  assert(after.json.myStatus === "on", "落座后 myStatus 应为 on", after.json.myStatus);
   assert(
-    reveal.json.owners.every((o) => Array.isArray(o.keywords) && o.keywords.length > 0),
-    "owners 缺少关键词归属"
+    Number(after.json.myCurrentSeat) === mySeat,
+    "落座后 myCurrentSeat 应为该座位",
+    after.json.myCurrentSeat
   );
-  console.log(
-    `  ✓ GET seat-content(withReveal=1) → 揭晓 ${reveal.json.owners.length} 位归属`
+  const mySeatRow = after.json.seats.find((s) => Number(s.seatNo) === mySeat);
+  assert(mySeatRow && mySeatRow.myStatus === "on", "座位行的 myStatus 应为 on");
+  console.log("  ✓ GET onsite/seats(落座后) → myStatus=on");
+
+  /* ---------- 4. 离座 ---------- */
+  const leave = await apiRequest(
+    "POST",
+    `/api/tuesday-match/onsite/seat?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${mySeat}&action=leave`
   );
+  assert(leave.status === 200, `离座 HTTP ${leave.status}: ${leave.json.error || ""}`);
+  assert(leave.json.ok === true, "离座 ok !== true");
+  assert(leave.json.status === "off", "离座后 status 应为 off");
+
+  const afterLeave = await apiRequest(
+    "GET",
+    `/api/tuesday-match/onsite/seats?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}`
+  );
+  assert(afterLeave.json.myStatus === "off", "离座后 myStatus 应为 off", afterLeave.json.myStatus);
+  assert(
+    Number(afterLeave.json.myCurrentSeat) === 0,
+    "离座后 myCurrentSeat 应为 0",
+    afterLeave.json.myCurrentSeat
+  );
+  console.log("  ✓ POST onsite/seat(action=leave) → 离座，myStatus=off");
 }
 
-/* ---------- 5. 别的座位：混排两人关键词 ---------- */
-const otherSeat = seats.json.seats.find((s) => !s.isMine);
-if (otherSeat) {
-  const other = await apiRequest(
-    "GET",
-    `/api/tuesday-match/onsite/seat-content?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=${otherSeat.seatNo}`
-  );
-  assert(other.status === 200, "别的座位 seat-content HTTP 失败");
-  assert(other.json.isMySeat === false, "别的座位 isMySeat 应为 false");
-  assert(
-    other.json.entries.length === 2,
-    `别的座位应展示同桌 2 位，实际 ${other.json.entries.length} 位`
-  );
-  const mixed = other.json.keywords.length;
-  const owned = other.json.entries.reduce((n, e) => n + e.keywords.length, 0);
-  assert(mixed === owned, `混排关键词数 ${mixed} ≠ 归属关键词数 ${owned}`);
-  console.log(
-    `  ✓ GET seat-content(座位 #${otherSeat.seatNo}) → 混排 ${mixed} 个关键词（2 人）`
-  );
-}
-
-/* ---------- 6. 非法座位号 ---------- */
+/* ---------- 5. 非法座位号 ---------- */
 const bad = await apiRequest(
   "GET",
   `/api/tuesday-match/onsite/seat-content?phone=${encodeURIComponent(phone)}&weekKey=${encodeURIComponent(weekKey)}&seatNo=9999`
@@ -124,7 +131,7 @@ assert(bad.status === 400, `非法座位号应 400，实际 ${bad.status}`);
 assert(bad.json.error, "非法座位号缺少 error 文案");
 console.log("  ✓ GET seat-content(seatNo=9999) → 400 + 错误提示");
 
-/* ---------- 7. 缺手机号 ---------- */
+/* ---------- 6. 缺手机号 ---------- */
 const noPhone = await apiRequest(
   "GET",
   `/api/tuesday-match/onsite/seats?phone=&weekKey=${encodeURIComponent(weekKey)}`

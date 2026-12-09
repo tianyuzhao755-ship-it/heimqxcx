@@ -1,0 +1,776 @@
+/**
+ * Admin Shell — 煤球品牌主题（Logo 黄 + 深黑）
+ * Tokens: spacing 4px grid · motion 200ms · weak elevation
+ */
+:root {
+  --asb-sidebar-w: 220px;
+  --asb-sidebar-w-collapsed: 64px;
+  --asb-topbar-h: 176px;
+  --asb-radius: 6px;
+  --asb-radius-lg: 10px;
+  --asb-motion: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Brand — 对齐 theme.css / Logo */
+  --asb-brand: var(--y, #ffc400);
+  --asb-brand-hover: #ffd633;
+  --asb-brand-deep: #e6a800;
+  --asb-brand-soft: var(--y-soft, #fff9e6);
+  --asb-brand-muted: var(--y-muted, #ffe082);
+  --asb-ink: var(--black, #111);
+  --asb-ink-2: var(--black-2, #2d2d2d);
+
+  /* Layout surfaces */
+  --asb-bg: #fff3cc;
+  --asb-bg-gradient: radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(17, 17, 17, 0.04) 0%, transparent 38%),
+    linear-gradient(165deg, #fff9e6 0%, #fff3cc 45%, #ffe8a3 100%);
+  --asb-surface: #fffef8;
+  --asb-sidebar-bg: #121212;
+  --asb-sidebar-elevated: #1a1a1a;
+  --asb-topbar-bg: #f3bb07;
+
+  /* Main content text */
+  --asb-text: var(--asb-ink);
+  --asb-text-secondary: #3d3d3d;
+  --asb-text-muted: #7a7a7a;
+  --asb-border: rgba(17, 17, 17, 0.12);
+  --asb-border-subtle: rgba(17, 17, 17, 0.07);
+  --asb-hover: rgba(17, 17, 17, 0.05);
+  --asb-active-bg: rgba(255, 196, 0, 0.22);
+  --asb-active-bar: var(--asb-brand-deep);
+
+  /* Sidebar (dark) */
+  --asb-sidebar-text: #f2f2f2;
+  --asb-sidebar-text-muted: rgba(255, 255, 255, 0.55);
+  --asb-sidebar-text-label: #ffc400;
+  --asb-sidebar-hover: rgba(255, 196, 0, 0.1);
+  --asb-sidebar-active-bg: rgba(255, 196, 0, 0.14);
+  --asb-sidebar-border: rgba(255, 255, 255, 0.08);
+  --asb-sidebar-icon: rgba(255, 255, 255, 0.5);
+  --asb-sidebar-icon-active: var(--asb-brand);
+
+  --asb-shadow-sm: 0 1px 3px rgba(17, 17, 17, 0.08);
+  --asb-shadow-md: 0 6px 20px rgba(17, 17, 17, 0.12);
+  --asb-nav-l2-indent: 12px;
+  --asb-nav-l3-indent: 28px;
+}
+
+html:has(body.mq-admin-shell),
+body.mq-admin-shell {
+  height: 100%;
+  overflow: hidden;
+  background: var(--asb-bg);
+  background-image: var(--asb-bg-gradient);
+}
+
+body.mq-admin-shell {
+  --mq-shell-side-pad: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--asb-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ── Login gate ── */
+body.mq-admin-shell:not(.is-shell-authed) .asb-app {
+  display: none !important;
+}
+
+body.mq-admin-shell:not(.is-shell-authed) .mq-admin-shell-pin {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background: var(--asb-brand);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(0, 0, 0, 0.06) 0%, transparent 36%),
+    linear-gradient(160deg, #ffd633 0%, var(--asb-brand) 48%, #f5a800 100%);
+}
+
+body.mq-admin-shell.is-shell-authed .mq-admin-shell-pin {
+  display: none !important;
+}
+
+/* ── Login card ── */
+.asb-login-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, 100%);
+  margin: 0 auto;
+}
+
+.asb-login-card {
+  width: 100%;
+  border: 2px solid var(--asb-ink) !important;
+  border-radius: var(--asb-radius-lg) !important;
+  box-shadow: var(--asb-shadow-md) !important;
+  background: var(--asb-surface) !important;
+}
+
+.asb-login-brand {
+  display: none;
+}
+
+.asb-login-logo {
+  width: min(320px, 88vw);
+  height: auto;
+  display: block;
+  margin: 0 auto 8px;
+  object-fit: contain;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+body.mq-admin-shell:not(.is-shell-authed) .mq-shell-pin-card h2 {
+  color: var(--asb-ink);
+  font-weight: 800;
+}
+
+body.mq-admin-shell:not(.is-shell-authed) .mq-shell-pin-card .btn-primary {
+  background: var(--asb-ink);
+  color: var(--asb-brand);
+  border: 2px solid var(--asb-ink);
+  font-weight: 700;
+}
+
+body.mq-admin-shell:not(.is-shell-authed) .mq-shell-pin-card .btn-primary:hover {
+  background: var(--asb-ink-2);
+  border-color: var(--asb-ink-2);
+}
+
+/* ── App grid ── */
+.asb-app,
+.asb-app.mq-admin-shell-app {
+  display: flex;
+  flex-direction: row;
+  height: 100dvh;
+  overflow: hidden;
+  background: transparent;
+}
+
+.asb-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.asb-content {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.asb-content .mq-admin-frame-wrap {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--asb-radius-lg);
+  border: 2px solid rgba(17, 17, 17, 0.1);
+  box-shadow: var(--asb-shadow-sm);
+  overflow: hidden;
+  background: var(--asb-surface);
+}
+
+.asb-content .mq-admin-frame-loading {
+  background: var(--asb-brand-soft);
+}
+
+.asb-content .mq-admin-frame-spinner {
+  border-color: var(--asb-brand-muted);
+  border-top-color: var(--asb-ink);
+}
+
+.asb-content .mq-admin-frame {
+  height: 100%;
+  border: 0;
+}
+
+/* ── Sidebar (dark brand rail) ── */
+.asb-sidebar {
+  flex-shrink: 0;
+  width: var(--asb-sidebar-w);
+  height: 100dvh;
+  background: var(--asb-sidebar-bg);
+  border-right: 1px solid var(--asb-sidebar-border);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--asb-motion);
+  z-index: 300;
+  overflow: hidden;
+  box-shadow: 2px 0 16px rgba(0, 0, 0, 0.18);
+}
+
+.asb-sidebar-brand {
+  flex-shrink: 0;
+  display: none;
+}
+
+.asb-sidebar-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.asb-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 0 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 196, 0, 0.35) transparent;
+}
+
+.asb-sidebar-foot {
+  flex-shrink: 0;
+  padding: 8px;
+  border-top: 1px solid var(--asb-sidebar-border);
+}
+
+.asb-sidebar-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--asb-radius);
+  background: transparent;
+  color: var(--asb-sidebar-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--asb-motion), color var(--asb-motion);
+}
+
+.asb-sidebar-collapse:hover {
+  background: var(--asb-sidebar-hover);
+  color: var(--asb-sidebar-text);
+}
+
+.asb-sidebar-collapse .asb-nav-icon {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--asb-motion);
+}
+
+body.is-sidebar-collapsed .asb-sidebar-collapse .asb-nav-icon {
+  transform: rotate(180deg);
+}
+
+body.is-sidebar-collapsed .asb-sidebar-collapse-label {
+  display: none;
+}
+
+body.is-sidebar-collapsed .asb-sidebar {
+  width: var(--asb-sidebar-w-collapsed);
+}
+
+body.is-sidebar-collapsed .asb-nav-label,
+body.is-sidebar-collapsed .asb-nav-item-text,
+body.is-sidebar-collapsed .asb-nav-l1 .asb-nav-label {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+body.is-sidebar-collapsed .asb-nav-l1,
+body.is-sidebar-collapsed .asb-nav-item {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+body.is-sidebar-collapsed .asb-nav-l1 .asb-nav-icon,
+body.is-sidebar-collapsed .asb-nav-item .asb-nav-icon {
+  margin: 0;
+}
+
+body.is-sidebar-collapsed .asb-nav-l1 {
+  display: none;
+}
+
+body.is-sidebar-collapsed .asb-nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.is-sidebar-collapsed .asb-nav-item.asb-nav-l2,
+body.is-sidebar-collapsed .asb-nav-item.asb-nav-l3 {
+  padding-left: 0;
+  min-height: 36px;
+}
+
+body.is-sidebar-collapsed .asb-nav-group {
+  margin-bottom: 6px;
+}
+
+body.is-sidebar-collapsed .asb-nav-group:not(:last-child) {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--asb-sidebar-border);
+}
+
+/* Tooltip — collapsed only */
+body.is-sidebar-collapsed .asb-nav-l1[data-tooltip],
+body.is-sidebar-collapsed .asb-nav-item[data-tooltip] {
+  position: relative;
+}
+
+body.is-sidebar-collapsed .asb-nav-l1[data-tooltip]:hover::after,
+body.is-sidebar-collapsed .asb-nav-item[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 400;
+  padding: 6px 10px;
+  background: var(--asb-ink);
+  color: var(--asb-brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: var(--asb-radius);
+  box-shadow: var(--asb-shadow-md);
+  pointer-events: none;
+}
+
+/* ── Nav tree ── */
+.asb-nav-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 8px;
+}
+
+.asb-nav-group {
+  margin-bottom: 8px;
+}
+
+.asb-nav-l1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--asb-sidebar-text-label);
+  user-select: none;
+}
+
+.asb-nav-l1 .asb-nav-label {
+  color: var(--asb-sidebar-text-label);
+}
+
+.asb-nav-l1 .asb-nav-icon {
+  color: var(--asb-sidebar-icon-active);
+  opacity: 1;
+}
+
+.asb-nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.asb-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--asb-radius);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--asb-sidebar-text);
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--asb-motion), color var(--asb-motion), box-shadow var(--asb-motion);
+  outline: none;
+}
+
+/* theme.css .mq-admin a { color: black } 覆盖 */
+body.mq-admin-shell .asb-sidebar a.asb-nav-item {
+  color: var(--asb-sidebar-text);
+  font-weight: 600;
+}
+
+body.mq-admin-shell .asb-sidebar a.asb-nav-item:hover {
+  color: #fff;
+}
+
+body.mq-admin-shell .asb-sidebar a.asb-nav-item.is-active {
+  color: #fff;
+  font-weight: 700;
+}
+
+.asb-nav-item.asb-nav-l2 {
+  padding-left: calc(12px + var(--asb-nav-l2-indent));
+}
+
+.asb-nav-item.asb-nav-l3 {
+  padding-left: calc(12px + var(--asb-nav-l3-indent));
+  font-size: 0.78rem;
+  font-weight: 450;
+}
+
+.asb-nav-item:hover:not(.is-active):not(.is-disabled) {
+  background: var(--asb-sidebar-hover);
+  color: #fff;
+}
+
+.asb-nav-item:focus-visible {
+  box-shadow: 0 0 0 2px var(--asb-sidebar-bg), 0 0 0 4px rgba(255, 196, 0, 0.45);
+}
+
+.asb-nav-item.is-active {
+  background: var(--asb-sidebar-active-bg);
+  color: #fff;
+  font-weight: 600;
+}
+
+.asb-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--asb-brand);
+  box-shadow: 0 0 8px rgba(255, 196, 0, 0.45);
+}
+
+.asb-nav-item.is-active .asb-nav-icon {
+  color: var(--asb-brand);
+  stroke-width: 2;
+}
+
+.asb-nav-item.is-disabled {
+  opacity: 0.38;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+.asb-nav-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--asb-sidebar-icon);
+  transition: color var(--asb-motion);
+}
+
+.asb-nav-item:hover .asb-nav-icon {
+  color: var(--asb-brand-muted);
+}
+
+.asb-nav-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  transition: opacity var(--asb-motion), width var(--asb-motion);
+}
+
+body.mq-admin-shell .asb-sidebar .asb-nav-item-text {
+  color: inherit;
+}
+
+.asb-sidebar-collapse-label {
+  color: var(--asb-sidebar-text-muted);
+}
+
+body.mq-admin-shell .asb-sidebar .asb-sidebar-collapse-label {
+  color: var(--asb-sidebar-text-muted);
+}
+
+.asb-nav-item .mq-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* ── Topbar：黄底 + 居中完整露出 logo（与登录卡片同图） ── */
+.asb-topbar {
+  flex-shrink: 0;
+  position: relative;
+  height: var(--asb-topbar-h);
+  min-height: var(--asb-topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--asb-topbar-bg);
+  border-bottom: 2px solid var(--asb-ink);
+  box-shadow: var(--asb-shadow-sm);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.asb-topbar-left {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.asb-topbar-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 160px);
+  max-height: calc(var(--asb-topbar-h) - 16px);
+  padding: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+.asb-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.asb-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--asb-radius);
+  background: transparent;
+  color: var(--asb-ink);
+  cursor: pointer;
+  transition: background var(--asb-motion), border-color var(--asb-motion), color var(--asb-motion);
+}
+
+.asb-topbar-btn:hover {
+  background: rgba(17, 17, 17, 0.08);
+  border-color: rgba(17, 17, 17, 0.15);
+  color: var(--asb-ink);
+}
+
+.asb-topbar-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--asb-brand), 0 0 0 4px var(--asb-ink);
+}
+
+.asb-topbar-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.asb-topbar-brand {
+  display: none;
+}
+
+.asb-topbar-logo,
+body.mq-admin-shell .asb-topbar .asb-topbar-logo.mq-logo-admin-flat {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(280px, 52vw);
+  max-height: calc(var(--asb-topbar-h) - 16px);
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+  object-position: center center;
+}
+
+.asb-topbar-spacer {
+  display: none;
+}
+
+.asb-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.asb-topbar-user.mq-shell-user-bar {
+  position: static;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  max-width: min(320px, calc(100vw - 120px));
+  padding: 6px 8px 6px 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--asb-ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.asb-topbar-user .mq-shell-user-info {
+  align-items: flex-end;
+}
+
+.asb-topbar-user .mq-shell-user-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--asb-ink);
+}
+
+.asb-topbar-user .mq-shell-user-role {
+  font-size: 0.68rem;
+  color: var(--gray, #6b6b6b);
+}
+
+.asb-topbar-user .mq-btn-sm {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  border-radius: 999px;
+  border: 2px solid var(--asb-ink);
+  background: var(--asb-ink);
+  color: var(--asb-brand);
+  font-weight: 700;
+  transition: background var(--asb-motion), border-color var(--asb-motion);
+}
+
+.asb-topbar-user .mq-btn-sm:hover {
+  background: var(--asb-ink-2);
+  border-color: var(--asb-ink-2);
+  color: var(--asb-brand-hover);
+}
+
+/* ── Mobile drawer ── */
+.asb-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  background: rgba(17, 17, 17, 0.55);
+  opacity: 0;
+  transition: opacity var(--asb-motion);
+}
+
+body.is-sidebar-mobile .asb-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  transform: translateX(-100%);
+  transition: transform var(--asb-motion), width var(--asb-motion);
+  box-shadow: var(--asb-shadow-md);
+}
+
+body.is-sidebar-mobile.is-sidebar-drawer-open .asb-sidebar {
+  transform: translateX(0);
+}
+
+body.is-sidebar-mobile.is-sidebar-drawer-open .asb-sidebar-backdrop {
+  display: block;
+  opacity: 1;
+}
+
+/* ── Tablet auto-collapse ── */
+@media (max-width: 1024px) {
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-sidebar {
+    width: var(--asb-sidebar-w-collapsed);
+  }
+
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-label,
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-item-text,
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-sidebar-collapse-label {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+  }
+
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-l1 {
+    display: none;
+  }
+
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-children {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-item.asb-nav-l2,
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-item.asb-nav-l3 {
+    padding-left: 0;
+    justify-content: center;
+  }
+
+  body.mq-admin-shell.is-shell-authed:not(.is-sidebar-drawer-open) .asb-nav-item {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --asb-topbar-h: 148px;
+  }
+
+  body.mq-admin-shell .asb-topbar .asb-topbar-logo.mq-logo-admin-flat,
+  .asb-topbar-logo {
+    display: block;
+    max-width: min(240px, 70vw);
+    max-height: calc(var(--asb-topbar-h) - 14px);
+  }
+
+  .asb-content {
+    padding: 8px;
+  }
+
+  body.is-sidebar-mobile .asb-sidebar {
+    width: var(--asb-sidebar-w) !important;
+  }
+
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-nav-label,
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-nav-item-text,
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-sidebar-collapse-label {
+    opacity: 1;
+    width: auto;
+  }
+
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-nav-children {
+    display: flex;
+  }
+
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-nav-l1,
+  body.is-sidebar-mobile.is-sidebar-drawer-open .asb-nav-item {
+    justify-content: flex-start;
+  }
+}
+
+/* Standalone pages — keep legacy nav */
+html:not(:has(.asb-app)) .mq-admin-global-nav {
+  /* unchanged in member-features.css */
+}

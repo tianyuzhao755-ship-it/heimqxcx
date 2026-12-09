@@ -205,7 +205,7 @@
     const a = String(dateA || '').trim();
     const b = String(dateB || '').trim();
     if (!a || !b) {
-      alert('缺少会员信息，无法安排约会');
+      alert('缺少会员信息，无法安排派对');
       return;
     }
     if (a === b) {
@@ -220,7 +220,7 @@
       try {
         await ManageAPI.updateAssessmentMatchInterest(id, { status: 'matched' });
       } catch (e) {
-        alert(e.message || '状态更新失败，仍将跳转安排约会');
+        alert(e.message || '状态更新失败，仍将跳转安排派对');
       } finally {
         busyId = null;
       }
@@ -425,7 +425,7 @@
     const st = r.status || 'pending';
     if (st === 'dismissed') return '';
     const disabled = busyId === r.id ? ' disabled' : '';
-    const label = st === 'matched' ? '再次安排' : '安排约会';
+    const label = st === 'matched' ? '再次安排' : '安排派对';
     return `<button type="button" class="mq-row-btn ami-schedule-date" data-date-a="${esc(dateA)}" data-date-b="${esc(dateB)}" data-interest-id="${r.id}" data-status="${esc(st)}"${disabled}>${label}</button>`;
   }
 

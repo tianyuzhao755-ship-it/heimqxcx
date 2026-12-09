@@ -59,12 +59,13 @@
     <!-- 煤球小屋 -->
     <view wx:if="{{activeTab === 'chat'}}" class="tab-panel chat-panel">
       <view class="chat-tip-card">
-        <text class="chat-tip-title text-accent text-small">多聊聊，匹配更准</text>
-        <text class="chat-tip-body text-muted text-small">聊得越多，煤球越懂你的节奏和偏好，周二匹配、活动推荐都会更贴你——帮你遇见更合拍的人。</text>
-        <text class="chat-quota text-muted text-small" wx:if="{{!chatQuotaLoaded}}">正在同步今日次数…</text>
-        <text class="chat-quota text-muted text-small" wx:elif="{{chatNeedsIdentity}}">授权手机号后每日可聊 {{chatQuotaLimit}} 次</text>
-        <text class="chat-quota text-muted text-small" wx:elif="{{chatLimitReached}}">今日次数已用完，明日早上 9:00 恢复</text>
-        <text class="chat-quota text-muted text-small" wx:else>今日剩余 {{chatQuotaRemaining}}/{{chatQuotaLimit}} 次</text>
+        <text class="chat-tip-title text-accent text-small">多聊聊，安排更贴你</text>
+        <text class="chat-tip-body text-muted text-small">聊得越多，煤球越懂你的节奏和偏好，煤球派对、活动推荐都会更贴你——帮你遇见更合拍的人。</text>
+        <view class="chat-quota-row">
+          <text class="chat-quota text-muted text-small" wx:if="{{chatNeedsIdentity}}">授权手机号后即可和煤球聊天</text>
+          <text class="chat-quota text-muted text-small" wx:elif="{{chatLimitReached}}">今日聊天次数已用完 · 明天 0:00 恢复</text>
+          <text class="chat-quota text-muted text-small" wx:else>今日还可聊 {{chatQuotaRemaining}} / {{chatQuotaLimit}} 次</text>
+        </view>
       </view>
 
       <scroll-view
@@ -78,24 +79,50 @@
         scroll-into-view="{{scrollTo}}"
       >
         <view class="chat-scroll-inner">
-          <view wx:for="{{chatHistory}}" wx:key="id" id="msg-{{item.id}}" class="msg-row {{item.role === 'user' ? 'right' : ''}}">
-            <view class="msg-bubble {{item.role}} {{item.streaming ? 'streaming' : ''}}">
-              <text wx:if="{{item.content}}" class="msg-text">{{item.content}}</text>
-              <text wx:elif="{{item.streaming}}" class="msg-text text-muted">煤球正在输入</text>
-              <text wx:if="{{item.streaming}}" class="stream-cursor">▍</text>
-            </view>
+          <view wx:for="{{chatHistory}}" wx:key="id" id="msg-{{item.id}}" class="msg-row {{item.role === 'user' ? 'right' : 'coal-row'}}">
+            <block wx:if="{{item.role === 'coal'}}">
+              <view class="msg-avatar-wrap">
+                <image class="msg-avatar" src="{{coalBallImage}}" mode="aspectFill" />
+              </view>
+              <view class="msg-body">
+                <text class="msg-nick">小煤球</text>
+                <view class="msg-bubble coal {{item.streaming ? 'streaming' : ''}}">
+                  <text wx:if="{{item.content}}" class="msg-text">{{item.content}}</text>
+                  <text wx:elif="{{item.streaming}}" class="msg-text text-muted">煤球正在输入</text>
+                  <text wx:if="{{item.streaming}}" class="stream-cursor">▍</text>
+                </view>
+              </view>
+            </block>
+            <block wx:else>
+              <view class="msg-bubble user {{item.streaming ? 'streaming' : ''}}">
+                <text wx:if="{{item.content}}" class="msg-text">{{item.content}}</text>
+                <text wx:elif="{{item.streaming}}" class="msg-text text-muted">煤球正在输入</text>
+                <text wx:if="{{item.streaming}}" class="stream-cursor">▍</text>
+              </view>
+            </block>
           </view>
         </view>
       </scroll-view>
 
       <view class="chat-compose">
+        <view class="chat-compose-toolbar">
+          <view
+            class="prompt-text-btn {{showChatPrompts ? 'on' : ''}} {{chatNeedsIdentity || chatLoading ? 'dim' : ''}}"
+            bindtap="toggleChatPrompts"
+            hover-class="prompt-text-btn-hover"
+          >话题卡</view>
+        </view>
+
         <view
-          wx:if="{{showChatPrompts && chatPrompts.length && !chatLoading && !chatLimitReached}}"
+          wx:if="{{showChatPrompts && chatPrompts.length && !chatLoading}}"
           class="chat-prompt-bar {{chatPromptAnim}}"
         >
           <view class="chat-prompt-head">
-            <text class="chat-prompt-label">💡 试试这样聊</text>
-           
+            <text class="chat-prompt-label">试试这样聊</text>
+            <view class="chat-prompt-actions">
+              <text class="chat-prompt-refresh" catchtap="onRefreshChatPrompts">刷新</text>
+              <text class="chat-prompt-close" catchtap="toggleChatPrompts">收起</text>
+            </view>
           </view>
           <view class="chat-prompt-list">
             <view
@@ -114,14 +141,14 @@
         <view class="input-row chat-input-bar">
           <input
             class="chat-input"
-            placeholder="{{chatLimitReached ? '今日次数已用完，明日早上 9:00 恢复' : (chatNeedsIdentity ? '可先点话题填入，授权手机号后即可发送' : '说说今天、说说你想遇见什么样的人…')}}"
+            placeholder="{{chatNeedsIdentity ? '授权手机号后即可发送' : '说说今天、说说你想遇见什么样的人…'}}"
             value="{{chatInput}}"
             bindinput="onChatInput"
             confirm-type="send"
             bindconfirm="sendChat"
-            disabled="{{chatLoading || chatLimitReached}}"
+            disabled="{{chatLoading}}"
           />
-          <view class="send-icon-btn {{chatLoading || chatLimitReached ? 'disabled' : ''}}" bindtap="sendChat">➤</view>
+          <view class="send-icon-btn {{chatLoading ? 'disabled' : ''}}" bindtap="sendChat">➤</view>
         </view>
       </view>
     </view>
@@ -170,7 +197,7 @@
     <!-- 提个建议 -->
     <view wx:if="{{activeTab === 'suggest'}}" class="tab-panel">
       <text class="panel-label text-muted text-small">对「嘿！煤球」有什么想法？</text>
-      <textarea class="textarea" placeholder="例如：希望匹配结果能显示更多共同兴趣…" value="{{suggestInput}}" bindinput="onSuggestInput" />
+      <textarea class="textarea" placeholder="例如：希望专场结果能显示更多共同兴趣…" value="{{suggestInput}}" bindinput="onSuggestInput" />
       <view class="btn-primary" bindtap="sendSuggest">{{suggestLoading ? '提交中…' : '提交建议'}}</view>
       <view wx:if="{{suggestSubmitted}}" class="reply-card">
         <text class="reply-text text-small text-muted">已收到你的反馈，我们会认真查看，感谢支持 🖤</text>

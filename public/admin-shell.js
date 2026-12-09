@@ -11,11 +11,12 @@ window.AdminShell = (function () {
     'assessment-interests': 'assessment-interests.html',
     'tuesday-match-admin': 'tuesday-match-admin.html',
   };
-  const DEFAULT_PAGE = 'heartpick-live';
+  const DEFAULT_PAGE = 'member-manage';
   /** Bump when iframe page assets change — forces pool reload on next visit */
   const PAGE_ASSET_VERSION = {
-    'member-manage': '20260618-local-verify',
-    'tuesday-match-admin': '18',
+    'member-manage': '20260707-pool-sort-fix',
+    'social-activity-admin': '20260729-hosts-api-v2',
+    'tuesday-match-admin': '20',
   };
 
   let frame = null;
@@ -503,7 +504,70 @@ window.AdminShell = (function () {
     }
   }
 
+  function isShellAuthed() {
+    return document.body.classList.contains('is-shell-authed');
+  }
+
+  function setShellAuthed(authed) {
+    document.body.classList.toggle('is-shell-authed', authed);
+    const gate = $('shellPinGate');
+    const app = $('shellApp');
+    if (gate) gate.hidden = authed;
+    if (app) app.hidden = !authed;
+  }
+
+  async function tryRestoreShellSession() {
+    const ok = await AdminPinSession.tryRestoreSession((pin) => MemberAPI.listMembers(pin));
+    if (ok) {
+      setShellAuthed(true);
+      return true;
+    }
+    AdminPinSession.clearPin();
+    setShellAuthed(false);
+    return false;
+  }
+
+  async function shellPinLogin() {
+    const input = $('shellPinInput');
+    const errEl = $('shellPinError');
+    const pin = input?.value?.trim() || '';
+    if (!pin) {
+      if (errEl) errEl.textContent = '请输入 PIN';
+      return;
+    }
+    if (errEl) errEl.textContent = '';
+    try {
+      await MemberAPI.listMembers(pin);
+      AdminPinSession.savePin(pin);
+      setShellAuthed(true);
+      if (!location.hash) {
+        history.replaceState(null, '', `${location.pathname}${location.search}#${DEFAULT_PAGE}`);
+      }
+      onHashChange();
+      window.AdminNav?.refreshBadges?.();
+    } catch (e) {
+      AdminPinSession.clearPin();
+      if (errEl) errEl.textContent = e.message || 'PIN 不正确';
+    }
+  }
+
+  function bindShellPinGate() {
+    $('shellPinLogin')?.addEventListener('click', shellPinLogin);
+    $('shellPinInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') shellPinLogin();
+    });
+  }
+
+  function startShellApp() {
+    setShellAuthed(true);
+    if (!location.hash) {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${DEFAULT_PAGE}`);
+    }
+    onHashChange();
+  }
+
   function onHashChange() {
+    if (!isShellAuthed()) return;
     let { page, query } = parseHash();
     if (page === 'heartpick-live') {
       const params = new URLSearchParams(query || '');
@@ -553,7 +617,15 @@ window.AdminShell = (function () {
     });
   }
 
+  function ensureDefaultHash() {
+    if (!location.hash || location.hash === '#') {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${DEFAULT_PAGE}`);
+    }
+  }
+
   function init() {
+    ensureDefaultHash();
+
     const legacy = $('adminFrame');
     if (legacy) legacy.remove();
 
@@ -578,14 +650,21 @@ window.AdminShell = (function () {
     bindShellChromeScroll();
     bindNav();
     bindMemberPanelMessages();
-    resolveShellBuildStamp().then((stamp) => {
+    bindShellPinGate();
+    resolveShellBuildStamp().then(async (stamp) => {
       shellBuildStamp = stamp;
       const prev = sessionStorage.getItem('mq_shell_build');
       if (stamp && prev && prev !== stamp) {
         clearFramePool();
       }
       if (stamp) sessionStorage.setItem('mq_shell_build', stamp);
-      onHashChange();
+      const authed = await tryRestoreShellSession();
+      if (authed) {
+        startShellApp();
+      } else {
+        setShellAuthed(false);
+        $('shellPinInput')?.focus();
+      }
     });
   }
 

@@ -42,7 +42,9 @@ function isValidAppearanceType(type, gender) {
 
 function appearanceTypeMatches(candidateType, prefs) {
   const type = String(candidateType || '').trim();
-  const list = (prefs || []).map((x) => String(x || '').trim()).filter(Boolean);
+  const list = (prefs || [])
+    .map((x) => String(x || '').trim())
+    .filter((x) => x && x !== '不限');
   if (!list.length) return null;
   if (!type) return null;
   return list.includes(type);

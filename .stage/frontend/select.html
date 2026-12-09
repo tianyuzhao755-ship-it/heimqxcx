@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>心动互选 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="select.css?v=20260605">
+  <link rel="stylesheet" href="match-preview.css?v=20260605">
+  <link rel="stylesheet" href="mobile.css?v=20260605">
+</head>
+<body class="mq-body">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+    <div class="mq-banner" id="offlineBanner" style="display:none">请扫描活动现场二维码进入</div>
+
+    <header class="mq-header">
+      <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false">
+      <span class="mq-brand-fallback" hidden>嘿！煤球</span>
+      <h1 class="mq-title">心动互选</h1>
+      <div class="mq-badge" id="eventTag">加载中…</div>
+      <div class="mq-badge online" id="onlineBadge" style="display:none;margin-top:8px">已连接</div>
+      <div class="select-window-banner" id="windowBanner" style="display:none"></div>
+      <ul class="mq-rules" id="rulesList">
+        <li>男生只能选择<strong>女生编号</strong>，女生只能选择<strong>男生编号</strong></li>
+        <li>最多选 <strong id="maxPickLabel">3</strong> 个，至少 1 个</li>
+        <li>仅<strong>双向互选</strong>会通知；单向不会告知对方</li>
+        <li>请在<strong>活动截止时间前</strong>完成填写，截止后仅可查看推荐</li>
+        <li><strong>每个编号只能提交一次</strong>，提交后无法修改心动</li>
+      </ul>
+    </header>
+
+    <div class="mq-steps step-indicator" id="stepBar">
+      <div class="mq-step on" data-step="1"></div>
+      <div class="mq-step" data-step="2"></div>
+      <div class="mq-step" data-step="3"></div>
+    </div>
+
+    <div class="form-screen" id="formScreen">
+      <div class="mq-card" id="step1">
+        <h2>① 确认你的编号</h2>
+        <p class="mq-sub">输入胸前编号、选择性别，并绑定手机号（仅本人可查看互选与结果）</p>
+        <input type="number" class="my-num-input" id="myNumber" min="1" placeholder="?" inputmode="numeric" autocomplete="off">
+        <div class="gender-pick" id="genderPick">
+          <button type="button" class="gender-opt" data-gender="男">👨 男</button>
+          <button type="button" class="gender-opt" data-gender="女">👩 女</button>
+        </div>
+        <p class="mq-sub" id="genderHint" style="text-align:center;margin-top:10px"></p>
+        <label class="bind-phone-label" for="step1PhoneInput">绑定手机号</label>
+        <div class="bind-phone-field">
+          <span class="bind-phone-prefix">+86</span>
+          <input type="tel" class="bind-phone-input" id="step1PhoneInput" maxlength="11" inputmode="numeric" placeholder="11 位手机号" autocomplete="tel" />
+        </div>
+        <p class="bind-phone-desc" style="text-align:center;margin-top:8px">输入您在煤球登记的手机号，系统将关联本场编号</p>
+        <div class="mq-error" id="error1"></div>
+        <div class="actions">
+          <button class="mq-btn mq-btn-primary" id="btnStep1" type="button">确认并下一步</button>
+        </div>
+      </div>
+
+      <div class="mq-card" id="step2" style="display:none">
+        <h2>② 选心动编号</h2>
+        <p class="pick-hint" id="pickHint">请选择异性编号</p>
+        <p class="pick-hint">已选 <strong id="pickCount">0</strong> / <span id="maxPickLabel2">3</span></p>
+        <div class="grid-legend">
+          <span><i class="legend-dot m"></i> 男生区</span>
+          <span><i class="legend-dot f"></i> 女生区</span>
+        </div>
+        <div class="num-grid" id="numberGrid"></div>
+        <div class="chips" id="selectedPreview"></div>
+        <div class="mq-error" id="error2"></div>
+        <div class="actions">
+          <button class="mq-btn mq-btn-primary" id="submitBtn" type="button" disabled>下一步 · 确认</button>
+          <button class="mq-btn mq-btn-ghost" type="button" id="btnBack1">返回改编号</button>
+        </div>
+      </div>
+
+      <div class="mq-card" id="step3" style="display:none">
+        <h2>③ 确认提交</h2>
+        <p class="mq-sub">提交后不可更改心动，请仔细核对</p>
+        <div class="mq-done-box" id="confirmSummary"></div>
+        <div class="mq-error" id="error3"></div>
+        <div class="actions">
+          <button class="mq-btn mq-btn-primary" id="btnSubmit" type="button">提交心动互选</button>
+          <button class="mq-btn mq-btn-ghost" type="button" id="btnBack2">返回修改</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mq-card mq-done" id="doneScreen">
+      <div class="mq-done-icon" id="doneIcon">🎉</div>
+      <h2 id="doneTitle">提交成功</h2>
+      <p id="doneSubtitle">你的选择已记录</p>
+      <div class="mq-done-box" id="doneSummary"></div>
+      <p>双向匹配结果将微信通知</p>
+      <div id="doneMemberLink" class="done-member-link"></div>
+      <!-- 同频推荐模块已隐藏 -->
+      <section class="recommend-section" id="recommendSection" hidden aria-hidden="true" style="display:none">
+        <h3 class="recommend-title">✨ 同频推荐</h3>
+        <p class="recommend-hint" id="recommendHint">完善资料并完成三观测评，可解锁更多同频推荐</p>
+        <div class="recommend-list" id="recommendList"></div>
+      </section>
+      <p id="doneLockHint" style="display:none;margin-top:12px;font-size:0.82rem;color:var(--gray)">挑选已截止，可补充绑定资料</p>
+    </div>
+  </div>
+
+  <script src="site-footer.js"></script>
+  <script src="heartpick-tags.js?v=20260605"></script>
+  <script src="api.js?v=20260716-event-id-any"></script>
+  <script src="match-preview.js?v=20260605"></script>
+  <script src="select.js?v=20260726-hide-recommend"></script>
+</body>
+</html>

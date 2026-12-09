@@ -1,0 +1,389 @@
+﻿{
+    "ok":  true,
+    "status":  "matched",
+    "weekKey":  "2026-12-11",
+    "memberId":  "MQ20261206FF0101F4",
+    "enrolled":  true,
+    "autoEnroll":  false,
+    "savedWeeklyMood":  "这周有点忙，但愿意为对的人留时间",
+    "consentRemainingMs":  0,
+    "match":  {
+                  "name":  "周五男甲",
+                  "partnerId":  "MQ20261204A75A3F",
+                  "score":  66,
+                  "reasons":  [
+                                  "周五男甲→周五女甲：硬性 33/35 · 同频测评 22/35 · 偏好 8/15 · 心情 3/15 · 小计 66",
+                                  "周五女甲→周五男甲：硬性 35/35 · 同频测评 22/35 · 偏好 5/15 · 心情 3/15 · 小计 65",
+                                  "煤球速配：焰游同路暖光（慢热相遇）· 💫焰游煤球 × ☀️暖光煤球",
+                                  "周五男甲偏好：加分项 0/3",
+                                  "周五男甲偏好：性格偏好 2/3",
+                                  "周五男甲偏好：颜值气质：成熟稳重型 符合偏好",
+                                  "周五女甲偏好：加分项 1/3",
+                                  "同频亮点：煤球速配：焰游同路暖光（慢热相遇）；同频等级：底层冲突风险（62%）；希望你能非常接近；同频习惯非常接近",
+                                  "心情语义 3/15",
+                                  "综合分贪心补缺 · 综合 66 分（门槛≥55）"
+                              ],
+                  "ruleReasons":  [
+                                      "周五男甲→周五女甲：硬性 33/35 · 同频测评 22/35 · 偏好 8/15 · 心情 3/15 · 小计 66",
+                                      "周五女甲→周五男甲：硬性 35/35 · 同频测评 22/35 · 偏好 5/15 · 心情 3/15 · 小计 65",
+                                      "煤球速配：焰游同路暖光（慢热相遇）· 💫焰游煤球 × ☀️暖光煤球",
+                                      "周五男甲偏好：加分项 0/3",
+                                      "周五男甲偏好：性格偏好 2/3",
+                                      "周五男甲偏好：颜值气质：成熟稳重型 符合偏好",
+                                      "周五女甲偏好：加分项 1/3",
+                                      "同频亮点：煤球速配：焰游同路暖光（慢热相遇）；同频等级：底层冲突风险（62%）；希望你能非常接近；同频习惯非常接近",
+                                      "心情语义 3/15",
+                                      "综合分贪心补缺 · 综合 66 分（门槛≥55）"
+                                  ],
+                  "aiFitReasons":  [
+
+                                   ],
+                  "aiFitStatus":  "empty",
+                  "recommendReason":  "",
+                  "seqNo":  3,
+                  "seqLabel":  "03",
+                  "pairRank":  3,
+                  "meetNo":  "#03",
+                  "partnerWeeklyMood":  "这周心情不错，期待认识同频的人",
+                  "fitPoints":  [
+                                    "你们是「焰游同路暖光」组合（慢热相遇）",
+                                    "频率差异明显",
+                                    "把靠近方式和底线慢慢聊清楚。你们都有「务实存钱",
+                                    "边界清晰",
+                                    "同频看重合拍」的气质。沟通节奏都认同「有问题就该当时说清",
+                                    "拖着反而更伤关系」。吵架后处理方式都认同「先各自冷静一下"
+                                ]
+              },
+    "reveal":  {
+                   "mutualAccept":  false,
+                   "selfAccepted":  false,
+                   "selfRejected":  true,
+                   "partnerAccepted":  false,
+                   "partnerRejected":  true,
+                   "partnerRejectKind":  "timeout",
+                   "selfRejectKind":  "timeout",
+                   "waitingPartner":  false,
+                   "waitingPartnerArrival":  false,
+                   "mutualArrival":  false,
+                   "meetingStartedAt":  null,
+                   "partnerArrivalStatus":  null,
+                   "needsDateFeedback":  false,
+                   "matchKindLabel":  "本周匹配",
+                   "highlights":  "你们是「焰游同路暖光」组合（慢热相遇），频率差异明显，把靠近方式和底线慢慢聊清楚。你们都有「务实存钱、边界清晰、同频看重合拍」的气质。沟通节奏都认同「有问题就该当时说清，拖着反而更伤关系」。吵架后处理方式都认同「先各自冷静一下，等情绪过去再复盘」。慢慢聊，会比硬猜更准。",
+                   "partnerWeeklyMood":  "这周心情不错，期待认识同频的人",
+                   "template":  {
+                                    "greeting":  "本周五，煤球帮你留意到 TA：",
+                                    "objectLine":  "✅ 你的本周匹配对象：【周五男甲】",
+                                    "scoreLine":  "匹配参考：66 分。分数只是参考，更重要的是你们的相处底色接近。",
+                                    "moodLine":  "💬 对方本周心情：「这周心情不错，期待认识同频的人」",
+                                    "highlightsLine":  "合拍点：你们是「焰游同路暖光」组合（慢热相遇），频率差异明显，把靠近方式和底线慢慢聊清楚。你们都有「务实存钱、边界清晰、同频看重合拍」的气质。沟通节奏都认同「有问题就该当时说清，拖着反而更伤关系」。吵架后处理方式都认同「先各自冷静一下，等情绪过去再复盘」。慢慢聊，会比硬猜更准。",
+                                    "adminLine":  null,
+                                    "footerLine":  "超时未处理，系统已自动拒绝并暂停您的匹配资格。"
+                                },
+                   "templateText":  "本周五，煤球帮你留意到 TA：\n✅ 你的本周匹配对象：【周五男甲】\n匹配参考：66 分。分数只是参考，更重要的是你们的相处底色接近。\n💬 对方本周心情：「这周心情不错，期待认识同频的人」\n合拍点：你们是「焰游同路暖光」组合（慢热相遇），频率差异明显，把靠近方式和底线慢慢聊清楚。你们都有「务实存钱、边界清晰、同频看重合拍」的气质。沟通节奏都认同「有问题就该当时说清，拖着反而更伤关系」。吵架后处理方式都认同「先各自冷静一下，等情绪过去再复盘」。慢慢聊，会比硬猜更准。\n超时未处理，系统已自动拒绝并暂停您的匹配资格。",
+                   "meetNo":  "#03",
+                   "seqNo":  3,
+                   "seqLabel":  "03",
+                   "pairRank":  3,
+                   "reasons":  [
+                                   "周五男甲→周五女甲：硬性 33/35 · 同频测评 22/35 · 偏好 8/15 · 心情 3/15 · 小计 66",
+                                   "周五女甲→周五男甲：硬性 35/35 · 同频测评 22/35 · 偏好 5/15 · 心情 3/15 · 小计 65",
+                                   "煤球速配：焰游同路暖光（慢热相遇）· 💫焰游煤球 × ☀️暖光煤球",
+                                   "周五男甲偏好：加分项 0/3",
+                                   "周五男甲偏好：性格偏好 2/3",
+                                   "周五男甲偏好：颜值气质：成熟稳重型 符合偏好",
+                                   "周五女甲偏好：加分项 1/3",
+                                   "同频亮点：煤球速配：焰游同路暖光（慢热相遇）；同频等级：底层冲突风险（62%）；希望你能非常接近；同频习惯非常接近",
+                                   "心情语义 3/15",
+                                   "综合分贪心补缺 · 综合 66 分（门槛≥55）"
+                               ],
+                   "recommendReason":  "本次匹配失败主要由于互动反馈样本不足，尚无法判定相处结果；关键行为信号为tuesday_match_feedback 样本有限；规则匹配与真实互动之间存在规则推断与线下互动结果尚待验证偏差。",
+                   "fitPoints":  [
+                                     "你们是「焰游同路暖光」组合（慢热相遇）",
+                                     "频率差异明显",
+                                     "把靠近方式和底线慢慢聊清楚。你们都有「务实存钱",
+                                     "边界清晰",
+                                     "同频看重合拍」的气质。沟通节奏都认同「有问题就该当时说清",
+                                     "拖着反而更伤关系」。吵架后处理方式都认同「先各自冷静一下"
+                                 ]
+               },
+    "canSubmitDateFeedback":  false,
+    "dateFeedbackOpensAt":  "2026-12-11T12:00:00.000Z",
+    "feedback":  {
+                     "submitted":  true,
+                     "consentSubmitted":  true,
+                     "dateFeedbackSubmitted":  true,
+                     "decision":  "reject",
+                     "consentTimeout":  true,
+                     "overallScore":  null,
+                     "emoji":  "😐",
+                     "continueInterest":  false,
+                     "scoreAppearance":  null,
+                     "scoreCommunication":  null,
+                     "scoreValues":  null,
+                     "interestedPoints":  "",
+                     "concernPoints":  "",
+                     "rejectReasons":  [
+                                           "consent_timeout"
+                                       ],
+                     "reportReason":  "",
+                     "complaintStatus":  null,
+                     "complaintStatusLabel":  null,
+                     "arrivalStatus":  null,
+                     "arrivalConfirmedAt":  null,
+                     "submittedAt":  "2026-12-06T10:55:50.733Z"
+                 },
+    "feedbackOptions":  {
+                            "rejectReasons":  [
+                                                  {
+                                                      "id":  "appearance_mismatch",
+                                                      "label":  "外貌条件不符合预期"
+                                                  },
+                                                  {
+                                                      "id":  "reality_gap",
+                                                      "label":  "现实条件有差距"
+                                                  },
+                                                  {
+                                                      "id":  "personality",
+                                                      "label":  "性格不合"
+                                                  },
+                                                  {
+                                                      "id":  "not_interested",
+                                                      "label":  "感觉对方不感兴趣"
+                                                  },
+                                                  {
+                                                      "id":  "values_gap",
+                                                      "label":  "价值观差异较大"
+                                                  },
+                                                  {
+                                                      "id":  "other",
+                                                      "label":  "其他原因"
+                                                  },
+                                                  {
+                                                      "id":  "communication",
+                                                      "label":  "沟通不顺畅"
+                                                  },
+                                                  {
+                                                      "id":  "not_attracted",
+                                                      "label":  "对方不吸引我"
+                                                  }
+                                              ],
+                            "consentRejectTypes":  [
+                                                       {
+                                                           "id":  "no_rematch",
+                                                           "label":  "不再匹配对方"
+                                                       },
+                                                       {
+                                                           "id":  "busy",
+                                                           "label":  "有事无法赴约"
+                                                       }
+                                                   ],
+                            "emojis":  [
+                                           "😞",
+                                           "😕",
+                                           "😐",
+                                           "🙂",
+                                           "😊"
+                                       ]
+                        },
+    "ai_consumer_layer":  {
+                              "match_reason_summary":  "本次匹配失败主要由于互动反馈样本不足，尚无法判定相处结果；关键行为信号为tuesday_match_feedback 样本有限；规则匹配与真实互动之间存在规则推断与线下互动结果尚待验证偏差。",
+                              "conversation_advice":  "以真诚问候开场，轻量了解对方近况；在获得真实反馈前避免过度解读",
+                              "risk_flags":  [
+                                                 "反馈表态：拒绝继续（超时未处理）",
+                                                 "仅有表态缺少互动细节，建议补充约会评分与感兴趣/顾虑点",
+                                                 "建议放慢节奏"
+                                             ],
+                              "mismatch_warnings":  [
+
+                                                    ],
+                              "key_match_points":  [
+                                                       "本周情绪氛围参考：A 本周心情：这周心情不错，期待认识同频的人；B 本周心情：这周有点忙，但愿意为对的人留时间"
+                                                   ],
+                              "learning_summary":  "本次匹配失败主要由于mood positive outcome negative；关键行为信号为积极心情表达与拒绝行为不一致；规则匹配与真实互动之间存在规则对照与反馈信号基本一致偏差。",
+                              "behavior_insights":  [
+                                                        "positive mood expression vs reject action",
+                                                        "积极心情表达与拒绝行为不一致",
+                                                        "mood positive outcome negative"
+                                                    ],
+                              "relationship_prediction":  {
+                                                              "success_probability":  22,
+                                                              "emotional_sync":  22
+                                                          },
+                              "explain_layer":  {
+                                                    "why_score_is_this":  "综合 66 分，硬性资料 34/35 是主要支撑；本周心情 3/15 相对偏弱；周五男甲→周五女甲：硬性 33/35 · 同频测评 22/35 · 偏好 8/15 · 心情 3/15 · 小计 66",
+                                                    "dominant_factors":  [
+                                                                             "硬性资料 34/35",
+                                                                             "同频测评 22/35"
+                                                                         ],
+                                                    "weak_factors":  [
+                                                                         "本周心情 3/15"
+                                                                     ]
+                                                },
+                              "next_week_explanation":  "",
+                              "confidence":  32,
+                              "sources":  [
+                                              "ai_match_learning_results",
+                                              "tuesday_match_feedback",
+                                              "engine_pair_breakdown"
+                                          ],
+                              "ready":  true,
+                              "displayNote":  "基于系统缓存生成，不影响匹配结果"
+                          },
+    "learning_ranked_candidates":  {
+                                       "ranked":  [
+                                                      {
+                                                          "memberId":  "MQ20261206MF01016C",
+                                                          "name":  "周五男甲",
+                                                          "score":  76,
+                                                          "engineRank":  1,
+                                                          "displayRank":  1,
+                                                          "learningBias":  -0.01,
+                                                          "scoreBand":  76,
+                                                          "features":  {
+                                                                           "communication":  0.8814285714285715,
+                                                                           "emotionalSync":  0.6325714285714286,
+                                                                           "values":  0.5022857142857142,
+                                                                           "responsiveness":  0.7,
+                                                                           "initiative":  0.14799999999999996
+                                                                       },
+                                                          "isPinnedMatch":  false,
+                                                          "rankDelta":  0
+                                                      },
+                                                      {
+                                                          "memberId":  "MQ20261206MF040428",
+                                                          "name":  "周五男丁",
+                                                          "score":  76,
+                                                          "engineRank":  2,
+                                                          "displayRank":  2,
+                                                          "learningBias":  -0.01,
+                                                          "scoreBand":  76,
+                                                          "features":  {
+                                                                           "communication":  0.7359523809523809,
+                                                                           "emotionalSync":  0.5737142857142857,
+                                                                           "values":  0.4808571428571428,
+                                                                           "responsiveness":  0.38333333333333336,
+                                                                           "initiative":  0.14083333333333334
+                                                                       },
+                                                          "isPinnedMatch":  false,
+                                                          "rankDelta":  0
+                                                      },
+                                                      {
+                                                          "memberId":  "MQ20261206MF03037D",
+                                                          "name":  "周五男丙",
+                                                          "score":  74,
+                                                          "engineRank":  3,
+                                                          "displayRank":  3,
+                                                          "learningBias":  -0.01,
+                                                          "scoreBand":  74,
+                                                          "features":  {
+                                                                           "communication":  0.8713333333333334,
+                                                                           "emotionalSync":  0.5940000000000001,
+                                                                           "values":  0.468,
+                                                                           "responsiveness":  0.5466666666666666,
+                                                                           "initiative":  0.08616666666666668
+                                                                       },
+                                                          "isPinnedMatch":  false,
+                                                          "rankDelta":  0
+                                                      },
+                                                      {
+                                                          "memberId":  "MQ20261206MF0202E9",
+                                                          "name":  "周五男乙",
+                                                          "score":  66,
+                                                          "engineRank":  4,
+                                                          "displayRank":  4,
+                                                          "learningBias":  -0.01,
+                                                          "scoreBand":  66,
+                                                          "features":  {
+                                                                           "communication":  0.6714523809523809,
+                                                                           "emotionalSync":  0.3737142857142857,
+                                                                           "values":  0.4308571428571429,
+                                                                           "responsiveness":  0.42833333333333334,
+                                                                           "initiative":  0.14083333333333334
+                                                                       },
+                                                          "isPinnedMatch":  false,
+                                                          "rankDelta":  0
+                                                      },
+                                                      {
+                                                          "memberId":  "MQ20261204A75A3F",
+                                                          "name":  "周五男甲",
+                                                          "score":  66,
+                                                          "engineRank":  5,
+                                                          "displayRank":  5,
+                                                          "learningBias":  -0.01,
+                                                          "scoreBand":  66,
+                                                          "features":  {
+                                                                           "communication":  0.5320476190476191,
+                                                                           "emotionalSync":  0.3682857142857143,
+                                                                           "values":  0.43514285714285716,
+                                                                           "responsiveness":  0.3566666666666667,
+                                                                           "initiative":  0.25366666666666665
+                                                                       },
+                                                          "isPinnedMatch":  true,
+                                                          "rankDelta":  0
+                                                      }
+                                                  ],
+                                       "meta":  {
+                                                    "layer":  "learning_bias_ranker",
+                                                    "pairingUnchanged":  true,
+                                                    "scoreBandSize":  1,
+                                                    "reorderedWithinBands":  0,
+                                                    "profileSource":  "memory_and_learning",
+                                                    "note":  "展示层 tie-break；engine score 与 pairing 未改动"
+                                                },
+                                       "preferenceProfile":  {
+                                                                 "weights":  {
+
+                                                                             },
+                                                                 "rejectSignalCount":  2,
+                                                                 "successSignalCount":  0,
+                                                                 "source":  "memory_and_learning"
+                                                             },
+                                       "note":  "展示层学习偏置排序；不影响配对结果与 engine score"
+                                   },
+    "ai_meta":  {
+                    "readOnly":  true,
+                    "llmInvoked":  false,
+                    "consumerVersion":  "v2",
+                    "sources":  [
+                                    "ai_match_learning_results",
+                                    "tuesday_match_feedback",
+                                    "engine_pair_breakdown"
+                                ],
+                    "ready":  true,
+                    "cacheHit":  "consumer_v2_compose",
+                    "method":  "db_cache_single_consumer",
+                    "learningBiasRank":  "applied"
+                },
+    "match_source":  "rule",
+    "schedule":  {
+                     "weekKey":  "2026-12-11",
+                     "custom":  true,
+                     "registration":  {
+                                          "start":  "2026/12/06 17:25",
+                                          "end":  "2026/12/06 18:25"
+                                      },
+                     "compute":  {
+                                     "start":  "2026/12/06 18:25",
+                                     "end":  "2026/12/06 19:25"
+                                 },
+                     "results":  {
+                                     "start":  "2026/12/06 19:25",
+                                     "end":  "2026/12/06 20:25"
+                                 },
+                     "confirmUsed":  true,
+                     "confirm":  {
+                                     "start":  "2026/12/06 19:25",
+                                     "end":  "2026/12/06 20:25"
+                                 },
+                     "meeting":  {
+                                     "start":  "2026/12/06 20:25",
+                                     "end":  "2026/12/11 20:00"
+                                 },
+                     "anchorDate":  "2026-12-11",
+                     "meetingWeekday":  5
+                 },
+    "scheduleCustom":  true,
+    "phase":  "results",
+    "phaseLabel":  "查看结果 / 意向确认"
+}

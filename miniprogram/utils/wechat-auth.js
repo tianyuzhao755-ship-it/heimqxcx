@@ -29,11 +29,11 @@ function isWechatConfigReady(config) {
   return !!(config.wechat && config.wechat.miniprogram);
 }
 
-async function fetchAuthConfig() {
+async function fetchAuthConfig(options) {
   if (!isWechatAuthEnabled()) {
     return { wechatReady: false, phoneBindViaWechat: false };
   }
-  return api.authConfig();
+  return api.authConfig(options);
 }
 
 async function ensureWechatLogin(options) {
@@ -44,12 +44,18 @@ async function ensureWechatLogin(options) {
   if (!options.force && session.hasWechatLogin()) {
     return { ready: true, cached: true };
   }
-  const config = await fetchAuthConfig();
+  const config = await fetchAuthConfig({ force: !!options.force });
   const ready = isWechatConfigReady(config);
   if (!ready) {
     const wechat = config && config.wechat;
-    if (wechat && wechat.configured === false) {
+    if (wechat && wechat.hasAppId === false) {
+      throw new Error("后台未配置微信小程序 AppID，请联系主理人");
+    }
+    if (wechat && wechat.hasSecret === false) {
       throw new Error("后台未配置微信小程序 AppSecret，请联系主理人");
+    }
+    if (wechat && wechat.configured === false) {
+      throw new Error("后台未配置微信小程序 AppID/AppSecret，请联系主理人");
     }
     throw new Error("微信小程序登录未配置，请联系主理人");
   }
@@ -83,9 +89,13 @@ async function refreshBindState() {
 }
 
 /**
- * 一次消耗 loginCode + phoneCode：已登记则直接登录，未登记返回 needRegister
+ * 一次消耗 loginCode + phoneCode：
+ * - 已登记：直接登录
+ * - 未登记且带了 name：创建并登录
+ * - 未登记且无 name：返回 needRegister
  */
-async function loginFromGetPhoneEvent(event) {
+async function loginFromGetPhoneEvent(event, extra) {
+  extra = extra || {};
   const extracted = authError.extractPhoneCodeEvent(event);
   if (!extracted.ok) {
     if (extracted.cancelled) {
@@ -101,11 +111,19 @@ async function loginFromGetPhoneEvent(event) {
     throw new Error("获取微信登录凭证失败");
   }
 
+  const payload = {
+    loginCode: loginRes.code,
+    phoneCode: extracted.code
+  };
+  if (extra.name) payload.name = String(extra.name).trim();
+  if (extra.gender) payload.gender = extra.gender;
+  if (extra.seekingType) payload.seekingType = extra.seekingType;
+  if (extra.birthYear) payload.birthYear = String(extra.birthYear);
+  if (extra.birthMonth) payload.birthMonth = String(extra.birthMonth);
+  if (extra.age) payload.age = String(extra.age);
+
   try {
-    const result = await api.miniprogramLogin({
-      loginCode: loginRes.code,
-      phoneCode: extracted.code
-    });
+    const result = await api.miniprogramLogin(payload);
     const phone =
       (result && result.session && result.session.phone) ||
       (result && result.member && result.member.profile && result.member.profile.phone) ||

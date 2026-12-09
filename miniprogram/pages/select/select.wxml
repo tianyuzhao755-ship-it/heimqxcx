@@ -1,0 +1,280 @@
+<view class="select-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
+  <view class="page-header select-nav" style="{{navStyle}}">
+    <view class="icon-btn" bindtap="goBack">←</view>
+    <text class="page-header-title text-accent">煤球伙伴</text>
+    <view class="icon-btn placeholder" />
+  </view>
+
+  <!-- Loading -->
+  <view wx:if="{{loading}}" class="select-gate">
+    <view class="gate-visual">
+      <view class="gate-orbit" />
+      <view class="gate-mutual">
+        <view class="gate-node left">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+        <view class="gate-exchange">
+          <view class="gate-exchange-line top" />
+          <view class="gate-exchange-line bottom" />
+          <view class="gate-exchange-pulse" />
+        </view>
+        <view class="gate-node right">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+      </view>
+    </view>
+    <text class="gate-kicker">COAL PARTNER</text>
+    <text class="gate-title">煤球伙伴</text>
+    <text class="gate-desc text-muted">正在检查本场状态…</text>
+  </view>
+
+  <!-- 填写线下活动 ID / 扫码进入 -->
+  <view wx:elif="{{needEventEntry}}" class="select-gate entry-gate">
+    <view class="gate-visual">
+      <view class="gate-orbit" />
+      <view class="gate-mutual">
+        <view class="gate-node left">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+        <view class="gate-exchange">
+          <view class="gate-exchange-line top" />
+          <view class="gate-exchange-line bottom" />
+          <view class="gate-exchange-pulse" />
+        </view>
+        <view class="gate-node right">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+      </view>
+    </view>
+    <text class="gate-kicker">COAL PARTNER</text>
+    <text class="gate-title">煤球伙伴</text>
+
+    <view class="entry-card card">
+      <text class="field-label">本次线下活动 ID</text>
+      <view class="event-id-field">
+        <input
+          class="event-id-input"
+          type="text"
+          maxlength="32"
+          placeholder="请输入线下活动 ID"
+          value="{{draftEventId}}"
+          bindinput="onDraftEventIdInput"
+          confirm-type="done"
+          bindconfirm="onConfirmEventId"
+        />
+        <view
+          class="event-id-scan-badge {{entryBusy ? 'disabled' : ''}}"
+          catchtap="onScanEventQr"
+          aria-role="button"
+          aria-label="扫码填入活动 ID"
+        >
+          <view class="scan-badge-icon" aria-hidden="true">
+            <view class="scan-corner tl" />
+            <view class="scan-corner tr" />
+            <view class="scan-corner bl" />
+            <view class="scan-corner br" />
+            <view class="scan-line" />
+          </view>
+        </view>
+      </view>
+      <text class="error" wx:if="{{eventIdError}}">{{eventIdError}}</text>
+      <view
+        class="btn-primary {{entryBusy ? 'disabled' : ''}}"
+        bindtap="onConfirmEventId"
+      >{{entryBusy ? '校验中…' : '进入选伙伴'}}</view>
+    </view>
+
+    <view class="gate-tips">
+      <view class="gate-tip">
+        <text class="gate-tip-dot text-accent">·</text>
+        <text class="gate-tip-text text-muted">活动 ID 由主理人现场公布或二维码提供</text>
+      </view>
+      <view class="gate-tip">
+        <text class="gate-tip-dot text-accent">·</text>
+        <text class="gate-tip-text text-muted">ID 不正确或未开放将无法进入</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 状态门禁（关闭 / 错误等） -->
+  <view wx:elif="{{gateKind}}" class="select-gate">
+    <view class="gate-visual">
+      <view class="gate-orbit" />
+      <view class="gate-mutual">
+        <view class="gate-node left">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+        <view class="gate-exchange">
+          <view class="gate-exchange-line top" />
+          <view class="gate-exchange-line bottom" />
+          <view class="gate-exchange-pulse" />
+        </view>
+        <view class="gate-node right">
+          <view class="gate-node-ring" />
+          <view class="gate-node-core" />
+        </view>
+      </view>
+    </view>
+    <text class="gate-kicker">{{gateKicker}}</text>
+    <text class="gate-title">{{gateTitle}}</text>
+    <text class="gate-desc text-muted">{{gateDesc}}</text>
+    <view class="gate-tips" wx:if="{{gateTips.length}}">
+      <view class="gate-tip" wx:for="{{gateTips}}" wx:key="*this">
+        <text class="gate-tip-dot text-accent">·</text>
+        <text class="gate-tip-text text-muted">{{item}}</text>
+      </view>
+    </view>
+    <view class="gate-actions">
+      <view class="btn-primary gate-btn" bindtap="backToEventEntry">重新输入活动 ID</view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="select-header">
+      <text class="header-kicker text-accent">COAL PARTNER</text>
+      <text class="header-title">煤球伙伴</text>
+      <view class="event-badge tag">{{eventTitle}}</view>
+      <view class="window-banner {{windowClosed ? 'closed' : 'open'}}" wx:if="{{windowBanner}}">{{windowBanner}}</view>
+      <view class="rules card" wx:if="{{!locked}}">
+        <text class="rules-title">选伙伴规则</text>
+        <text class="rule-item">男生只能选择女生编号，女生只能选择男生编号</text>
+        <text class="rule-item">最多选 {{maxPick}} 个，至少 1 个</text>
+        <text class="rule-item">仅双向选中会通知；单向不会告知对方</text>
+        <text class="rule-item">每个编号只能提交一次，提交后无法修改</text>
+      </view>
+    </view>
+
+    <view class="step-bar" wx:if="{{!locked}}">
+      <view class="step-dot {{step >= 1 ? 'on' : ''}}"></view>
+      <view class="step-dot {{step >= 2 ? 'on' : ''}}"></view>
+      <view class="step-dot {{step >= 3 ? 'on' : ''}}"></view>
+    </view>
+
+    <!-- Step 1 -->
+    <view class="card select-card" wx:if="{{!locked && step === 1}}">
+      <text class="card-title">① 确认你的编号</text>
+      <text class="card-sub text-muted">输入胸前编号并选择性别</text>
+      <input
+        class="num-input"
+        type="number"
+        maxlength="3"
+        placeholder="?"
+        value="{{myNumber}}"
+        disabled="{{locked}}"
+        bindinput="onNumberInput"
+      />
+      <view class="gender-row">
+        <view
+          class="gender-opt {{gender === '男' ? 'on' : ''}}"
+          data-gender="男"
+          bindtap="onGenderTap"
+        >男</view>
+        <view
+          class="gender-opt {{gender === '女' ? 'on' : ''}}"
+          data-gender="女"
+          bindtap="onGenderTap"
+        >女</view>
+      </view>
+      <text class="hint {{genderHintWarn ? 'warn' : ''}} text-muted">{{genderHint}}</text>
+      <text class="error" wx:if="{{error1}}">{{error1}}</text>
+      <view
+        class="btn-primary {{step1Busy ? 'disabled' : ''}}"
+        bindtap="onStep1"
+      >{{step1BtnText}}</view>
+    </view>
+
+    <!-- Step 2 -->
+    <view class="card select-card" wx:if="{{!locked && step === 2}}">
+      <text class="card-title">② 选煤球伙伴</text>
+      <text class="hint center text-muted">{{pickHint}}</text>
+      <text class="hint center text-muted">已选 <text class="text-accent pick-count">{{pickCount}}</text> / {{maxPick}}</text>
+      <view class="legend">
+        <view class="legend-item"><view class="dot m"></view>男生区</view>
+        <view class="legend-item"><view class="dot f"></view>女生区</view>
+      </view>
+      <view class="num-grid">
+        <view
+          wx:for="{{numberCells}}"
+          wx:key="num"
+          class="num-cell {{item.state}} {{item.selected ? 'selected' : ''}} {{item.isMale ? 'male' : 'female'}}"
+          data-num="{{item.num}}"
+          bindtap="onTogglePick"
+        >
+          <text class="cell-tag">{{item.isMale ? '男' : '女'}}</text>
+          <text class="cell-num">{{item.num}}</text>
+        </view>
+      </view>
+      <view class="chips">
+        <block wx:if="{{picks.length}}">
+          <view
+            wx:for="{{picks}}"
+            wx:for-item="pick"
+            wx:key="*this"
+            class="chip"
+            data-num="{{pick}}"
+            bindtap="onRemovePick"
+          >♥ {{pick}} ×</view>
+        </block>
+        <text wx:else class="hint text-muted">暂未选择</text>
+      </view>
+      <text class="error" wx:if="{{error2}}">{{error2}}</text>
+      <view
+        class="btn-primary {{!step2Ready ? 'disabled' : ''}}"
+        bindtap="onStep2Next"
+      >下一步 · 确认</view>
+      <view class="btn-secondary back-btn" bindtap="onBackTo1">返回改编号</view>
+    </view>
+
+    <!-- Step 3 -->
+    <view class="card select-card" wx:if="{{!locked && step === 3}}">
+      <text class="card-title">③ 确认提交</text>
+      <text class="card-sub text-muted">提交后不可更改选择，请仔细核对</text>
+      <view class="summary-box">
+        <text>编号 <text class="text-accent">{{confirmSummary.from}}</text>（{{confirmSummary.gender}}）</text>
+        <text>选中 <text class="text-accent">{{confirmSummary.picksText}}</text></text>
+      </view>
+      <text class="error" wx:if="{{error3}}">{{error3}}</text>
+      <view
+        class="btn-primary {{submitBusy ? 'disabled' : ''}}"
+        bindtap="onSubmit"
+      >{{submitBusy ? '提交中…' : '提交煤球伙伴'}}</view>
+      <view class="btn-secondary back-btn" bindtap="onBackTo2">返回修改</view>
+    </view>
+
+    <!-- Done -->
+    <view class="card select-card done-card" wx:if="{{locked}}">
+      <text class="done-icon">{{doneIcon}}</text>
+      <text class="done-title text-accent">{{doneTitle}}</text>
+      <text class="done-sub text-muted">{{doneSubtitle}}</text>
+
+      <view class="done-result">
+        <view class="done-result-block">
+          <text class="done-result-label">我的编号</text>
+          <view class="done-result-num-wrap">
+            <text class="done-result-num">{{doneFrom}}</text>
+            <text class="done-result-gender">{{doneGender}}</text>
+          </view>
+        </view>
+        <view class="done-result-divider" />
+        <view class="done-result-block">
+          <text class="done-result-label">选中的伙伴</text>
+          <view class="done-picks" wx:if="{{donePickList.length}}">
+            <text class="done-pick-chip" wx:for="{{donePickList}}" wx:key="*this">{{item}}</text>
+          </view>
+          <text wx:else class="done-result-empty">—</text>
+        </view>
+      </view>
+
+      <text class="lock-hint" wx:if="{{doneLockHint}}">挑选已截止，仅可查看本次提交结果</text>
+
+      <view class="btn-secondary done-entry-btn" bindtap="backToEventEntry">换一场继续</view>
+    </view>
+  </block>
+</view>
+
+<privacy-popup show="{{showPrivacyPopup}}" />

@@ -47,8 +47,11 @@ function mapAssessmentResult(assessment) {
     traits = highlights.slice(0, 3).join(" · ");
   } else if (axisTraits.length) {
     traits = axisTraits.slice(0, 4).join(" · ");
-  } else if (meiqiuType.code) {
-    traits = meiqiuType.code;
+  }
+
+  const code = meiqiuType.code || "";
+  if (traits && code && traits.replace(/\s/g, "") === code.replace(/\s/g, "")) {
+    traits = "";
   }
 
   const description =

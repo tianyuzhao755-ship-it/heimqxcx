@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>角色管理 · 管理后台</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="member.css?v=20260709-rbac-v6">
+  <script src="admin-build.js"></script>
+  <script src="admin-embed.js" data-admin-page="admin-roles"></script>
+</head>
+<body class="mq-admin" data-admin-page="admin-roles">
+  <main class="mq-admin-body mq-admin-users-page">
+    <header class="mq-admin-users-head">
+      <div>
+        <h1>角色管理</h1>
+        <p class="hint">配置角色可见菜单与数据范围；支持复制、启用/禁用</p>
+      </div>
+      <button type="button" class="btn-primary" id="btnCreateRole" hidden>+ 新增角色</button>
+    </header>
+
+    <section class="mq-card mq-admin-users-card">
+      <div id="roleTableWrap"><p class="hint">加载中…</p></div>
+    </section>
+  </main>
+
+  <div class="mq-admin-user-modal-backdrop hidden" id="roleModalBackdrop"></div>
+  <div class="mq-admin-user-modal mq-rbac-role-modal hidden" id="roleModal" role="dialog" aria-modal="true">
+    <div class="mq-admin-user-modal-head">
+      <h2 id="roleModalTitle">编辑角色</h2>
+      <button type="button" class="mq-drawer-close" id="roleModalClose">✕</button>
+    </div>
+    <form id="roleModalForm" class="mq-admin-user-modal-body">
+      <input type="hidden" id="editRoleId" value="">
+      <div class="mq-field">
+        <label class="mq-label" for="roleName">角色名称</label>
+        <input type="text" id="roleName" class="mq-input" required>
+      </div>
+      <div class="mq-field" id="fieldRoleCode">
+        <label class="mq-label" for="roleCode">角色编码</label>
+        <input type="text" id="roleCode" class="mq-input" pattern="[a-z][a-z0-9_]{1,48}" placeholder="如 matchmaker_lead">
+      </div>
+      <div class="mq-field">
+        <label class="mq-label" for="roleDesc">角色描述</label>
+        <textarea id="roleDesc" class="mq-input mq-textarea" rows="2"></textarea>
+      </div>
+      <div class="mq-field mq-rbac-form-row">
+        <div>
+          <label class="mq-label" for="roleSort">排序</label>
+          <input type="number" id="roleSort" class="mq-input" value="100">
+        </div>
+        <div>
+          <label class="mq-label" for="roleStatus">状态</label>
+          <select id="roleStatus" class="mq-input">
+            <option value="active">启用</option>
+            <option value="disabled">禁用</option>
+          </select>
+        </div>
+        <div>
+          <label class="mq-label" for="roleDataScope">数据权限</label>
+          <select id="roleDataScope" class="mq-input">
+            <option value="all">全部数据</option>
+            <option value="own">仅自己录入</option>
+            <option value="dept">本部门（预留）</option>
+          </select>
+        </div>
+      </div>
+      <div class="mq-admin-perm-section">
+        <div class="mq-admin-perm-head">
+          <h3>可见菜单</h3>
+        </div>
+        <p class="hint mq-field-hint">一级为模块、二级为页面；「管理平台」下三级 Tab 可单独控制显示（如会员库、现场录入）</p>
+        <div id="rolePermTreeWrap"><p class="hint">加载菜单项…</p></div>
+      </div>
+      <p class="error" id="roleModalError"></p>
+      <div class="mq-admin-user-modal-foot">
+        <button type="button" class="btn-secondary" id="roleModalCancel">取消</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="mq-admin-user-modal-backdrop hidden" id="roleUsersBackdrop"></div>
+  <div class="mq-admin-user-modal hidden" id="roleUsersModal" role="dialog" aria-modal="true">
+    <div class="mq-admin-user-modal-head">
+      <h2 id="roleUsersTitle">关联用户</h2>
+      <button type="button" class="mq-drawer-close" id="roleUsersClose">✕</button>
+    </div>
+    <div class="mq-admin-user-modal-body" id="roleUsersBody"><p class="hint">加载中…</p></div>
+  </div>
+
+  <script src="admin-auth-session.js"></script>
+  <script src="admin-session-restore.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js?v=20260709-rbac-v6"></script>
+  <script src="admin-permissions.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="admin-roles.js?v=20260709-rbac-v6"></script>
+</body>
+</html>

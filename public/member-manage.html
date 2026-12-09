@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="mobile.css">
-  <link rel="stylesheet" href="member.css?v=20260618-local-verify">
-  <link rel="stylesheet" href="member-features.css?v=20260611-match-redesign">
+  <link rel="stylesheet" href="member.css?v=20260707-pool-pagination-center">
+  <link rel="stylesheet" href="member-features.css?v=20260707-pool-pagination-center">
   <link rel="stylesheet" href="meiqiu-social-report.css?v=20260608-assess-ui">
 </head>
 <body class="mq-admin mq-manage" data-admin-page="member-manage">
@@ -24,7 +24,7 @@
 
     <div class="mq-admin-intro">
       <h1 class="mq-admin-title">相亲会员 · 管理平台</h1>
-      <p>资料管理 · 有效期 · 约会 · 智能匹配</p>
+      <p>资料管理 · 有效期 · 派对 · 智能匹配</p>
       <div id="adminNavMount"></div>
     </div>
 
@@ -43,7 +43,7 @@
         <button type="button" class="mq-tab on" data-tab="dashboard">概览</button>
         <button type="button" class="mq-tab" data-tab="members">会员库</button>
         <button type="button" class="mq-tab" data-tab="live">现场录入</button>
-        <button type="button" class="mq-tab" data-tab="dates">约会管理<span class="mq-tab-badge hidden" id="badgeTabDates" aria-hidden="true">0</span></button>
+        <button type="button" class="mq-tab" data-tab="dates">派对管理<span class="mq-tab-badge hidden" id="badgeTabDates" aria-hidden="true">0</span></button>
         <button type="button" class="mq-tab" data-tab="match">匹配</button>
       </nav>
 
@@ -91,7 +91,7 @@
             <div class="mq-dash-kpi-icon" aria-hidden="true">📅</div>
             <div class="mq-dash-kpi-body">
               <div class="n" id="kpiUpcoming">0</div>
-              <div class="l">即将约会</div>
+              <div class="l">即将派对</div>
               <div class="sub" id="kpiDatesSub">未来 7 天内</div>
             </div>
           </div>
@@ -117,7 +117,7 @@
           <div class="mq-card mq-dash-panel mq-dash-panel-remind">
             <div class="mq-dash-panel-chrome">
               <div class="mq-list-head">
-                <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 约会提醒</h2>
+                <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 派对提醒</h2>
                 <button type="button" class="mq-dash-head-btn" data-goto="dates">查看全部</button>
               </div>
               <p class="hint mq-dash-hint">未来 7 天内待进行 · 30 分钟内高亮 · 倒计时实时更新</p>
@@ -141,7 +141,7 @@
             <div class="mq-dash-bars" id="dashGrowthBars"></div>
           </div>
           <div class="mq-card mq-dash-panel mq-dash-chart-card">
-            <h3>约会状态</h3>
+            <h3>派对状态</h3>
             <div class="mq-dash-bars" id="dashDateStatusBars"></div>
           </div>
           <div class="mq-card mq-dash-panel mq-dash-chart-card">
@@ -171,8 +171,8 @@
             </a>
             <button type="button" class="mq-dash-quick" data-goto="dates" id="quickDates">
               <span class="ico" aria-hidden="true">💑</span>
-              <span class="t">安排约会</span>
-              <span class="d">创建与查看约会记录</span>
+              <span class="t">安排派对</span>
+              <span class="d">创建与查看派对记录</span>
               <span class="mq-badge mq-badge-pink mq-dash-quick-badge hidden" id="badgeQuickDates" aria-hidden="true">!</span>
             </button>
             <a class="mq-dash-quick mq-dash-quick-link" href="member-admin.html" target="_blank" rel="noopener">
@@ -229,10 +229,10 @@
                 <select id="fSource"><option value="">全部</option><option>线上登记</option><option>现场录入</option></select>
               </div>
               <div class="mq-field"><label>寻找</label>
-                <select id="fSeeking"><option value="">全部</option><option>认真恋爱</option><option>以结婚为前提交往</option><option>先交朋友，自然发展</option><option>同频社交，不设限</option></select>
+                <select id="fSeeking"><option value="">全部</option><option>积极社交</option><option>煤球随缘，不设限</option></select>
               </div>
               <div class="mq-field"><label>跟进状态</label>
-                <select id="mFollow"><option value="">全部</option><option>新登记</option><option>已联系</option><option>匹配中</option><option>约会中</option><option>已成功</option><option>暂停</option><option>黑名单</option></select>
+                <select id="mFollow"><option value="">全部</option><option>新登记</option><option>已联系</option><option>匹配中</option><option>派对中</option><option>已成功</option><option>暂停</option><option>黑名单</option></select>
               </div>
               <div class="mq-field"><label>性别</label>
                 <select id="mGender"><option value="">全部</option><option>男</option><option>女</option></select>
@@ -253,22 +253,7 @@
             <button type="button" class="link-btn" id="btnClearPoolFilter">清除全部筛选</button>
           </details>
           <div class="mq-pool-bar">
-            <span id="poolResultCount">共 0 条</span>
-            <label class="mq-page-size-label" for="poolPageSize">每页</label>
-            <select id="poolPageSize" class="mq-select mq-page-size-select" title="每页条数">
-              <option value="20" selected>20</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-            </select>
             <div class="mq-pool-bar-actions">
-              <select id="poolSort" class="mq-select mq-sort-select">
-                <option value="newest">登记 ↓</option>
-                <option value="oldest">登记 ↑</option>
-                <option value="follow">最近跟进</option>
-                <option value="expire">到期时间</option>
-                <option value="complete">资料完整度</option>
-                <option value="name">姓名</option>
-              </select>
               <div class="mq-view-toggle">
                 <button type="button" class="on" data-view="table" title="表格">☰</button>
                 <button type="button" data-view="card" title="卡片">▦</button>
@@ -287,8 +272,14 @@
               <thead>
                 <tr>
                   <th class="mq-col-check"><input type="checkbox" id="poolSelectAll" title="全选本页"></th>
-                  <th>会员</th><th>年龄</th><th>城市</th><th>硬件</th><th>寻找</th>
-                  <th>会员权益</th><th>跟进</th><th>资料</th><th>操作</th>
+                  <th class="mq-sort-th" data-sort="member" scope="col" aria-sort="none" tabindex="0">会员 <span class="mq-sort-icon" aria-hidden="true">↕</span></th>
+                  <th class="mq-sort-th" data-sort="age" scope="col" aria-sort="none" tabindex="0">年龄 <span class="mq-sort-icon" aria-hidden="true">↕</span></th>
+                  <th class="mq-sort-th" data-sort="city" scope="col" aria-sort="none" tabindex="0">城市 <span class="mq-sort-icon" aria-hidden="true">↕</span></th>
+                  <th>硬件</th><th>寻找</th>
+                  <th>会员权益</th>
+                  <th class="mq-sort-th" data-sort="follow" scope="col" aria-sort="none" tabindex="0">跟进 <span class="mq-sort-icon" aria-hidden="true">↕</span></th>
+                  <th class="mq-sort-th" data-sort="complete" scope="col" aria-sort="none" tabindex="0">资料 <span class="mq-sort-icon" aria-hidden="true">↕</span></th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody id="poolTableBody"></tbody>
@@ -296,7 +287,25 @@
           </div>
         </div>
         <div class="mq-pool-cards hidden" id="poolCardWrap"></div>
-        <div class="mq-pagination" id="poolPagination"></div>
+        <div class="mq-pool-pagination-bar" id="poolPagination">
+          <div class="mq-pool-pagination-inner">
+            <span class="mq-page-summary" id="poolResultCount">共 0 条</span>
+            <div class="mq-page-size-wrap">
+              <label class="mq-page-size-label" for="poolPageSize">每页</label>
+              <select id="poolPageSize" class="mq-select mq-page-size-select" title="每页条数">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input type="number" id="poolPageSizeCustom" class="mq-page-size-custom" min="1" max="100" placeholder="条" title="自定义每页条数" hidden>
+              <span class="mq-page-size-suffix">条</span>
+            </div>
+            <div class="mq-page-nav" id="poolPageNav" aria-label="分页导航"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 现场录入 -->
@@ -384,16 +393,16 @@
         </div>
       </section>
 
-      <!-- 约会管理 -->
+      <!-- 派对管理 -->
       <section class="mq-tab-panel" id="panel-dates">
         <div class="mq-dates-hero">
-          <h2 class="mq-dates-pane-heading">📅 约会管理</h2>
-          <p class="hint mq-dates-hero-sub">创建约会、跟进状态、双人采访记录</p>
+          <h2 class="mq-dates-pane-heading">📅 派对管理</h2>
+          <p class="hint mq-dates-hero-sub">创建派对、跟进状态、双人采访记录</p>
         </div>
 
         <div class="mq-dates-stats-strip">
-          <div class="mq-dates-stat"><div class="n" id="dateStatToday">0</div><div class="l">今日约会</div></div>
-          <div class="mq-dates-stat"><div class="n" id="dateStatWeek">0</div><div class="l">本周约会</div></div>
+          <div class="mq-dates-stat"><div class="n" id="dateStatToday">0</div><div class="l">今日派对</div></div>
+          <div class="mq-dates-stat"><div class="n" id="dateStatWeek">0</div><div class="l">本周派对</div></div>
           <div class="mq-dates-stat mq-dates-stat--warn"><div class="n" id="dateStatPending">0</div><div class="l">待进行</div></div>
           <div class="mq-dates-stat mq-dates-stat--ok"><div class="n" id="dateStatCompleted">0</div><div class="l">已完成</div></div>
         </div>
@@ -401,7 +410,7 @@
         <details class="mq-card mq-dates-panel mq-dates-create-card">
           <summary class="mq-dates-create-summary">
             <span class="mq-dates-create-ico" aria-hidden="true">💑</span>
-            <span class="mq-dates-create-label">新建约会</span>
+            <span class="mq-dates-create-label">新建派对</span>
             <span class="mq-dates-create-chevron" aria-hidden="true">›</span>
           </summary>
           <div class="mq-dates-create-body">
@@ -415,7 +424,7 @@
             </div>
             <div class="mq-field"><label>备注</label><input type="text" id="dateNotes"></div>
             <p class="hint" id="dateQuotaHint"></p>
-            <button type="button" class="btn-primary mq-dates-create-btn" id="btnCreateDate">创建约会</button>
+            <button type="button" class="btn-primary mq-dates-create-btn" id="btnCreateDate">创建派对</button>
             <div class="error" id="dateCreateMsg"></div>
           </div>
         </details>
@@ -424,7 +433,7 @@
           <div class="mq-dates-list-shell">
             <div class="mq-dates-list-head">
               <div class="mq-dates-list-head-main">
-                <h3 class="mq-dates-section-title">全部约会安排</h3>
+                <h3 class="mq-dates-section-title">全部派对安排</h3>
                 <span class="mq-dates-results-count" id="dateListCount">—</span>
                 <p class="hint mq-dates-list-hint">按时间由近到远 · 今天/明天/本周分组 · 30 分钟内高亮倒计时</p>
               </div>
@@ -436,7 +445,7 @@
                   <option value="50">50</option>
                   <option value="100">100</option>
                 </select>
-                <div class="mq-match-view-toggle mq-dates-view-toggle" id="dateViewToggle" role="group" aria-label="约会列表视图">
+                <div class="mq-match-view-toggle mq-dates-view-toggle" id="dateViewToggle" role="group" aria-label="派对列表视图">
                   <button type="button" class="mq-match-view-btn on" data-date-view="table" title="列表视图">☰ 列表</button>
                   <button type="button" class="mq-match-view-btn" data-date-view="card" title="卡牌视图">▦ 卡牌</button>
                 </div>
@@ -447,7 +456,7 @@
               <div class="mq-dates-toolbar mq-dash-filter-panel">
                 <div class="mq-match-filter-row mq-dates-query-status">
                   <span class="mq-match-filter-label">状态</span>
-                  <div class="mq-match-chips" id="dateStatusChips" role="group" aria-label="约会状态筛选">
+                  <div class="mq-match-chips" id="dateStatusChips" role="group" aria-label="派对状态筛选">
                     <button type="button" class="mq-chip-filter on" data-date-status="">全部</button>
                     <button type="button" class="mq-chip-filter" data-date-status="planned">待确认</button>
                     <button type="button" class="mq-chip-filter" data-date-status="confirmed">已确认</button>
@@ -466,7 +475,7 @@
                   <div class="mq-dates-query-field mq-dates-query-search">
                     <label class="mq-match-filter-label" for="dateFilterQ">搜索</label>
                     <div class="mq-dates-search-wrap mq-match-search-wrap">
-                      <input type="search" id="dateFilterQ" class="mq-dates-filter-search" placeholder="搜索姓名、会员 ID…" aria-label="搜索约会">
+                      <input type="search" id="dateFilterQ" class="mq-dates-filter-search" placeholder="搜索姓名、会员 ID…" aria-label="搜索派对">
                     </div>
                   </div>
                   <div class="mq-dates-query-field mq-dates-query-range">
@@ -513,7 +522,7 @@
               <div class="mq-dates-empty hidden" id="dateEmpty"></div>
               <div class="mq-dates-loading hidden" id="dateLoading"></div>
             </div>
-            <nav class="mq-match-results-pagination mq-pagination mq-dates-pagination" id="datePagination" aria-label="约会列表分页"></nav>
+            <nav class="mq-match-results-pagination mq-pagination mq-dates-pagination" id="datePagination" aria-label="派对列表分页"></nav>
           </div>
         </div>
       </section>
@@ -524,6 +533,7 @@
           <button type="button" class="mq-match-mode on" data-match-mode="suggest">为 TA 找推荐</button>
           <button type="button" class="mq-match-mode" data-match-mode="manual">手动配对</button>
           <button type="button" class="mq-match-mode" data-match-mode="recent">最近查看</button>
+          <button type="button" class="mq-match-mode" data-match-mode="copilot">Copilot 运营</button>
         </nav>
 
         <div class="mq-match-split">
@@ -661,6 +671,12 @@
                 <div class="mq-match-recent-list mq-match-recent-list-full hidden" id="matchRecentFullList"></div>
               </div>
             </div>
+
+            <div class="mq-card mq-match-panel mq-match-mode-panel hidden" id="matchModeCopilot" data-mode-panel="copilot">
+              <h2>📊 Copilot 运营看板</h2>
+              <p class="hint">采纳率、案例库、概率校准分桶与 Prompt A/B（不改配对算法）</p>
+              <div id="copilotAdminPanel" class="mq-copilot-admin-panel"></div>
+            </div>
           </div>
 
           <div class="mq-match-split-col">
@@ -692,13 +708,15 @@
     </div>
     <div class="mq-drawer-badges" id="drawerBadges"></div>
     <nav class="mq-drawer-tabs" id="drawerTabs">
-      <button type="button" class="on" data-dtab="profile">资料</button>
-      <button type="button" data-dtab="match">择偶</button>
-      <button type="button" data-dtab="assessment">测评</button>
-      <button type="button" data-dtab="suggestions">匹配建议</button>
-      <button type="button" data-dtab="photos">照片</button>
-      <button type="button" data-dtab="dates">约会记录</button>
-      <button type="button" data-dtab="follow">跟进</button>
+      <button type="button" class="on" data-dtab="profile" title="会员资料">资料</button>
+      <button type="button" data-dtab="match" title="择偶条件">择偶</button>
+      <button type="button" data-dtab="assessment" title="煤球测评">测评</button>
+      <button type="button" data-dtab="coal" title="煤球互动 · 聊天记录">煤球</button>
+      <button type="button" data-dtab="feedback" title="提个建议 · 用户反馈">建议</button>
+      <button type="button" data-dtab="suggestions" title="匹配建议">匹配</button>
+      <button type="button" data-dtab="photos" title="会员照片">照片</button>
+      <button type="button" data-dtab="dates" title="派对记录">派对</button>
+      <button type="button" data-dtab="follow" title="跟进记录">跟进</button>
     </nav>
     <div class="mq-drawer-body" id="drawerBody"></div>
     <div class="mq-drawer-foot">
@@ -707,12 +725,12 @@
     </div>
   </aside>
 
-  <!-- 约会详情抽屉 -->
+  <!-- 派对详情抽屉 -->
   <div class="mq-drawer-backdrop hidden" id="dateDrawerBackdrop"></div>
   <aside class="mq-drawer hidden" id="dateDrawer">
     <div class="mq-drawer-head">
       <div>
-        <h2 id="dateDrawerTitle">约会详情</h2>
+        <h2 id="dateDrawerTitle">派对详情</h2>
         <p id="dateDrawerSub">—</p>
       </div>
       <button type="button" class="mq-drawer-close" id="dateDrawerClose">✕</button>
@@ -777,9 +795,11 @@
   <script src="vendor/qrcode.min.js"></script>
   <script src="admin-pin-session.js"></script>
   <script src="member-api.js?v=20260618-photo-review"></script>
-  <script src="manage-api.js"></script>
-  <script src="assessment-view.js"></script>
-  <script src="member-pool.js?v=20260618-local-verify"></script>
-  <script src="member-manage.js?v=20260611-match-redesign"></script>
+  <script src="manage-api.js?v=20260703-copilot-v5"></script>
+  <script src="assessment-view.js?v=20260703-copilot-v5"></script>
+  <script src="copilot-admin.js?v=20260703-copilot-v5"></script>
+  <script src="match-copilot.js?v=20260703-practical-v1"></script>
+  <script src="member-pool.js?v=20260707-pool-sort-fix"></script>
+  <script src="member-manage.js?v=20260703-copilot-v5"></script>
 </body>
 </html>

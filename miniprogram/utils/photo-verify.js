@@ -1,4 +1,5 @@
 const localVerify = require("./photo-verify-local");
+const { getProfileApiBase } = require("./config");
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const SAMPLE_MAX_SIDE = 160;
@@ -14,6 +15,9 @@ function friendlyPhotoError(message) {
     [/格式|JPG|PNG|WebP/, "请上传 JPG、PNG 或 WebP 格式的照片。"],
     [/5MB|大小/, "单张照片请控制在 5MB 以内。"],
     [/空|无法读取/, "这张照片没有读到内容，请重新选择或拍摄一张。"],
+    [/无权上传|无法验证上传权限/, "照片上传权限校验失败，请重新保存资料后再试"],
+    [/未收到照片|照片未上传/, "照片没有传到服务器，请换一张 JPG/PNG 照片后重试"],
+    [/人脸|清晰人脸|真人/, raw],
     [/插画|海报|Logo|设计图|卡通|证件|文档|扫描/, raw]
   ];
   for (let i = 0; i < map.length; i += 1) {
@@ -24,11 +28,24 @@ function friendlyPhotoError(message) {
 
 function getFileInfo(filePath) {
   return new Promise((resolve, reject) => {
-    wx.getFileInfo({
-      filePath,
-      success: resolve,
-      fail: reject
-    });
+    const fs = wx.getFileSystemManager && wx.getFileSystemManager();
+    if (fs && typeof fs.getFileInfo === "function") {
+      fs.getFileInfo({
+        filePath,
+        success: resolve,
+        fail: reject
+      });
+      return;
+    }
+    if (typeof wx.getFileInfo === "function") {
+      wx.getFileInfo({
+        filePath,
+        success: resolve,
+        fail: reject
+      });
+      return;
+    }
+    reject(new Error("当前微信版本无法读取照片，请升级后重试"));
   });
 }
 
@@ -147,10 +164,99 @@ function verifyPhotoLocal(filePath) {
   });
 }
 
+function isNetworkVerifyError(err) {
+  const errMsg = String((err && err.errMsg) || (err && err.message) || "");
+  return /fail|timeout|network|abort|closed|reset|ssl|cert/i.test(errMsg);
+}
+
+let verifyEndpointAvailable = null;
+
+function isVerifyEndpointUnavailable(statusCode, data) {
+  const code = String((data && data.code) || "").toUpperCase();
+  return statusCode === 404 || statusCode === 501 || code === "NOT_FOUND";
+}
+
+function verifyPhotoRemote(filePath) {
+  return new Promise((resolve, reject) => {
+    wx.uploadFile({
+      url: `${getProfileApiBase()}/api/members/photos/verify`,
+      filePath,
+      name: "photo",
+      timeout: 120000,
+      success(res) {
+        let data = {};
+        try {
+          data = JSON.parse(res.data || "{}");
+        } catch (e) {}
+        if (isVerifyEndpointUnavailable(res.statusCode, data)) {
+          resolve({ endpointUnavailable: true, path: filePath });
+          return;
+        }
+        if (res.statusCode >= 200 && res.statusCode < 300 && data.ok) {
+          verifyEndpointAvailable = true;
+          resolve({
+            ok: true,
+            score: data.score || 0,
+            reason: data.reason || "",
+            provider: data.provider || "",
+            path: filePath
+          });
+          return;
+        }
+        verifyEndpointAvailable = true;
+        resolve({
+          ok: false,
+          score: data.score || 0,
+          reason: data.reason || data.error || "真人生活照检测未通过",
+          provider: data.provider || "",
+          path: filePath
+        });
+      },
+      fail(err) {
+        reject(err);
+      }
+    });
+  });
+}
+
+function verifyPhotoLocalWithPath(filePath) {
+  return verifyPhotoLocal(filePath).then((local) => {
+    if (!local.ok) return local;
+    return Object.assign({}, local, {
+      reason: local.reason || "照片已通过本地预检"
+    });
+  });
+}
+
 function verifyPhoto(filePath, knownSize) {
-  return preparePhotoForVerify(filePath, knownSize).then((preparedPath) =>
-    verifyPhotoLocal(preparedPath)
-  );
+  return preparePhotoForVerify(filePath, knownSize).then((preparedPath) => {
+    if (verifyEndpointAvailable === false) {
+      return verifyPhotoLocalWithPath(preparedPath);
+    }
+    return verifyPhotoRemote(preparedPath)
+      .then((remote) => {
+        if (remote && remote.endpointUnavailable) {
+          verifyEndpointAvailable = false;
+          return verifyPhotoLocalWithPath(preparedPath);
+        }
+        return remote;
+      })
+      .catch((err) => {
+        if (!isNetworkVerifyError(err)) throw err;
+        return verifyPhotoLocalWithPath(preparedPath).then((local) => {
+          if (local.ok) {
+            return Object.assign({}, local, {
+              reason: "网络不稳，已用本地预检；提交时服务端会再次校验"
+            });
+          }
+          throw new Error("无法连接照片检测服务，请检查网络后重试");
+        });
+      });
+  });
+}
+
+function preparePhotoForUpload(filePath, knownSize) {
+  return preparePhotoForVerify(filePath, knownSize);
 }
 
 module.exports = {
@@ -159,6 +265,8 @@ module.exports = {
   getFileInfo,
   compressImage,
   preparePhotoForVerify,
+  preparePhotoForUpload,
   verifyPhotoLocal,
+  verifyPhotoRemote,
   verifyPhoto
 };

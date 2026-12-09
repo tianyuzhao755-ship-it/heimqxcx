@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>煤球会员登记 · 嘿！煤球</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260722-register-utf8">
+  <link rel="stylesheet" href="match-preview.css?v=20260605">
+</head>
+<body class="mq-body" data-member-page="register">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+
+    <header class="mq-header">
+      <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false">
+      <span class="mq-brand-fallback" hidden>嘿！煤球</span>
+      <p class="mq-slogan-rotator" id="sloganRotator">加载中…</p>
+      <span class="mq-badge online">煤球会员登记</span>
+    </header>
+
+    <div id="memberNavMount"></div>
+
+    <div class="mq-offline-banner" id="offlineBanner" style="display:none" role="alert"></div>
+    <div class="mq-banner" id="eventLinkBanner" style="display:none" role="status"></div>
+
+    <!-- 登记表单 -->
+    <div id="formWrap" class="mq-register">
+      <div class="mq-register-intro" role="note">
+        <div class="mq-register-intro-row">
+          <span class="mq-register-intro-icon" aria-hidden="true">🔒</span>
+          <p class="mq-register-intro-privacy"><strong>资料保密</strong> · 仅用于煤球匹配，加密保存</p>
+        </div>
+        <div class="mq-register-intro-row mq-register-intro-philosophy">
+          <span class="mq-priority-badge">同频优先</span>
+          <p>三观与生活方式是主角，硬性条件作基础参考</p>
+        </div>
+      </div>
+      <div class="mq-steps mq-steps-reg" id="stepDots" aria-label="登记进度"></div>
+      <div class="mq-step-progress" aria-hidden="true">
+        <div class="mq-step-progress-fill" id="stepProgressFill"></div>
+      </div>
+      <div class="mq-step-label mq-step-label-reg">
+        <strong id="stepTitle">基础联系</strong>
+        <span id="stepCounter">第 1 步 · 共 6 步</span>
+      </div>
+
+      <!-- STEP 1 · 基础联系 -->
+      <div class="mq-card mq-card-step mq-card-step1" id="step1">
+        <div class="mq-step1-hero" role="presentation">
+          <div class="mq-step1-hero-deco" aria-hidden="true">
+            <span class="mq-step1-spark mq-step1-spark-a">✦</span>
+            <span class="mq-step1-spark mq-step1-spark-b">♥</span>
+            <span class="mq-step1-spark mq-step1-spark-c">✨</span>
+          </div>
+          <div class="mq-step1-hero-inner">
+            <img src="assets/mascot-160.webp" srcset="assets/mascot-160.webp 160w, assets/mascot-320.webp 320w" sizes="72px" alt="" class="mq-step1-mascot" width="64" height="64">
+            <div class="mq-step1-hero-text">
+              <span class="mq-step1-hero-badge">STEP 01 · 基础联系</span>
+              <p class="mq-step1-hero-title">嘿，新朋友 👋</p>
+              <p class="mq-step1-hero-copy">先从「你是谁」开始——接下来咱们会聊三观与生活方式，那才是煤球最看重的部分</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mq-step1-welcome" role="note">
+          <img src="assets/mascot-160.webp" srcset="assets/mascot-160.webp 160w, assets/mascot-320.webp 320w" sizes="72px" alt="" class="mq-step1-welcome-mascot" width="28" height="28" aria-hidden="true">
+          <p class="mq-step1-welcome-text"><strong>煤球说：</strong>这些信息只用于匹配和联系，加密保存、严格保密，放心填～</p>
+        </div>
+
+        <div class="mq-form-body mq-step1-form">
+          <section class="mq-step1-section" aria-labelledby="step1SectionIdentity">
+            <div class="mq-step1-section-head" id="step1SectionIdentity">
+              <span class="mq-step1-section-icon" aria-hidden="true">🪪</span>
+              <span class="mq-step1-section-title">认识一下你</span>
+            </div>
+            <div class="mq-step1-section-body">
+              <div class="mq-field">
+                <label><span class="mq-step1-label-icon" aria-hidden="true">👤</span> 姓名 <small>（活动 / 1v1 怎么称呼你）</small></label>
+                <input type="text" class="mq-input" id="name" placeholder="怎么称呼你" maxlength="32" autocomplete="name" required>
+              </div>
+              <div class="mq-field mq-field-seeking">
+                <label for="seekingType"><span class="mq-step1-label-icon" aria-hidden="true">💫</span> 煤球频率</label>
+                <select class="mq-select" id="seekingType" required>
+                  <option value="">请选择</option>
+                  <option>积极社交</option>
+                  <option>煤球随缘，不设限</option>
+                </select>
+                <p class="mq-field-hint" id="seekingModeHint">选好频率后，后面的问题会按你的目标自动展开或收起</p>
+              </div>
+              <div class="mq-field-row mq-step1-duo">
+                <div class="mq-field mq-field-gender">
+                  <label><span class="mq-step1-label-icon" aria-hidden="true">⚧</span> 性别</label>
+                  <select class="mq-select" id="gender" required>
+                    <option value="">请选择</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                  </select>
+                </div>
+                <div class="mq-field mq-field-birth">
+                  <label id="birthYearMonthLabel"><span class="mq-step1-label-icon" aria-hidden="true">🎂</span> 出生日期</label>
+                  <div class="mq-birth-ym" role="group" aria-labelledby="birthYearMonthLabel">
+                    <input type="text" class="mq-input mq-birth-ym-year" id="birthYearInput" name="birthYear" required aria-label="出生年份" placeholder="年份" inputmode="numeric" maxlength="4" autocomplete="bday-year">
+                    <input type="text" class="mq-input mq-birth-ym-month" id="birthMonthInput" name="birthMonth" required aria-label="出生月份" placeholder="月份" inputmode="numeric" maxlength="2" autocomplete="bday-month">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="mq-step1-section mq-step1-section-contact" aria-labelledby="step1SectionContact">
+            <div class="mq-step1-section-head" id="step1SectionContact">
+              <span class="mq-step1-section-icon" aria-hidden="true">📱</span>
+              <span class="mq-step1-section-title">怎么找到你</span>
+            </div>
+            <div class="mq-step1-section-body">
+              <div class="mq-field-row" id="eventLinkRow" style="display:none">
+                <div class="mq-field">
+                  <label>本场编号 <small>（互选联动）</small></label>
+                  <input type="text" class="mq-input mq-input-readonly" id="eventNumber" readonly placeholder="从互选页跳转自动填写">
+                </div>
+                <div class="mq-field">
+                  <label>活动 ID</label>
+                  <input type="text" class="mq-input mq-input-readonly" id="eventIdDisplay" readonly placeholder="自动填写">
+                </div>
+              </div>
+              <div class="mq-field-row">
+                <div class="mq-field">
+                  <label><span class="mq-step1-label-icon" aria-hidden="true">📞</span> 手机号 <small>（会员凭证）</small></label>
+                  <input type="tel" class="mq-input" id="phone" placeholder="11 位手机号" maxlength="11" inputmode="numeric" autocomplete="tel" required>
+                </div>
+                <div class="mq-field">
+                  <label><span class="mq-step1-label-icon" aria-hidden="true">💬</span> 微信号 <small>选填</small></label>
+                  <input type="text" class="mq-input" id="wechat" placeholder="方便煤球联系你" maxlength="64">
+                </div>
+              </div>
+              <p class="mq-step1-contact-hint">煤球会通过微信与你沟通匹配进展，手机号用于会员身份验证</p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- STEP 2 · 身体与城市（基础门槛） -->
+      <div class="mq-card mq-card-step hidden" id="step2">
+        <div class="mq-step-hero mq-step-hero--lite mq-step-hero--secondary">
+          <span class="mq-step-hero-badge">STEP 04 · 基础门槛</span>
+          <p class="mq-step-hero-title">身体与城市</p>
+          <p class="mq-step-hero-copy">这些是匹配的基础参考项，填清楚即可 —— 煤球更在意你前面说的三观与生活方式 📍</p>
+        </div>
+        <p class="mq-step-hero-note" role="note">
+          <span class="mq-step-philosophy-label">基础门槛</span>
+          城市与身体信息用于筛选基本契合度，不会盖过你的人格与三观。
+        </p>
+        <div class="mq-form-body">
+          <div class="mq-section-card mq-section-card-secondary mq-section-card-city">
+            <p class="mq-section-card-title">所在城市 <small>基础门槛</small></p>
+            <div class="mq-field-row mq-city-fields">
+              <div class="mq-field">
+                <label for="city">现居城市</label>
+                <p class="mq-field-hint">当前常住城市，如北京市、太原市</p>
+                <div class="mq-city-picker" data-city-mode="city">
+                  <input type="text" class="mq-input" id="city" name="city" placeholder="搜索或选择城市" autocomplete="off" aria-autocomplete="list" required>
+                </div>
+              </div>
+              <div class="mq-field">
+                <label for="address">详细地址</label>
+                <p class="mq-field-hint">填写到区即可，如小店区、朝阳区（不需门牌号）</p>
+                <input type="text" class="mq-input" id="address" name="address" placeholder="如：小店区" maxlength="128" autocomplete="street-address" required>
+              </div>
+              <div class="mq-field">
+                <label for="hometown">籍贯</label>
+                <p class="mq-field-hint">户籍所在省+市，如山西省太原市</p>
+                <div class="mq-city-picker" data-city-mode="hometown">
+                  <input type="text" class="mq-input" id="hometown" name="hometown" placeholder="搜索或选择籍贯" autocomplete="off" aria-autocomplete="list" required>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mq-section-card mq-section-card-secondary">
+            <p class="mq-section-card-title">身体与学历 <small>基础门槛</small></p>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>身高 (cm)</label>
+                <input type="number" class="mq-input" id="height" placeholder="175" min="140" max="220" required>
+              </div>
+              <div class="mq-field">
+                <label>体重 (kg) <small>选填</small></label>
+                <input type="number" class="mq-input" id="weight" placeholder="65" min="35" max="150">
+              </div>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>学历</label>
+                <select class="mq-select" id="education" required>
+                  <option value="">请选择</option>
+                  <option>博士</option>
+                  <option>硕士</option>
+                  <option>本科</option>
+                  <option>大专</option>
+                  <option>高中及以下</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>毕业院校</label>
+                <input type="text" class="mq-input" id="school" placeholder="选填" maxlength="64">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 · 职业与生活（基础门槛） -->
+      <div class="mq-card mq-card-step hidden" id="step3">
+        <div class="mq-step-hero mq-step-hero--lite mq-step-hero--secondary">
+          <span class="mq-step-hero-badge">STEP 05 · 基础门槛</span>
+          <p class="mq-step-hero-title">职业与生活状态</p>
+          <p class="mq-step-hero-copy">收入与资产是现实参考，但同频的节奏感比标签更重要 💼</p>
+        </div>
+        <p class="mq-step-hero-note" role="note">
+          <span class="mq-step-philosophy-label">基础门槛</span>
+          职业与经济信息帮助了解现实条件，匹配时仍以三观、生活方式与人格为先。
+        </p>
+        <div class="mq-form-body">
+          <div class="mq-section-card mq-section-card-secondary">
+            <p class="mq-section-card-title">职业与经济 <small>基础门槛</small></p>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>职业</label>
+                <input type="text" class="mq-input" id="occupation" placeholder="如：产品经理" maxlength="64" required>
+              </div>
+              <div class="mq-field">
+                <label>单位性质</label>
+                <select class="mq-select" id="industry">
+                  <option value="">选填</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field">
+              <label>年收入区间</label>
+              <select class="mq-select" id="income" required>
+                <option value="">选填</option>
+                <option>10 万以下</option>
+                <option>10～20 万</option>
+                <option>20～30 万</option>
+                <option>30～50 万</option>
+                <option>50～80 万</option>
+                <option>80 万以上</option>
+              </select>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label for="workPace">工作节奏</label>
+                <p class="mq-field-hint">帮助判断事业忙碌度与陪伴时间是否同频</p>
+                <select class="mq-select" id="workPace" required>
+                  <option value="">请选择</option>
+                  <option>规律稳定，较少加班</option>
+                  <option>偶有加班或出差</option>
+                  <option>经常加班或出差</option>
+                  <option>创业或高波动节奏</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label for="careerLovePriority">事业与感情优先级</label>
+                <p class="mq-field-hint">匹配时用于判断当前人生阶段是否合拍</p>
+                <select class="mq-select" id="careerLovePriority" required>
+                  <option value="">请选择</option>
+                  <option>事业阶段优先</option>
+                  <option>感情与生活优先</option>
+                  <option>两者尽量平衡</option>
+                  <option>看阶段灵活调整</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field">
+              <label for="nearTermFocus">近几年轻重心 <small>选填</small></label>
+              <p class="mq-field-hint">比「职业规划」长文更清晰，方便判断人生阶段</p>
+              <select class="mq-select" id="nearTermFocus">
+                <option value="">选填</option>
+                <option>深耕本地，稳定发展</option>
+                <option>可能工作调动或城市变化</option>
+                <option>希望尽快稳定成家</option>
+                <option>创业或事业冲刺期</option>
+                <option>先提升自己，再谈长期</option>
+              </select>
+            </div>
+          </div>
+          <div class="mq-section-card mq-section-card-secondary">
+            <p class="mq-section-card-title">家庭与资产 <small>选填 · 基础参考</small></p>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>婚姻状况</label>
+                <select class="mq-select" id="marital" required>
+                  <option value="">请选择</option>
+                  <option>未婚</option>
+                  <option>离异</option>
+                  <option>丧偶</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>子女情况</label>
+                <select class="mq-select" id="children">
+                  <option value="">选填</option>
+                  <option>无</option>
+                  <option>有（不同住）</option>
+                  <option>有（同住）</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>住房情况</label>
+                <select class="mq-select" id="housing">
+                  <option value="">选填</option>
+                  <option>自有</option>
+                  <option>与父母同住</option>
+                  <option>租房</option>
+                  <option>计划购房</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>车辆</label>
+                <select class="mq-select" id="car">
+                  <option value="">选填</option>
+                  <option>无</option>
+                  <option>有</option>
+                  <option>计划购买</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 · 三观人格 -->
+      <div class="mq-card mq-card-step hidden" id="step4">
+        <div class="mq-step-hero mq-step-hero--lite mq-step-hero--priority">
+          <div class="mq-step-hero-badges">
+            <span class="mq-priority-badge">煤球最看重</span>
+            <span class="mq-priority-badge mq-priority-badge-alt">同频优先</span>
+          </div>
+          <span class="mq-step-hero-badge">STEP 02 · 三观与人格</span>
+          <p class="mq-step-hero-title">煤球匹配核心</p>
+          <p class="mq-step-hero-copy">条件可以商量，三观得先对得上 —— 这是煤球判断是否「同频」的第一依据 🔥</p>
+        </div>
+        <p class="mq-step-hero-note mq-step-hero-note--priority" role="note">
+          选几个最像你的人格标签即可，精准比全选更有用。
+        </p>
+        <div class="mq-form-body">
+          <div class="mq-section-card mq-section-card-priority mq-reg-personality-card">
+            <p class="mq-section-card-title">人格标签 <span class="mq-inline-badge">煤球最看重</span></p>
+            <div class="mq-field">
+              <label for="mbti">MBTI <small>选填 · 辅助参考</small></label>
+              <p class="mq-field-hint">MBTI 只做沟通风格参考，不替代煤球三观测评</p>
+              <select class="mq-select" id="mbti">
+                <option value="">暂不确定</option>
+                <option>INTJ</option>
+                <option>INTP</option>
+                <option>ENTJ</option>
+                <option>ENTP</option>
+                <option>INFJ</option>
+                <option>INFP</option>
+                <option>ENFJ</option>
+                <option>ENFP</option>
+                <option>ISTJ</option>
+                <option>ISFJ</option>
+                <option>ESTJ</option>
+                <option>ESFJ</option>
+                <option>ISTP</option>
+                <option>ISFP</option>
+                <option>ESTP</option>
+                <option>ESFP</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <div class="mq-tag-field-head">
+                <label>选几个最像你的</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/5</span>
+              </div>
+              <p class="mq-field-hint">最多 5 个 · 点选切换</p>
+              <div class="mq-tag-grid" id="personalityTags"></div>
+            </div>
+            <div class="mq-field">
+              <label for="personalityDesc">自我描述 <small>选填</small></label>
+              <p class="mq-field-hint">几句话介绍真实的你，方便 TA 快速了解</p>
+              <textarea class="mq-textarea" id="personalityDesc" placeholder="如：慢热但靠谱，喜欢宅家看书，周末也会出门探店…" maxlength="800" rows="3"></textarea>
+            </div>
+            <div class="mq-field">
+              <label for="feelsLovedDesc">感受到被爱 <small>选填</small></label>
+              <p class="mq-field-hint">在一段亲密关系中，什么会让你真正感受到被爱、被理解？请结合自己的经历或想法简单描述。</p>
+              <textarea class="mq-textarea" id="feelsLovedDesc" placeholder="如：被认真倾听、被记得小细节、困难时有人并肩…" maxlength="800" rows="3"></textarea>
+            </div>
+            <div class="mq-field">
+              <label for="feelsInsecureDesc">失望与不安 <small>选填</small></label>
+              <p class="mq-field-hint">在感情中，什么事情最容易让你感到失望或没有安全感？为什么？</p>
+              <textarea class="mq-textarea" id="feelsInsecureDesc" placeholder="如：长期冷处理、承诺反复变卦、重要时刻缺席…" maxlength="800" rows="3"></textarea>
+            </div>
+          </div>
+
+          <div class="mq-section-card mq-section-card-priority mq-reg-emotion-card mq-seek-group" data-seek-group="romanceEmotion">
+            <p class="mq-section-card-title">情感经历与真诚 <span class="mq-inline-badge">同频优先</span></p>
+            <p class="mq-section-card-lead">煤球更在意你是否真诚、是否愿意认真经营关系——不必炫耀情史，说清节奏与期待即可。</p>
+            <div class="mq-field">
+              <label for="loveExperience">恋爱经历</label>
+              <p class="mq-field-hint">帮助判断相处节奏与成熟度，不作道德评判</p>
+              <select class="mq-select" id="loveExperience">
+                <option value="">请选择</option>
+                <option>尚未认真恋爱过</option>
+                <option>有过短暂恋爱</option>
+                <option>有过稳定恋爱</option>
+                <option>有过较长恋爱经历</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <label for="sincerityStyle">对真诚相处的期待</label>
+              <p class="mq-field-hint">煤球调性：先对齐「怎么认真对待彼此」</p>
+              <select class="mq-select" id="sincerityStyle">
+                <option value="">请选择</option>
+                <option>坦诚直接，说到做到</option>
+                <option>慢慢了解，用行动证明</option>
+                <option>重视承诺与边界</option>
+                <option>先做朋友，再谈认真</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <label for="relationshipInsight">从过往里想带进下一段的 <small>选填</small></label>
+              <p class="mq-field-hint">不必细数前任；写你学到的、想坚持的即可</p>
+              <textarea class="mq-textarea" id="relationshipInsight" placeholder="如：更愿意及时沟通，而不是冷战；希望双方都把承诺当回事…" maxlength="800" rows="3"></textarea>
+            </div>
+            <div class="mq-field">
+              <label for="idealRelationship">理想相处是什么样的 <small>选填</small></label>
+              <p class="mq-field-hint">日常、聊天、见面节奏都可以写——越具体越容易遇见聊得来的人</p>
+              <textarea class="mq-textarea" id="idealRelationship" placeholder="如：工作日有适度消息往来，周末能一起做饭或散步；吵架后愿意复盘，不翻旧账…" maxlength="800" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5 · 生活方式 -->
+      <div class="mq-card mq-card-step hidden" id="step5">
+        <div class="mq-step-hero mq-step-hero--lite mq-step-hero--priority">
+          <div class="mq-step-hero-badges">
+            <span class="mq-priority-badge">煤球最看重</span>
+            <span class="mq-priority-badge mq-priority-badge-alt">生活方式契合</span>
+          </div>
+          <span class="mq-step-hero-badge">STEP 03 · 生活方式</span>
+          <p class="mq-step-hero-title">日常能不能同频</p>
+          <p class="mq-step-hero-copy">爱好与日常习惯 —— 几句话，比一百个硬性标签更有温度 💛</p>
+        </div>
+        <p class="mq-step-hero-note mq-step-hero-note--priority" role="note">
+          生活方式契合是煤球第二看重的维度。真实描述你的日常，更容易遇见节奏合拍的人。
+        </p>
+        <div class="mq-form-body">
+          <div class="mq-section-card mq-section-card-priority">
+            <p class="mq-section-card-title">日常习惯 <span class="mq-inline-badge">同频优先</span></p>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>吸烟习惯</label>
+                <select class="mq-select" id="smoking" required>
+                  <option value="">选填</option>
+                  <option>不吸烟</option>
+                  <option>偶尔</option>
+                  <option>经常</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>饮酒习惯</label>
+                <select class="mq-select" id="drinking" required>
+                  <option value="">选填</option>
+                  <option>不喝</option>
+                  <option>社交场合</option>
+                  <option>经常</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>作息习惯</label>
+                <select class="mq-select" id="sleepSchedule" required>
+                  <option value="">请选择</option>
+                  <option>早睡早起</option>
+                  <option>正常作息</option>
+                  <option>夜猫子</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>饮食习惯</label>
+                <select class="mq-select" id="dietHabit" required>
+                  <option value="">请选择</option>
+                  <option>清淡饮食</option>
+                  <option>均衡饮食</option>
+                  <option>重口味</option>
+                  <option>偏素食</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label>运动习惯</label>
+                <select class="mq-select" id="fitnessHabit" required>
+                  <option value="">请选择</option>
+                  <option>经常运动</option>
+                  <option>偶尔运动</option>
+                  <option>很少运动</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>宠物态度</label>
+                <select class="mq-select" id="petAttitude" required>
+                  <option value="">请选择</option>
+                  <option>喜欢宠物</option>
+                  <option>可以接受</option>
+                  <option>不喜欢</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field">
+              <label>社交习惯</label>
+              <select class="mq-select" id="socialHabit" required>
+                <option value="">请选择</option>
+                <option>爱宅家</option>
+                <option>爱社交</option>
+                <option>均衡型</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <div class="mq-tag-field-head">
+                <label>兴趣爱好</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/6</span>
+              </div>
+              <p class="mq-field-hint">最多 6 个 · 下方可补充其他兴趣</p>
+              <div class="mq-tag-grid" id="hobbyTags"></div>
+              <input type="text" class="mq-input" id="hobbiesCustom" placeholder="其他兴趣（选填，顿号分隔）" maxlength="200">
+            </div>
+          </div>
+          <div class="mq-section-card mq-section-card-priority">
+            <p class="mq-section-card-title">社交偏好 <span class="mq-inline-badge">同频优先</span></p>
+            <div class="mq-field">
+              <div class="mq-tag-field-head">
+                <label>社交偏好</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/3</span>
+              </div>
+              <p class="mq-field-hint">最多 3 个 · 点选切换</p>
+              <div class="mq-tag-grid" id="socialPrefTags"></div>
+            </div>
+            <div class="mq-field">
+              <label for="socialMeetupPref">见面形式偏好</label>
+              <p class="mq-field-hint">你更倾向怎样的线下见面节奏</p>
+              <select class="mq-select" id="socialMeetupPref" required>
+                <option value="">请选择</option>
+                <option>优先两人单独派对</option>
+                <option>优先 3-5 人小团体聚会</option>
+                <option>优先 多人团体聚会</option>
+                <option>均可，看情况安排</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <label for="favoriteOfflineActivities">具体喜欢的线下活动 / 煤球往期活动 <small>选填</small></label>
+              <p class="mq-field-hint">写你常去或期待的线下玩法，也可写煤球往期活动名</p>
+              <textarea class="mq-textarea" id="favoriteOfflineActivities" placeholder="如：周末徒步、探店咖啡、桌游剧本杀、煤球往期某某活动…" maxlength="500" rows="3"></textarea>
+            </div>
+            <div class="mq-field">
+              <label for="onlineSocialStyle">线上社交相处方式</label>
+              <select class="mq-select" id="onlineSocialStyle" required>
+                <option value="">请选择</option>
+                <option>喜欢日常碎片化闲聊，随时分享琐事</option>
+                <option>佛系极简，有事说事，不闲聊尬聊</option>
+                <option>偏爱发语音条，不爱打长文字</option>
+                <option>习惯简短文字 + 表情包回复</option>
+                <option>喜欢偶尔视频通话、语音长聊</option>
+                <option>白天各自忙碌，只睡前固定简单聊天</option>
+                <option>不爱线上长时间聊天，更倾向线下见面沟通</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <div class="mq-tag-field-head">
+                <label>两个人相处沟通模式</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/4</span>
+              </div>
+              <p class="mq-field-hint">多选 · 最多 4 个</p>
+              <div class="mq-tag-grid" id="duoCommModeTags"></div>
+            </div>
+            <div class="mq-field">
+              <label for="datingSpendStyle">派对消费观念</label>
+              <select class="mq-select" id="datingSpendStyle" required>
+                <option value="">请选择</option>
+                <option>全程 AA 制</option>
+                <option>轮流买单</option>
+                <option>大额分摊，小额不计较</option>
+                <option>男方主要承担</option>
+              </select>
+            </div>
+            <div class="mq-field">
+              <div class="mq-tag-field-head">
+                <label>排斥 / 避雷社交方式</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/5</span>
+              </div>
+              <p class="mq-field-hint">勾选你明显不适的方式 · 可不选</p>
+              <div class="mq-tag-grid" id="socialAvoidTags"></div>
+            </div>
+          </div>
+          <div class="mq-section-card mq-section-card-priority">
+            <p class="mq-section-card-title">个人照片 <span class="mq-inline-badge">必填</span></p>
+            <div class="mq-field" id="photoField">
+              <label>本人生活照 <small>（至少 1 张，最多 6 张）</small></label>
+              <p class="mq-photo-hint">本人生活照 · JPG / PNG / WebP · 超过 5MB 将自动压缩</p>
+              <div class="mq-photo-actions">
+                <label class="mq-btn mq-btn-secondary mq-photo-pick">
+                  📷 拍照
+                  <input type="file" id="photoCamera" accept="image/*" capture="user" hidden multiple>
+                </label>
+                <label class="mq-btn mq-btn-secondary mq-photo-pick">
+                  🖼 相册
+                  <input type="file" id="photoAlbum" accept="image/jpeg,image/png,image/webp,image/*" hidden multiple>
+                </label>
+              </div>
+              <div class="mq-photo-grid" id="photoGrid" aria-live="polite"></div>
+              <p class="mq-photo-msg" id="photoMsg"></p>
+              <div class="mq-field mq-appearance-self-field" id="appearanceTypeField">
+                <label for="appearanceType">我的气质风格</label>
+                <p class="mq-field-hint">对照上方照片，选最贴近你日常形象的一项，用于气质匹配参考（不是颜值打分）</p>
+                <select class="mq-select" id="appearanceType" required>
+                  <option value="">请先选择性别</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 6 · 规划与同频期待 -->
+      <div class="mq-card mq-card-step hidden" id="step6">
+        <div class="mq-step-hero mq-step-hero--lite mq-step-hero--default">
+          <span class="mq-step-hero-badge">STEP 06 · 规划与同频期待</span>
+          <p class="mq-step-hero-title">相处规划与同频期待</p>
+          <p class="mq-step-hero-copy">先想清楚你要怎样的同频，再补充基础门槛 —— 不将就，也不等完美 💫</p>
+        </div>
+        <div class="mq-form-body">
+          <div class="mq-banner mq-register-tip mq-register-tip-priority" id="partnerMirrorStrip" role="status">
+            先填同频期待 · 条件偏好可展开后补充
+          </div>
+
+          <div class="mq-section-card mq-reg-plan-card mq-seek-group" data-seek-group="relationshipPlan">
+            <p class="mq-section-card-title">我的相处规划</p>
+            <div class="mq-field-row">
+              <div class="mq-field">
+                <label id="labelAcceptLongDistance">接受异地吗？</label>
+                <select class="mq-select" id="acceptLongDistance" required>
+                  <option value="">选填</option>
+                  <option>可以</option>
+                  <option>短期可以</option>
+                  <option>不接受</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label id="labelMarriagePlan">长期关系计划</label>
+                <input type="text" class="mq-input" id="marriagePlan" placeholder="如：1～2 年内考虑稳定关系" maxlength="200" required>
+              </div>
+            </div>
+            <div class="mq-field">
+              <label id="labelWantChildren">关于孩子 <small>（你自己的意愿）</small></label>
+              <select class="mq-select" id="wantChildren" required>
+                <option value="">选填</option>
+                <option>想要</option>
+                <option>不想要</option>
+                <option>看情况</option>
+                <option>已有</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mq-section-card mq-section-card-priority">
+            <p class="mq-section-card-title">长期相处偏好 <span class="mq-inline-badge">相处参考</span></p>
+            <div class="mq-field mq-seek-group" data-seek-group="romanceTags">
+              <div class="mq-tag-field-head">
+                <label>情感表达方式</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/3</span>
+              </div>
+              <p class="mq-field-hint">参考「爱的五种语言」，5 选 3 · 点选切换</p>
+              <div class="mq-tag-grid" id="loveLanguageTags"></div>
+            </div>
+            <div class="mq-field mq-seek-group" data-seek-group="romanceTags">
+              <div class="mq-tag-field-head">
+                <label>冲突处理方式</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/2</span>
+              </div>
+              <p class="mq-field-hint">5 选 2 · 点选切换</p>
+              <div class="mq-tag-grid" id="conflictStyleTags"></div>
+            </div>
+            <div class="mq-field mq-seek-group" data-seek-group="communicationPace">
+              <label for="communicationPace" id="labelCommunicationPace">沟通与相处节奏</label>
+              <p class="mq-field-hint">「聊得来」很大程度取决于节奏是否同频</p>
+              <select class="mq-select" id="communicationPace">
+                <option value="">请选择</option>
+                <option>喜欢高频聊天，有事没事都想分享</option>
+                <option>适度交流，看感觉与双方状态</option>
+                <option>见面交流为主，文字不多也正常</option>
+                <option>文字慢热但认真，不喜欢敷衍回复</option>
+              </select>
+            </div>
+            <div class="mq-field-row mq-seek-group" data-seek-group="familyMoney">
+              <div class="mq-field">
+                <label>家庭边界</label>
+                <select class="mq-select" id="familyBoundary" required>
+                  <option value="">选填</option>
+                  <option>小家庭自己做决定</option>
+                  <option>尊重父母但保持边界</option>
+                  <option>愿意多听父母意见</option>
+                  <option>边界越清晰越好</option>
+                  <option>看具体事情沟通</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>金钱安排</label>
+                <select class="mq-select" id="moneyStyle" required>
+                  <option value="">选填</option>
+                  <option>共同规划大账</option>
+                  <option>各自独立管理</option>
+                  <option>重大支出一起商量</option>
+                  <option>谁擅长谁多负责</option>
+                  <option>舒服开心更重要</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="mq-section-card mq-section-card-priority mq-reg-sync-block">
+            <p class="mq-section-card-title">同频期待 <span class="mq-inline-badge">煤球最看重</span></p>
+            <p class="mq-section-card-lead"><strong>性格期待</strong>对应 TA 的人格与自述，<strong>加分项</strong>对应兴趣与生活方式；<strong>气质期待</strong>在下方「条件偏好」中与你的气质风格呼应。</p>
+            <div class="mq-reg-tag-rows">
+              <div class="mq-field mq-reg-tag-row">
+                <div class="mq-tag-field-head">
+                  <label>期待 TA 的性格标签</label>
+                  <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/5</span>
+                </div>
+                <p class="mq-field-hint">最多 5 个 · 同频优先</p>
+                <div class="mq-tag-grid" id="partnerPersonalityTags"></div>
+              </div>
+              <div class="mq-field mq-reg-tag-row">
+                <div class="mq-tag-field-head">
+                  <label>加分项</label>
+                  <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/4</span>
+                </div>
+                <p class="mq-field-hint">最多 4 个 · 对应兴趣、生活习惯等加分维度</p>
+                <div class="mq-tag-grid" id="niceToHaveTags"></div>
+              </div>
+            </div>
+          </div>
+
+          <details class="mq-section-collapse mq-reg-prefs-collapse" id="partnerHardPrefs">
+            <summary class="mq-section-collapse-head">条件偏好 <small>选填 · 与基础资料对应</small></summary>
+            <div class="mq-section-collapse-body">
+            <p class="mq-prefs-hint" id="partnerPrefsHint" role="note">请至少填写 1～2 项条件偏好，煤球也会帮你把关基础门槛</p>
+            <div class="mq-prefs-grid">
+              <div class="mq-field mq-field-range" id="partnerAgeField">
+                <label>期望年龄</label>
+                <p class="mq-field-hint" id="hintPartnerAge">填写可接受的年龄区间，如 28～35 岁；只填一侧表示「以上」或「以下」（选填）</p>
+                <p class="mq-rel-self" id="partnerAgeCtx" hidden></p>
+                <div class="mq-rel-range">
+                  <div class="mq-rel-range-row">
+                    <div class="mq-rel-group">
+                      <span class="mq-rel-label">最小</span>
+                      <input type="number" class="mq-input mq-rel-input" id="partnerAgeMinInput" min="18" max="70" inputmode="numeric" placeholder="28" aria-label="期望年龄最小值">
+                      <span class="mq-rel-unit">岁</span>
+                    </div>
+                    <span class="mq-range-sep" aria-hidden="true">～</span>
+                    <div class="mq-rel-group">
+                      <span class="mq-rel-label">最大</span>
+                      <input type="number" class="mq-input mq-rel-input" id="partnerAgeMaxInput" min="18" max="70" inputmode="numeric" placeholder="35" aria-label="期望年龄最大值">
+                      <span class="mq-rel-unit">岁</span>
+                    </div>
+                  </div>
+                  <p class="mq-rel-summary" id="partnerAgeSummary" aria-live="polite"></p>
+                </div>
+                <input type="hidden" id="partnerAgeMin" value="">
+                <input type="hidden" id="partnerAgeMax" value="">
+              </div>
+              <div class="mq-field mq-field-range" id="partnerHeightField">
+                <label>期望身高 (cm)</label>
+                <p class="mq-field-hint" id="hintPartnerHeight">填写可接受的身高区间，如 165～180 cm；只填一侧表示「以上」或「以下」（选填）</p>
+                <p class="mq-rel-self" id="partnerHeightCtx" hidden></p>
+                <div class="mq-rel-range">
+                  <div class="mq-rel-range-row">
+                    <div class="mq-rel-group">
+                      <span class="mq-rel-label">最低</span>
+                      <input type="number" class="mq-input mq-rel-input" id="partnerHeightMinInput" min="140" max="220" inputmode="numeric" placeholder="165" aria-label="期望身高最低值">
+                      <span class="mq-rel-unit">cm</span>
+                    </div>
+                    <span class="mq-range-sep" aria-hidden="true">～</span>
+                    <div class="mq-rel-group">
+                      <span class="mq-rel-label">最高</span>
+                      <input type="number" class="mq-input mq-rel-input" id="partnerHeightMaxInput" min="140" max="220" inputmode="numeric" placeholder="180" aria-label="期望身高最高值">
+                      <span class="mq-rel-unit">cm</span>
+                    </div>
+                  </div>
+                  <p class="mq-rel-summary" id="partnerHeightSummary" aria-live="polite"></p>
+                </div>
+                <input type="hidden" id="partnerHeightMin" value="">
+                <input type="hidden" id="partnerHeightMax" value="">
+              </div>
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra">
+                <label>最低学历</label>
+                <p class="mq-field-hint" id="hintPartnerEducation">对应你的学历</p>
+                <select class="mq-select" id="partnerEducationMin">
+                  <option value="">不限</option>
+                  <option>博士</option>
+                  <option>硕士</option>
+                  <option>本科</option>
+                  <option>大专</option>
+                  <option>高中及以下</option>
+                </select>
+              </div>
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra" id="partnerIncomeField">
+                <label for="partnerIncomeMinInput">期望最低收入</label>
+                <p class="mq-field-hint" id="hintPartnerIncome">填写或选择对方年收入的最低要求（单位：万元），留空表示不限（选填）</p>
+                <p class="mq-rel-self" id="partnerIncomeCtx" hidden></p>
+                <div class="mq-rel-range">
+                  <div class="mq-rel-range-row mq-income-min-row">
+                    <div class="mq-rel-group">
+                      <span class="mq-rel-label">最低</span>
+                      <input type="number" class="mq-input mq-rel-input" id="partnerIncomeMinInput" min="0" max="500" step="1" inputmode="decimal" placeholder="20" aria-label="期望最低收入（万元）">
+                      <span class="mq-rel-unit">万/年</span>
+                    </div>
+                    <span class="mq-range-sep" aria-hidden="true">或</span>
+                    <div class="mq-rel-group mq-income-preset-group">
+                      <span class="mq-rel-label">快选</span>
+                      <select class="mq-select mq-income-min-preset" id="partnerIncomeMinPreset" aria-label="快选最低收入">
+                        <option value="">请选择</option>
+                        <option value="10">10 万</option>
+                        <option value="15">15 万</option>
+                        <option value="20">20 万</option>
+                        <option value="25">25 万</option>
+                        <option value="30">30 万</option>
+                        <option value="40">40 万</option>
+                        <option value="50">50 万</option>
+                        <option value="80">80 万</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p class="mq-rel-summary" id="partnerIncomeSummary" aria-live="polite"></p>
+                </div>
+                <input type="hidden" id="partnerIncomeMin" value="">
+              </div>
+              <div class="mq-field">
+                <label>地域偏好</label>
+                <p class="mq-field-hint" id="hintPartnerCity">对应你的现居城市</p>
+                <select class="mq-select" id="partnerCityPref">
+                  <option value="">选填</option>
+                  <option>同城</option>
+                  <option>同省</option>
+                  <option>不限</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>具体城市 <small>（可多填，顿号分隔）</small></label>
+                <input type="text" class="mq-input" id="preferredCities" placeholder="如：太原、杭州" maxlength="128">
+              </div>
+            </div>
+            <p class="mq-prefs-more-title">更多条件 <small>选填</small></p>
+            <div class="mq-prefs-grid mq-prefs-grid--more">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerMarital">
+                <label>接受对方婚史</label>
+                <p class="mq-field-hint" id="hintPartnerMarital">对应你的婚姻状况</p>
+                <select class="mq-select" id="acceptMaritalHistory">
+                  <option value="">选填</option>
+                  <option>不限</option>
+                  <option>仅未婚</option>
+                  <option>未婚或离异</option>
+                </select>
+              </div>
+              <div class="mq-field mq-seek-group" data-seek-group="partnerMarital">
+                <label>接受对方有孩子</label>
+                <p class="mq-field-hint" id="hintPartnerChildren">对应你的子女情况 / 生育意愿</p>
+                <select class="mq-select" id="acceptPartnerChildren">
+                  <option value="">选填</option>
+                  <option>看情况</option>
+                  <option>接受</option>
+                  <option>不接受</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方吸烟</label>
+                <p class="mq-field-hint" id="hintPartnerSmoking">对应你的吸烟习惯</p>
+                <select class="mq-select" id="smokingTolerance">
+                  <option value="">选填</option>
+                  <option>不限</option>
+                  <option>不接受</option>
+                  <option>偶尔可</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方饮酒</label>
+                <p class="mq-field-hint" id="hintPartnerDrinking">对应你的饮酒习惯</p>
+                <select class="mq-select" id="drinkingTolerance">
+                  <option value="">选填</option>
+                  <option>不限</option>
+                  <option>不接受</option>
+                  <option>社交可</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方作息</label>
+                <select class="mq-select" id="sleepSchedulePref">
+                  <option value="">不限</option>
+                  <option>早睡早起</option>
+                  <option>正常作息</option>
+                  <option>夜猫子可接受</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方饮食</label>
+                <select class="mq-select" id="dietHabitPref">
+                  <option value="">不限</option>
+                  <option>清淡饮食</option>
+                  <option>均衡饮食</option>
+                  <option>重口味可接受</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方运动</label>
+                <select class="mq-select" id="fitnessHabitPref">
+                  <option value="">不限</option>
+                  <option>经常运动</option>
+                  <option>偶尔运动</option>
+                  <option>很少运动也可</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方宠物</label>
+                <select class="mq-select" id="petAttitudePref">
+                  <option value="">不限</option>
+                  <option>喜欢宠物</option>
+                  <option>可以接受</option>
+                  <option>不喜欢宠物</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方社交</label>
+                <select class="mq-select" id="socialHabitPref">
+                  <option value="">不限</option>
+                  <option>爱宅家</option>
+                  <option>爱社交</option>
+                  <option>均衡型</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field mq-reg-tag-row" id="partnerAppearancePrefField">
+              <div class="mq-tag-field-head">
+                <label id="appearancePrefLabel">期待 TA 的气质风格</label>
+                <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/3</span>
+              </div>
+              <p class="mq-field-hint" id="hintPartnerAppearance">对应你在上一步的「我的气质风格」</p>
+              <p class="mq-field-hint" id="appearancePrefHint">可选，最多 3 个 · 与照片旁的气质选项同一套标签 · 选「不限」表示无硬性要求</p>
+              <div class="mq-tag-grid" id="appearanceTypePrefTags"></div>
+            </div>
+            <div class="mq-prefs-grid mq-seek-group" data-seek-group="partnerHardExtra">
+              <div class="mq-field">
+                <label>对方住房</label>
+                <p class="mq-field-hint" id="hintPartnerHousing">对应你的住房情况</p>
+                <select class="mq-select" id="partnerHousingPref">
+                  <option value="不限">不限</option>
+                  <option>自有</option>
+                  <option>与父母同住亦可</option>
+                  <option>租房可接受</option>
+                  <option>计划购房可</option>
+                </select>
+              </div>
+              <div class="mq-field">
+                <label>对方车辆</label>
+                <p class="mq-field-hint" id="hintPartnerCar">对应你的车辆情况 · 选「不限」表示有车无车均可</p>
+                <select class="mq-select" id="partnerCarPref">
+                  <option value="不限">不限</option>
+                  <option>须有</option>
+                  <option>无也可</option>
+                  <option>计划购买可</option>
+                </select>
+              </div>
+            </div>
+            <div class="mq-field mq-reg-tag-row mq-seek-group" data-seek-group="partnerHardExtra">
+              <div class="mq-tag-field-head">
+                <label>单位性质偏好</label>
+                <span class="mq-tag-counter" data-tag-counter data-tag-counter-for="partnerOccupationPrefTags" aria-live="polite">0/4</span>
+              </div>
+              <p class="mq-field-hint" id="hintPartnerOccupation">对应你的单位性质 · 可多选，最多 4 个（选「不限」则单独生效）</p>
+              <div class="mq-tag-grid" id="partnerOccupationPrefTags"></div>
+            </div>
+            </div>
+          </details>
+
+          <div class="mq-consent-block" id="registerConsentBlock">
+            <label class="mq-consent-check">
+              <input type="checkbox" id="consentAgree" autocomplete="off">
+              <span>我已阅读并同意
+                <button type="button" class="mq-consent-link" id="btnShowConsentPrivacy">《用户服务与隐私协议》</button>
+                与
+                <button type="button" class="mq-consent-link" id="btnShowConsentMatch">《婚恋交友知情同意书》</button>
+              </span>
+            </label>
+            <label class="mq-consent-check">
+              <input type="checkbox" id="consentSensitive" autocomplete="off">
+              <span>我自愿提供详细住址 / 证件照片等敏感信息，知晓仅用于本人对接，加密存储，可随时单独删除该类敏感资料</span>
+            </label>
+          </div>
+
+          <div class="mq-banner mq-register-tip mq-register-tip-footer">
+            提交后将自动成为<strong>嘿！煤球体验会员</strong>，可参与会员活动与 1v1 匹配服务。
+          </div>
+        </div>
+      </div>
+
+      <div class="mq-consent-dialog hidden" id="consentDialog" role="dialog" aria-modal="true" aria-labelledby="consentDialogTitle">
+        <div class="mq-consent-dialog-panel">
+          <h3 class="mq-consent-dialog-title" id="consentDialogTitle"></h3>
+          <div class="mq-consent-dialog-body" id="consentDialogBody"></div>
+          <button type="button" class="mq-btn mq-btn-primary mq-consent-dialog-close" id="consentDialogClose">我已了解</button>
+        </div>
+      </div>
+
+      <div class="mq-form-sticky-bar" id="formStickyBar">
+        <div class="mq-nav-row">
+          <button type="button" class="mq-btn mq-btn-ghost" id="btnPrev" style="display:none">上一步</button>
+          <button type="button" class="mq-btn mq-btn-primary" id="btnNext">下一步</button>
+        </div>
+        <div class="mq-error" id="formError"></div>
+      </div>
+    </div>
+
+    <!-- 会员卡片 -->
+    <div class="mq-card mq-card-screen hidden" id="cardWrap">
+      <div class="mq-member-card mq-member-card--youth" id="memberCardShot">
+        <div class="mq-card-youth-deco" aria-hidden="true">
+          <span class="mq-card-spark mq-card-spark-a">✦</span>
+          <span class="mq-card-spark mq-card-spark-b">♥</span>
+          <span class="mq-card-spark mq-card-spark-c">✨</span>
+        </div>
+        <div class="mq-member-badge mq-tier-badge" id="tierBadge">体验会员</div>
+        <h2 class="mq-card-welcome mq-card-display">Hey，<span id="cardName">—</span>！</h2>
+        <p class="mq-card-sub">资料已保存，煤球助理将根据完整资料安排后续匹配</p>
+        <div class="mq-member-id" id="cardMemberId">—</div>
+        <div class="mq-expire" id="cardExpire">—</div>
+        <div class="mq-mini-profile mq-profile-chips" id="cardSummary"></div>
+        <div class="mq-save-ok" id="cardSaveMsg" style="display:none"></div>
+      </div>
+
+      <div class="match-preview-section" id="matchPreviewRegister" style="display:none">
+        <h3>✨ 契合推荐（模糊预览）</h3>
+        <p class="match-preview-hint" id="matchPreviewRegisterHint">完成煤球三观测评后，系统将为你推荐更契合的人</p>
+        <div id="matchPreviewRegisterList"></div>
+      </div>
+
+      <div class="mq-assess-cta" id="assessCtaBlock">
+        <div class="mq-assess-cta-head">
+          <span class="mq-hot-badge" aria-hidden="true">火热</span>
+          <p class="mq-assess-cta-copy">完成<strong>煤球三观测评</strong>，解锁更精准的契合人选推荐</p>
+        </div>
+        <a class="mq-btn mq-btn-assess" id="btnAssessment" href="member-assessment.html">
+          <span class="mq-assess-title">去做煤球三观测评</span>
+          <span class="mq-assess-sub">约 5 分钟 · 看见与你同频的人</span>
+        </a>
+        <a class="mq-btn mq-btn-primary" id="btnTuesdayMatch" href="tuesday-match.html" hidden style="display:none;margin-top:10px;text-align:center">
+          报名周二心动配对
+        </a>
+      </div>
+
+      <div class="mq-card-actions">
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnNewReg">帮朋友登记</button>
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnEditProfile">修改我的资料</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="member-nav.js"></script>
+  <script src="member-api.js?v=20260722-edit-submit-token"></script>
+  <script src="photo-compress.js"></script>
+  <script src="china-cities.js"></script>
+  <script src="city-picker.js?v=20260708-132528"></script>
+  <script src="match-preview.js?v=20260605"></script>
+  <script src="employment-type.js"></script>
+  <script src="seeking-mode.js?v=20260730-seeking-freq"></script>
+  <script src="member-register.js?v=20260730-social-prefs"></script>
+</body>
+</html>

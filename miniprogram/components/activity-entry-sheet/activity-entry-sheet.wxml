@@ -1,0 +1,42 @@
+<view wx:if="{{show}}" class="aes-mask" catchtap="onMaskTap">
+  <view class="aes-panel" catchtap="noop">
+    <view class="aes-head">
+      <view class="aes-head-main">
+        <text class="aes-kicker">LIVE · 现场</text>
+        <text class="aes-title">进入现场活动</text>
+      </view>
+      <text class="aes-close" catchtap="close">×</text>
+    </view>
+
+    <text wx:if="{{activityTitle}}" class="aes-activity">{{activityTitle}}</text>
+
+    <text class="aes-label">现场活动码</text>
+    <view class="aes-input-row">
+      <input
+        class="aes-input"
+        type="number"
+        maxlength="6"
+        value="{{code}}"
+        focus="{{show}}"
+        placeholder="输入 6 位数字"
+        placeholder-class="aes-placeholder"
+        bindinput="onInput"
+        bindconfirm="submit"
+      />
+      <!-- <view
+        class="aes-go {{code.length !== 6 || submitting ? 'disabled' : ''}}"
+        bindtap="submit"
+      >{{submitting ? '验证中…' : '进入'}}</view> -->
+    </view>
+    <text wx:if="{{error}}" class="aes-error">{{error}}</text>
+    <text class="aes-hint">现场码由主理人在活动现场公布；进入后可参与投票、上传活动瞬间（无需报名）。</text>
+
+    <view class="aes-actions">
+      <view class="aes-btn ghost" bindtap="close">取消</view>
+      <view
+        class="aes-btn primary {{code.length !== 6 || submitting ? 'disabled' : ''}}"
+        bindtap="submit"
+      >{{submitting ? '验证中…' : '进入活动'}}</view>
+    </view>
+  </view>
+</view>

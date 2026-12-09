@@ -1,6 +1,6 @@
 /**
  * 周二匹配 AI 学习 + 50 真实客户分层验证
- * 默认请求线上 https://heimq.cn；本地 Docker 校验需 API_BASE=http://127.0.0.1:8080
+ * 默认请求 http://localhost:8080
  *
  * 用法：node scripts/verify-tuesday-ai-50members.mjs
  * 可选：WEEK=2099-01-07 ADMIN_PIN=8888 node scripts/verify-tuesday-ai-50members.mjs

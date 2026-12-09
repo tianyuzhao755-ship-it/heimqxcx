@@ -68,9 +68,18 @@ function photoFilePath(memberId, filename) {
 
 function publicBaseUrl(req) {
   const env = process.env.PUBLIC_BASE_URL;
-  if (env) return env.replace(/\/$/, '');
+  if (env) {
+    let base = String(env).trim().replace(/\/$/, '');
+    // 小程序仅允许 https 业务域名
+    if (/^http:\/\/heimq\.cn/i.test(base)) {
+      base = base.replace(/^http:/i, 'https:');
+    }
+    return base;
+  }
   const host = req.get('host') || 'localhost:8080';
-  const proto = req.get('x-forwarded-proto') || req.protocol || 'http';
+  let proto = req.get('x-forwarded-proto') || req.protocol || 'http';
+  if (String(proto).includes(',')) proto = String(proto).split(',')[0].trim();
+  if (/heimq\.cn/i.test(host)) proto = 'https';
   return `${proto}://${host}`;
 }
 

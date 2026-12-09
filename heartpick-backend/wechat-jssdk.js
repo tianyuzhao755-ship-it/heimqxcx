@@ -1,14 +1,19 @@
 const crypto = require('crypto');
 const https = require('https');
 
-const APP_ID = (process.env.WECHAT_APP_ID || '').trim();
-const APP_SECRET = (process.env.WECHAT_APP_SECRET || '').trim();
+function getAppId() {
+  return (process.env.WECHAT_APP_ID || '').trim();
+}
+
+function getAppSecret() {
+  return (process.env.WECHAT_APP_SECRET || '').trim();
+}
 
 const tokenCache = { value: '', expiresAt: 0 };
 const ticketCache = { value: '', expiresAt: 0 };
 
 function isConfigured() {
-  return !!(APP_ID && APP_SECRET);
+  return !!(getAppId() && getAppSecret());
 }
 
 function httpsGetJson(url) {
@@ -36,7 +41,7 @@ async function getAccessToken() {
   }
   const url =
     `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential` +
-    `&appid=${encodeURIComponent(APP_ID)}&secret=${encodeURIComponent(APP_SECRET)}`;
+    `&appid=${encodeURIComponent(getAppId())}&secret=${encodeURIComponent(getAppSecret())}`;
   const json = await httpsGetJson(url);
   if (json.errcode) throw new Error(json.errmsg || `微信 token 错误 ${json.errcode}`);
   if (!json.access_token) throw new Error('未获取到微信 access_token');
@@ -79,7 +84,7 @@ function signJsSdk(ticket, pageUrl) {
   const timestamp = Math.floor(Date.now() / 1000);
   const raw = `jsapi_ticket=${ticket}&noncestr=${nonceStr}&timestamp=${timestamp}&url=${pageUrl}`;
   const signature = crypto.createHash('sha1').update(raw).digest('hex');
-  return { appId: APP_ID, timestamp, nonceStr, signature };
+  return { appId: getAppId(), timestamp, nonceStr, signature };
 }
 
 async function buildConfig(pageUrl) {

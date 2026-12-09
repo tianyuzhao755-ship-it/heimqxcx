@@ -1,0 +1,210 @@
+.mq-login-body {
+  background: linear-gradient(180deg, #fff9e6 0%, #fff 40%);
+}
+
+.mq-login-wrap {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+
+.mq-login-header {
+  text-align: center;
+  padding: 24px 0 8px;
+}
+
+.mq-login-header h1 {
+  margin: 8px 0 4px;
+  font-size: 1.5rem;
+}
+
+.mq-login-sub {
+  margin: 0;
+  color: var(--mq-muted, #666);
+  font-size: 0.9rem;
+}
+
+.mq-login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+  border: 1px solid #f0e6a8;
+}
+
+.mq-login-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.mq-login-tab {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid #eee;
+  border-radius: 999px;
+  background: #fafafa;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mq-login-tab.is-active {
+  background: #111;
+  color: #ffc400;
+  border-color: #111;
+}
+
+.mq-login-form .mq-field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.mq-login-form .mq-field span {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.mq-login-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 2px solid #e8e8e8;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.mq-login-form input:focus {
+  outline: none;
+  border-color: #ffc400;
+}
+
+.mq-optional {
+  font-style: normal;
+  font-weight: 400;
+  color: #999;
+  font-size: 0.8rem;
+}
+
+.mq-btn-block {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.mq-btn-wechat {
+  background: #07c160;
+  color: #fff;
+  border: none;
+}
+
+.mq-btn-wechat-outline {
+  background: #fff;
+  color: #07c160;
+  border: 2px solid #07c160;
+}
+
+.mq-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+.mq-login-divider::before,
+.mq-login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #eee;
+}
+
+.mq-login-error {
+  margin: 12px 0 0;
+  color: #b91c1c;
+  font-size: 0.88rem;
+}
+
+.mq-login-msg {
+  margin: 12px 0 0;
+  color: #166534;
+  font-size: 0.88rem;
+}
+
+.mq-login-wechat-hint {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: #888;
+  text-align: center;
+}
+
+.mq-login-foot {
+  margin: 20px 0 0;
+  font-size: 0.78rem;
+  color: #888;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.mq-login-foot a {
+  color: #111;
+  font-weight: 600;
+}
+
+.mq-login-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.mq-login-user strong {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.mq-login-user span {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.mq-login-bound {
+  color: #166534;
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
+.mq-login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  border: 2px solid transparent;
+  font-size: 0.95rem;
+}
+
+.mq-btn-primary {
+  background: #111;
+  color: #ffc400;
+}
+
+.mq-btn-ghost {
+  background: #fff;
+  color: #111;
+  border-color: #ddd;
+}

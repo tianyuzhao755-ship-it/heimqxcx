@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#fdbb0d">
   <script src="admin-embed.js?v=20260630-223054" data-admin-page="tuesday-match-admin"></script>
-  <title>周二婚恋匹配 · 嘿！煤球</title>
+  <title>周五婚恋匹配 · 嘿！煤球</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="mobile.css">
   <link rel="stylesheet" href="member.css?v=20260630-223054">
@@ -113,6 +113,34 @@
     .tdm-badge-wait { background:#f3f4f6; color:#6b7280; }
     .tdm-badge-reject { background:#fee2e2; color:#dc2626; }
     .tdm-badge-complaint { background:#fce7f3; color:#be185d; }
+    .tdm-meet-no {
+      display:inline-block;
+      min-width:2.4em;
+      padding:3px 10px;
+      border-radius:999px;
+      font-size:0.85rem;
+      font-weight:800;
+      font-variant-numeric:tabular-nums;
+      letter-spacing:0.02em;
+      color:#7a5a00;
+      background:linear-gradient(180deg,#ffe9a8 0%,#fdbb0d 100%);
+      border:1px solid rgba(180,120,0,0.35);
+      text-align:center;
+    }
+    .tdm-fit-ai {
+      min-width:160px;
+      font-size:0.8rem;
+      line-height:1.4;
+    }
+    .tdm-fit-ai summary {
+      cursor:pointer;
+      color:#0369a1;
+      font-weight:600;
+      user-select:none;
+    }
+    .tdm-fit-person { margin:8px 0 0; }
+    .tdm-fit-person strong { display:block; margin-bottom:2px; color:#333; }
+    .tdm-fit-person ul { margin:0; padding-left:1.1rem; color:#444; }
     .tdm-feedback-cell { font-size:0.82rem; line-height:1.45; min-width:120px; }
     .tdm-feedback-cell .hint { display:block; margin-top:2px; font-size:0.78rem; }
     .tdm-reason-details summary {
@@ -170,7 +198,7 @@
   <div class="mq-manage-wrap tdm-admin-wrap">
 
     <div class="mq-admin-intro">
-      <h1 class="mq-admin-title">周二婚恋匹配</h1>
+      <h1 class="mq-admin-title">周五婚恋匹配</h1>
       <p>硬性 35 + 测评 35 + 偏好 15 + 心情 15 · 硬条件柔性计分 · TOP1 优先 + 综合分补缺</p>
       <div id="adminNavMount"></div>
     </div>
@@ -180,7 +208,7 @@
       <p class="hint">默认 PIN：<strong>8888</strong></p>
       <div class="mq-pin-gate">
         <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
-        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入周二匹配</button>
+        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入周五专场</button>
         <div class="error" id="pinError"></div>
       </div>
     </div>
@@ -198,12 +226,13 @@
         </div>
         <p class="hint" id="weekHint">—</p>
         <details class="hint" style="margin:8px 0 12px" open>
-          <summary style="cursor:pointer;font-weight:600">匹配规则与周期（独立于后台智能匹配）</summary>
+          <summary style="cursor:pointer;font-weight:600">周五专场活动规则与周期</summary>
           <ol style="margin:8px 0 0;padding-left:1.2rem;line-height:1.55">
-            <li><strong>历史互斥</strong>：曾在周二匹配中配对过的两人，后续周期不再互相匹配</li>
-            <li><strong>周二 9:00 – 周三 9:00</strong>：查看结果 + 24 小时处理；超时未处理自动取消并禁配</li>
-            <li><strong>周三 9:00 – 下周一 23:00</strong>：会员报名时段</li>
-            <li><strong>下周一 23:00 – 周二 9:00</strong>：系统自动计算匹配；后台可随时手动「开始匹配」</li>
+            <li><strong>历史互斥</strong>：曾在同一期周五专场活动中见面过的两人，后续周期不再互相安排</li>
+            <li><strong>系统自动匹配</strong>：周一 23:00 – 周二 8:00</li>
+            <li><strong>查看结果 + 24h 处理</strong>：周二 9:00 – 周三 9:00</li>
+            <li><strong>见面</strong>：周五 18:00 – 20:00（地点：嘿！煤球社交）</li>
+            <li><strong>报名下一周期</strong>：周五 21:00 – 下周一 22:00</li>
             <li><strong>会员端</strong>：仅能在上述对应时段报名、查看结果与处理（同意/拒绝/反馈）</li>
             <li>年龄、身高、学历、收入、地域等硬条件按接近度柔性计分，不因单项出界直接淘汰</li>
             <li>综合分 = 硬性 35 + 测评 35 + 偏好 15 + 心情 15，优先双向 TOP1（≥55），其余按综合分补缺</li>
@@ -213,7 +242,7 @@
 
         <div class="tdm-admin-kpi">
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEnrolled">0</div><div class="l">报名人数</div></div></div>
-          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEligible">0</div><div class="l">可匹配</div><div class="sub" id="kpiGender">男 0 · 女 0</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEligible">0</div><div class="l">可参与</div><div class="sub" id="kpiGender">男 0 · 女 0</div></div></div>
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiPairs">0</div><div class="l">已配对</div></div></div>
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiUnmatched">0</div><div class="l">待分配</div></div></div>
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiMutual">0</div><div class="l">双方同意</div></div></div>
@@ -221,7 +250,7 @@
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiComplaints">0</div><div class="l">举报待审</div></div></div>
         </div>
 
-        <div class="tdm-tabs" role="tablist" aria-label="周二匹配管理">
+        <div class="tdm-tabs" role="tablist" aria-label="周五专场管理">
           <button type="button" class="tdm-tab is-active" data-tab="enroll" role="tab" aria-selected="true">报名管理</button>
           <button type="button" class="tdm-tab" data-tab="pairs" role="tab" aria-selected="false">匹配记录</button>
           <button type="button" class="tdm-tab" data-tab="complaints" role="tab" aria-selected="false">举报审核</button>
@@ -232,7 +261,7 @@
 
         <div class="tdm-tab-panel is-active" data-panel="enroll" role="tabpanel">
           <div class="tdm-table-actions">
-            <input type="search" class="mq-input tdm-candidate-search" id="enrollSearch" placeholder="搜姓名 / 手机 / 匹配对象" autocomplete="off">
+            <input type="search" class="mq-input tdm-candidate-search" id="enrollSearch" placeholder="搜姓名 / 手机 / 活动伙伴" autocomplete="off">
             <button type="button" class="btn-secondary" id="btnEnrollSearch">搜索</button>
             <button type="button" class="btn-secondary mq-btn-sm" id="btnEnrollSelectAll">全选</button>
             <button type="button" class="btn-secondary mq-btn-sm" id="btnEnrollClear">清空</button>
@@ -258,7 +287,7 @@
                   <th>本周心情</th>
                   <th>心情审核</th>
                   <th>状态</th>
-                  <th>匹配对象</th>
+                  <th>活动伙伴</th>
                   <th>操作</th>
                 </tr>
               </thead>
@@ -287,19 +316,20 @@
             </label>
           </div>
           <div class="tdm-table-actions">
-            <input type="search" class="mq-input tdm-candidate-search" id="pairSearch" placeholder="搜姓名 / 微信 / 分数 / 类型" autocomplete="off">
+            <input type="search" class="mq-input tdm-candidate-search" id="pairSearch" placeholder="搜同频编号 / 姓名 / 微信 / 分数 / 类型" autocomplete="off">
             <button type="button" class="btn-secondary" id="btnPairSearch">搜索</button>
             <button type="button" class="btn-secondary mq-btn-sm" id="btnPairSelectAll">全选</button>
             <button type="button" class="btn-secondary mq-btn-sm" id="btnPairClear">清空</button>
             <button type="button" class="btn-secondary mq-btn-sm" id="btnDeletePairs">批量删除</button>
             <span class="hint" id="pairSelectHint">已选 0 条</span>
           </div>
-          <p class="hint">展示配对类型、双方意愿与约会反馈；双方微信仅在此后台展示。删除后双方仍为本周报名，可重新参与匹配。</p>
+          <p class="hint">序号（如 #03）按分数从高到低生成，即小程序「煤球座位号」。合拍理由仅后台按人展示。双方微信仅在此后台展示。</p>
           <div class="mq-table-wrap tdm-table-wrap-scroll">
             <table class="ami-data-table" id="pairTable">
               <thead>
                 <tr>
                   <th class="tdm-check-col"><input type="checkbox" id="pairCheckAll" aria-label="全选匹配记录"></th>
+                  <th>序号</th>
                   <th>类型</th>
                   <th>男方</th>
                   <th>男方微信</th>
@@ -309,7 +339,7 @@
                   <th>双方意愿</th>
                   <th>男方反馈</th>
                   <th>女方反馈</th>
-                  <th>契合理由</th>
+                  <th>合拍理由</th>
                 </tr>
               </thead>
               <tbody id="pairBody"></tbody>
@@ -413,7 +443,7 @@
 
         <div class="tdm-tab-panel" data-panel="add" role="tabpanel" hidden>
           <div class="tdm-panel-head"><h2>添加报名</h2></div>
-          <p class="hint">勾选会员批量加入匹配池；「禁配」暂停匹配，「正常」可解除禁配或审核成立状态；举报审核中不可匹配</p>
+          <p class="hint">勾选会员批量加入匹配池；「禁配」暂停参与，「正常」可解除禁配或审核成立状态；举报审核中不可参与</p>
           <div class="tdm-table-actions">
             <input type="search" class="mq-input tdm-candidate-search" id="candidateSearch" placeholder="搜姓名 / 手机 / 会员 ID" autocomplete="off">
             <button type="button" class="btn-secondary" id="btnSearchCandidates">搜索</button>

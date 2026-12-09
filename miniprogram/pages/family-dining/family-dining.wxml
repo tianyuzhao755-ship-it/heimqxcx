@@ -1,0 +1,536 @@
+<view class="family-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
+  <view class="page-top-fixed">
+    <view class="page-header" style="{{navStyle}}">
+      <view class="icon-btn" bindtap="goBack">←</view>
+      <text class="page-header-title">家庭版点餐</text>
+      <view class="icon-btn placeholder" />
+    </view>
+    <view class="fd-tabs">
+      <view
+        class="fd-tab {{activeTab === 'menu' ? 'active' : ''}}"
+        data-tab="menu"
+        bindtap="switchTab"
+      >菜单</view>
+      <view
+        class="fd-tab {{activeTab === 'order' ? 'active' : ''}}"
+        data-tab="order"
+        bindtap="switchTab"
+      >点餐</view>
+      <view
+        class="fd-tab {{activeTab === 'history' ? 'active' : ''}}"
+        data-tab="history"
+        bindtap="switchTab"
+      >订单与点评</view>
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="fd-scroll" enable-back-to-top refresher-enabled refresher-triggered="{{refreshing}}" bindrefresherrefresh="onRefresh">
+    <!-- ============ 菜单 ============ -->
+    <block wx:if="{{activeTab === 'menu'}}">
+      <view wx:if="{{loading}}" class="empty-state">
+        <text class="text-muted">加载中…</text>
+      </view>
+
+      <view wx:elif="{{menus.length === 0}}" class="empty-state">
+        <text class="empty-title">还没有家庭菜单</text>
+        <text class="text-muted text-small">先新建一个菜单，把常做的菜加进来</text>
+        <view class="empty-btn" bindtap="openMenuDialog">新建菜单</view>
+      </view>
+
+      <view wx:else class="fd-menu-list">
+        <view class="fd-card" wx:for="{{menus}}" wx:key="menuId">
+          <view class="fd-card-head">
+            <view class="fd-card-head-text">
+              <text class="fd-card-title">{{item.name}}</text>
+              <text wx:if="{{item.description}}" class="fd-card-desc">{{item.description}}</text>
+              <text class="fd-card-meta">{{item.dishCount}} 道菜</text>
+            </view>
+            <view class="fd-card-head-actions">
+              <view class="fd-mini-btn" data-id="{{item.menuId}}" catchtap="openMenuDialog">编辑</view>
+              <view class="fd-mini-btn danger" data-id="{{item.menuId}}" catchtap="confirmDeleteMenu">删除</view>
+            </view>
+          </view>
+
+          <view class="fd-dish-list" wx:if="{{dishMap[item.menuId].length}}">
+            <view class="fd-dish-row" wx:for="{{dishMap[item.menuId]}}" wx:for-item="dish" wx:key="dishId">
+              <image
+                wx:if="{{dish.imageUrl}}"
+                class="fd-dish-thumb"
+                src="{{dish.imageUrl}}"
+                mode="aspectFill"
+              />
+              <view wx:else class="fd-dish-thumb fd-dish-thumb-empty">🍽</view>
+              <view class="fd-dish-body">
+                <text class="fd-dish-name">{{dish.name}}</text>
+                <text wx:if="{{dish.description}}" class="fd-dish-desc">{{dish.description}}</text>
+                <text class="fd-dish-price">¥{{dish.price}}</text>
+              </view>
+              <view class="fd-dish-actions">
+                <view class="fd-mini-btn" data-menu="{{item.menuId}}" data-dish="{{dish.dishId}}" catchtap="openDishDialog">编辑</view>
+                <view class="fd-mini-btn danger" data-id="{{dish.dishId}}" catchtap="confirmDeleteDish">删除</view>
+              </view>
+            </view>
+          </view>
+          <view wx:else class="fd-empty-dishes">还没有菜品，点「添加菜品」开始吧</view>
+
+          <view class="fd-card-footer">
+            <view class="fd-primary-btn small" data-menu="{{item.menuId}}" data-dish="" catchtap="openDishDialog">添加菜品</view>
+            <view class="fd-secondary-btn small" data-id="{{item.menuId}}" catchtap="startOrder">去点餐</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ 点餐 ============ -->
+    <block wx:if="{{activeTab === 'order'}}">
+      <view wx:if="{{orderMenus.length === 0}}" class="empty-state">
+        <text class="empty-title">还没有可点的菜单</text>
+        <text class="text-muted text-small">请先在「菜单」里新建菜单并添加菜品</text>
+        <view class="empty-btn" bindtap="switchToMenu">去建菜单</view>
+      </view>
+
+      <block wx:else>
+        <view class="fd-menu-picker">
+          <view
+            class="fd-chip {{orderMenuId === item.menuId ? 'active' : ''}}"
+            wx:for="{{orderMenus}}"
+            wx:key="menuId"
+            data-id="{{item.menuId}}"
+            bindtap="selectOrderMenu"
+          >{{item.name}}</view>
+        </view>
+
+        <view class="fd-dish-list fd-card" wx:if="{{orderDishes.length}}">
+          <view class="fd-dish-row" wx:for="{{orderDishes}}" wx:key="dishId">
+            <image wx:if="{{item.imageUrl}}" class="fd-dish-thumb" src="{{item.imageUrl}}" mode="aspectFill" />
+            <view wx:else class="fd-dish-thumb fd-dish-thumb-empty">🍽</view>
+            <view class="fd-dish-body">
+              <text class="fd-dish-name">{{item.name}}</text>
+              <text wx:if="{{item.description}}" class="fd-dish-desc">{{item.description}}</text>
+              <text class="fd-dish-price">¥{{item.price}}</text>
+              <!-- 已选口味 / 备注摘要 -->
+              <text wx:if="{{cartMeta[item.dishId].taste}}" class="fd-dish-extra">
+                口味：{{cartMeta[item.dishId].taste}}
+              </text>
+              <text wx:if="{{cartMeta[item.dishId].remark}}" class="fd-dish-extra">
+                备注：{{cartMeta[item.dishId].remark}}
+              </text>
+            </view>
+            <view class="fd-stepper">
+              <view class="fd-stepper-btn" data-id="{{item.dishId}}" catchtap="changeQuantity" data-delta="-1">−</view>
+              <text class="fd-stepper-num">{{cart[item.dishId] || 0}}</text>
+              <view class="fd-stepper-btn" data-id="{{item.dishId}}" catchtap="changeQuantity" data-delta="1">+</view>
+            </view>
+          </view>
+          <!-- 口味 / 备注：按已点数量逐道菜设置 -->
+          <view wx:if="{{cartCount > 0}}" class="fd-taste-section">
+            <view class="fd-taste-head">
+              <text class="fd-taste-title">口味与备注</text>
+              <text class="fd-taste-hint">点「设置」为每道菜选择口味、写备注</text>
+            </view>
+            <view
+              class="fd-taste-row"
+              wx:for="{{orderDishes}}"
+              wx:for-item="dish"
+              wx:key="dishId"
+              wx:if="{{cart[dish.dishId] > 0}}"
+            >
+              <view class="fd-taste-row-body">
+                <text class="fd-taste-dish">×{{cart[dish.dishId]}} {{dish.name}}</text>
+                <text wx:if="{{cartMeta[dish.dishId].taste}}" class="fd-taste-picked">
+                  {{cartMeta[dish.dishId].taste}}
+                </text>
+                <text wx:if="{{cartMeta[dish.dishId].remark}}" class="fd-taste-picked">
+                  {{cartMeta[dish.dishId].remark}}
+                </text>
+              </view>
+              <view class="fd-mini-btn" data-id="{{dish.dishId}}" catchtap="openTasteDialog">设置</view>
+            </view>
+          </view>
+        </view>
+        <view wx:else class="empty-state">
+          <text class="text-muted">这个菜单还没有菜品</text>
+        </view>
+
+        <view class="fd-cart-bar">
+          <view class="fd-cart-info">
+            <text class="fd-cart-count">已选 {{cartCount}} 件</text>
+            <text class="fd-cart-total">¥{{cartTotal}}</text>
+          </view>
+          <view class="fd-primary-btn {{cartCount === 0 ? 'disabled' : ''}}" bindtap="submitOrder">提交订单</view>
+        </view>
+
+        <!-- 整单备注 -->
+        <view class="fd-order-remark-box">
+          <text class="fd-order-remark-label">整单备注（选填）</text>
+          <textarea
+            class="fd-textarea"
+            value="{{orderRemark}}"
+            placeholder="例如：少盐、不要葱、先上凉菜"
+            maxlength="200"
+            bindinput="onOrderRemarkInput"
+          />
+        </view>
+      </block>
+    </block>
+
+    <!-- ================================================================== -->
+    <!-- 历史订单 + 订单反馈（已合并为同一个列表）                              -->
+    <!--                                                                   -->
+    <!-- 需求要点：                                                        -->
+    <!--   1. 历史订单里也显示菜品缩略图                                      -->
+    <!--   2. 订单反馈与历史订单合成一个列表，菜品后面显示 👍/👎 小图标         -->
+    <!--   3. 写点评针对「整个订单」，菜品不单独点评，只标推荐 / 不推荐          -->
+    <!--   4. 订单点评与历史点评共用同一个弹框（查看 / 编辑 / 修改）            -->
+    <!-- ================================================================== -->
+    <block wx:if="{{activeTab === 'history'}}">
+      <!-- 查询栏：按日期 / 菜品查订单 -->
+      <view class="fd-search-panel">
+        <view class="fd-search-row">
+          <picker
+            class="fd-search-picker"
+            mode="date"
+            value="{{searchDate}}"
+            start="2000-01-01"
+            end="2100-12-31"
+            bindchange="onSearchDateChange"
+          >
+            <view class="fd-search-picker-inner">
+              <text class="fd-search-picker-icon">📅</text>
+              <text class="fd-search-picker-text">{{searchDate || '按日期查询'}}</text>
+            </view>
+          </picker>
+          <view class="fd-search-input-wrap">
+            <input
+              class="fd-search-input"
+              value="{{searchDish}}"
+              placeholder="按菜品名查询"
+              confirm-type="search"
+              bindinput="onSearchDishInput"
+              bindconfirm="applyOrderSearch"
+            />
+            <view wx:if="{{searchDish}}" class="fd-search-clear" catchtap="clearOrderSearch">×</view>
+          </view>
+          <view class="fd-search-btn" bindtap="applyOrderSearch">查询</view>
+        </view>
+        <view class="fd-search-actions">
+          <text class="fd-search-hint">
+            共 {{orders.length}} 单{{searchDate ? ' · ' + searchDate : ''}}{{searchDish ? ' · ' + searchDish : ''}}
+          </text>
+          <view wx:if="{{hasOrderSearch}}" class="fd-search-reset" catchtap="resetOrderSearch">重置</view>
+        </view>
+      </view>
+
+      <view wx:if="{{loading}}" class="empty-state">
+        <text class="text-muted">加载中…</text>
+      </view>
+      <view wx:elif="{{orders.length === 0}}" class="empty-state">
+        <text class="empty-title">{{hasOrderSearch ? '没有匹配的订单' : '还没有历史订单'}}</text>
+        <text class="text-muted text-small">
+          {{hasOrderSearch ? '换个日期或菜名试试' : '去「点餐」下单，订单会出现在这里'}}
+        </text>
+        <view wx:if="{{!hasOrderSearch}}" class="empty-btn" bindtap="switchToOrder">去点餐</view>
+        <view wx:else class="empty-btn" catchtap="resetOrderSearch">清空筛选</view>
+      </view>
+
+      <view wx:else class="fd-order-list">
+        <view
+          class="fd-card fd-order-card"
+          wx:for="{{orders}}"
+          wx:key="orderId"
+          bindlongpress="confirmDeleteOrder"
+          data-id="{{item.orderId}}"
+        >
+          <view class="fd-order-head">
+            <view class="fd-order-head-text">
+              <text class="fd-order-title">{{item.menuName || '家庭点餐'}}</text>
+              <text class="fd-card-meta">{{item.orderedAtText}}</text>
+            </view>
+            <view class="fd-order-head-right">
+              <text class="fd-order-status {{item.status === 'reviewed' ? 'is-reviewed' : ''}}">
+                {{item.status === 'reviewed' ? '已点评' : '待点评'}}
+              </text>
+              <text class="fd-order-total">¥{{item.total}}</text>
+            </view>
+          </view>
+
+          <!-- 菜品行：缩略图 + 名称 + 数量 + 👍/👎 小图标 -->
+          <view class="fd-order-items">
+            <view class="fd-order-item" wx:for="{{item.items}}" wx:for-item="line" wx:key="dishId">
+              <image
+                wx:if="{{line.imageUrl}}"
+                class="fd-order-item-thumb"
+                src="{{line.imageUrl}}"
+                mode="aspectFill"
+              />
+              <view wx:else class="fd-order-item-thumb fd-order-item-thumb-empty">🍽</view>
+              <view class="fd-order-item-body">
+                <text class="fd-order-item-name">{{line.dishName}} ×{{line.quantity}}</text>
+                <view class="fd-order-item-meta">
+                  <text wx:if="{{line.taste}}" class="fd-order-item-taste">口味：{{line.taste}}</text>
+                  <text wx:if="{{line.remark}}" class="fd-order-item-taste">备注：{{line.remark}}</text>
+                </view>
+              </view>
+              <text class="fd-order-item-price">¥{{line.price}}</text>
+              <!-- 推荐 / 不推荐 小图标（菜品不单独写点评） -->
+              <view class="fd-like-icons">
+                <view
+                  class="fd-like-icon {{line.like === 1 ? 'is-good' : ''}}"
+                  data-order="{{item.orderId}}"
+                  data-dish="{{line.dishId}}"
+                  data-like="1"
+                  catchtap="toggleLike"
+                >👍</view>
+                <view
+                  class="fd-like-icon {{line.like === -1 ? 'is-bad' : ''}}"
+                  data-order="{{item.orderId}}"
+                  data-dish="{{line.dishId}}"
+                  data-like="-1"
+                  catchtap="toggleLike"
+                >👎</view>
+              </view>
+            </view>
+          </view>
+
+          <text wx:if="{{item.remark}}" class="fd-order-remark">备注：{{item.remark}}</text>
+
+          <!-- 整单点评（只针对订单） -->
+          <view wx:if="{{item.review}}" class="fd-order-review">
+            <view class="fd-order-review-head">
+              <text class="fd-order-review-rating">{{item.review.rating}}</text>
+              <text class="fd-order-review-label">整单点评</text>
+            </view>
+            <text wx:if="{{item.review.content}}" class="fd-order-review-content">{{item.review.content}}</text>
+            <view wx:if="{{item.review.imageUrls.length}}" class="fd-review-images">
+              <image
+                class="fd-review-image"
+                wx:for="{{item.review.imageUrls}}"
+                wx:for-item="img"
+                wx:key="*this"
+                src="{{img}}"
+                mode="aspectFill"
+                data-order="{{item.orderId}}"
+                data-index="{{index}}"
+                bindtap="previewOrderReviewImages"
+              />
+            </view>
+          </view>
+
+          <view class="fd-card-footer">
+            <view
+              class="fd-secondary-btn small"
+              data-id="{{item.orderId}}"
+              catchtap="openOrderReviewDialog"
+            >{{item.review ? '编辑点评' : '写点评'}}</view>
+            <view wx:if="{{item.review}}" class="fd-mini-btn danger" data-id="{{item.orderId}}" catchtap="confirmDeleteOrderReview">删除点评</view>
+            <view class="fd-mini-btn danger" data-id="{{item.orderId}}" catchtap="confirmDeleteOrder">删除订单</view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+
+  <!-- ============ 菜单编辑弹窗 ============ -->
+  <view wx:if="{{menuDialog.visible}}" class="fd-modal-mask" catchtap="closeMenuDialog">
+    <view class="fd-modal" catchtap="noop">
+      <view class="fd-modal-title">{{menuDialog.id ? '编辑菜单' : '新建菜单'}}</view>
+      <view class="fd-field">
+        <text class="fd-field-label">菜单名称</text>
+        <input
+          class="fd-input fd-input--tall"
+          value="{{menuDialog.name}}"
+          placeholder="例如：本周家常菜"
+          maxlength="30"
+          bindinput="onMenuNameInput"
+        />
+      </view>
+      <view class="fd-field">
+        <text class="fd-field-label">菜单描述（选填）</text>
+        <textarea
+          class="fd-textarea"
+          value="{{menuDialog.description}}"
+          placeholder="一句话描述这个菜单"
+          maxlength="200"
+          bindinput="onMenuDescInput"
+        />
+      </view>
+      <view class="fd-modal-actions">
+        <view class="fd-secondary-btn" bindtap="closeMenuDialog">取消</view>
+        <view class="fd-primary-btn" bindtap="saveMenu">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 菜品编辑弹窗 ============ -->
+  <view wx:if="{{dishDialog.visible}}" class="fd-modal-mask" catchtap="closeDishDialog">
+    <view class="fd-modal" catchtap="noop">
+      <view class="fd-modal-title">{{dishDialog.id ? '编辑菜品' : '添加菜品'}}</view>
+      <view class="fd-field">
+        <text class="fd-field-label">菜品名称</text>
+        <input
+          class="fd-input fd-input--tall"
+          value="{{dishDialog.name}}"
+          placeholder="例如：西红柿炒蛋"
+          maxlength="40"
+          bindinput="onDishNameInput"
+        />
+      </view>
+      <view class="fd-field">
+        <text class="fd-field-label">单价（元）</text>
+        <input
+          class="fd-input fd-input--tall"
+          type="digit"
+          value="{{dishDialog.price}}"
+          placeholder="0.00"
+          bindinput="onDishPriceInput"
+        />
+      </view>
+      <view class="fd-field">
+        <text class="fd-field-label">菜品描述（选填）</text>
+        <textarea
+          class="fd-textarea"
+          value="{{dishDialog.description}}"
+          placeholder="口味、食材等备注"
+          maxlength="200"
+          bindinput="onDishDescInput"
+        />
+      </view>
+      <view class="fd-field">
+        <text class="fd-field-label">成品图（选填）</text>
+        <view class="fd-picker-row">
+          <image
+            wx:if="{{dishDialog.imageUrl}}"
+            class="fd-picker-preview"
+            src="{{dishDialog.imageUrl}}"
+            mode="aspectFill"
+          />
+          <view wx:else class="fd-picker-placeholder" bindtap="pickDishImage">＋ 选择图片</view>
+          <view wx:if="{{dishDialog.imageUrl}}" class="fd-picker-replace" bindtap="pickDishImage">更换</view>
+        </view>
+      </view>
+      <view class="fd-modal-actions">
+        <view class="fd-secondary-btn" bindtap="closeDishDialog">取消</view>
+        <view class="fd-primary-btn" bindtap="saveDish">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 点评弹窗（订单级：写 / 编辑 / 查看） ============ -->
+  <!--
+    ⚠️ 需求：点评只针对「整个订单」，菜品不单独写点评。
+    所以这个弹框只保留：订单信息 + 评级档位 + 点评内容 + 成品图。
+    历史点评与新点评共用这一个弹框（openOrderReviewDialog 带 orderId 进来即为编辑）。
+  -->
+  <view wx:if="{{reviewDialog.visible}}" class="fd-modal-mask" catchtap="closeReviewDialog">
+    <view class="fd-modal" catchtap="noop">
+      <view class="fd-modal-title">{{reviewDialog.isExisting ? '编辑订单点评' : '写订单点评'}}</view>
+
+      <view class="fd-review-order-hint">
+        <text class="fd-review-order-hint-title">{{reviewDialog.menuName || '家庭点餐'}}</text>
+        <text class="fd-review-order-hint-sub">{{reviewDialog.orderSummary || ''}}</text>
+      </view>
+
+      <view class="fd-field">
+        <text class="fd-field-label">整体感觉怎么样？</text>
+        <view class="fd-rating-row">
+          <!--
+            ⚠️ 这里必须用 wx:for-item="level"：
+            wx:for 的默认循环变量是 item，原模板写 `reviewDialog.rating === level`
+            而 level 根本不存在 → 永远为 false，选中的档位不高亮（表现为「选不了」）。
+          -->
+          <view
+            class="fd-rating-chip {{reviewDialog.rating === level ? 'active' : ''}}"
+            wx:for="{{ratingLevels}}"
+            wx:for-item="level"
+            wx:key="*this"
+            data-level="{{level}}"
+            bindtap="pickRating"
+          >{{level}}</view>
+        </view>
+      </view>
+
+      <view class="fd-field">
+        <text class="fd-field-label">点评内容（选填）</text>
+        <textarea
+          class="fd-textarea"
+          value="{{reviewDialog.content}}"
+          placeholder="说点什么，比如下次少放点盐"
+          maxlength="500"
+          bindinput="onReviewContentInput"
+        />
+      </view>
+
+      <view class="fd-field">
+        <text class="fd-field-label">上传成品图（最多 {{maxReviewImages}} 张）</text>
+        <view class="fd-picker-grid">
+          <view class="fd-picker-cell" wx:for="{{reviewDialog.imagePaths}}" wx:key="*this">
+            <image class="fd-picker-preview" src="{{item}}" mode="aspectFill" />
+            <view class="fd-picker-remove" data-index="{{index}}" catchtap="removeReviewImage">×</view>
+          </view>
+          <view
+            wx:if="{{reviewDialog.imagePaths.length < maxReviewImages}}"
+            class="fd-picker-placeholder square"
+            bindtap="pickReviewImages"
+          >＋</view>
+        </view>
+      </view>
+
+      <view class="fd-modal-actions">
+        <view class="fd-secondary-btn" bindtap="closeReviewDialog">取消</view>
+        <view class="fd-primary-btn {{reviewSubmitting ? 'disabled' : ''}}" bindtap="submitReview">{{reviewSubmitting ? '提交中…' : '提交点评'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 口味 / 备注弹窗（单道菜） ============ -->
+  <view wx:if="{{tasteDialog.visible}}" class="fd-modal-mask" catchtap="closeTasteDialog">
+    <view class="fd-modal" catchtap="noop">
+      <view class="fd-modal-title">「{{tasteDialog.dishName}}」口味与备注</view>
+
+      <view class="fd-field">
+        <text class="fd-field-label">口味</text>
+        <view class="fd-rating-row">
+          <view
+            class="fd-rating-chip {{tasteDialog.taste === t ? 'active' : ''}}"
+            wx:for="{{tasteOptions}}"
+            wx:for-item="t"
+            wx:key="*this"
+            data-taste="{{t}}"
+            bindtap="pickTaste"
+          >{{t}}</view>
+        </view>
+      </view>
+
+      <view class="fd-field">
+        <text class="fd-field-label">备注（选填）</text>
+        <textarea
+          class="fd-textarea"
+          value="{{tasteDialog.remark}}"
+          placeholder="例如：少盐、不要葱、单独装"
+          maxlength="100"
+          bindinput="onTasteRemarkInput"
+        />
+      </view>
+
+      <view class="fd-modal-actions">
+        <view class="fd-secondary-btn" bindtap="closeTasteDialog">取消</view>
+        <view class="fd-primary-btn" bindtap="saveTaste">保存</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 删除订单确认弹窗（长按订单触发） ============ -->
+  <view wx:if="{{deleteOrderDialog.visible}}" class="fd-modal-mask fd-modal-mask--center" catchtap="closeDeleteOrderDialog">
+    <view class="fd-dialog" catchtap="noop">
+      <view class="fd-dialog-icon">🗑</view>
+      <view class="fd-dialog-title">删除这单？</view>
+      <view class="fd-dialog-desc">{{deleteOrderDialog.summary}}</view>
+      <view class="fd-dialog-note">订单与点评会一并删除，删除后无法恢复</view>
+      <view class="fd-dialog-actions">
+        <view class="fd-secondary-btn" catchtap="closeDeleteOrderDialog">再想想</view>
+        <view class="fd-primary-btn fd-danger-btn" catchtap="confirmDeleteOrderFromDialog">删除订单</view>
+      </view>
+    </view>
+  </view>
+</view>
+<privacy-popup show="{{showPrivacyPopup}}" />

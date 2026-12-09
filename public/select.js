@@ -130,8 +130,7 @@
     }
 
     function updateStep2Ready() {
-      const tagsOk = selectedVibeTags.size >= 3;
-      if ($('submitBtn')) $('submitBtn').disabled = picks.length === 0 || !tagsOk;
+      if ($('submitBtn')) $('submitBtn').disabled = picks.length === 0;
     }
 
     const RECOMMEND_ENCOURAGE = '完善资料并完成三观测评，可解锁更多同频推荐';
@@ -527,17 +526,9 @@
         $('error2').textContent = '请至少选择 1 个';
         return;
       }
-      if (selectedVibeTags.size < 3) {
-        $('error2').textContent = '请至少选择 3 个 vibe 标签';
-        return;
-      }
       $('error2').textContent = '';
-      const tagLabels = [...selectedVibeTags].map((id) => {
-        const t = TAG_LIST.find((x) => x.id === id);
-        return t ? `${t.emoji}${t.label}` : id;
-      }).join(' ');
       $('confirmSummary').innerHTML =
-        `编号 <strong>${myNumber}</strong>（${gender}）<br><br>心动 <strong>${[...picks].sort((a, b) => a - b).join('、')}</strong><br><br>气质标签 <strong>${tagLabels}</strong>`;
+        `编号 <strong>${myNumber}</strong>（${gender}）<br><br>心动 <strong>${[...picks].sort((a, b) => a - b).join('、')}</strong>`;
       setStep(3);
     }
 
@@ -554,7 +545,7 @@
           from: myNumber,
           gender,
           picks: sorted,
-          vibeTags: [...selectedVibeTags],
+          vibeTags: [],
           phone: boundPhone,
         });
         const sub = result.submission || { from: myNumber, picks: sorted, gender, memberLink: { phone: boundPhone } };

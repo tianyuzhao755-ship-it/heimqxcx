@@ -99,8 +99,8 @@
     if (!enrollHint) return;
     if (data?.canEnroll === false) {
       enrollHint.textContent = data?.phase === 'results'
-        ? '当前为结果公布时间 · 周二 9:00 – 周三 9:00 可查询匹配结果，暂不能报名'
-        : '当前不在报名时段 · 开放：每周三 9:00 – 下周一 23:00';
+        ? '当前为结果公布时间 · 周二 9:00 – 周三 9:00 可查询专场结果，暂不能报名'
+        : '当前不在报名时段 · 开放：每周五 21:00 – 下周一 22:00';
       enrollHint.classList.remove('is-closed');
       return;
     }
@@ -115,9 +115,9 @@
     if (!btnEnroll) return;
     if (data?.blocked || data?.status === 'blocked') {
       btnEnroll.disabled = true;
-      btnEnroll.textContent = '已被禁止匹配';
+      btnEnroll.textContent = '已被暂停参与周五专场';
       if (enrollHint) {
-        enrollHint.textContent = data.message || '您已被禁止匹配，请联系煤球管理员';
+        enrollHint.textContent = data.message || '您已被暂停参与周五专场，请联系煤球管理员';
         enrollHint.classList.remove('is-closed');
       }
       return;
@@ -134,9 +134,9 @@
       return '禁配原因：24 小时内未确认意向。如需恢复，请联系煤球管理员。';
     }
     if (reason.startsWith('complaint_') || reason === 'complaint_reviewed') {
-      return '因举报审核暂停匹配，如有疑问请联系煤球管理员。';
+      return '因举报审核暂停参与，如有疑问请联系煤球管理员。';
     }
-    return '如需恢复匹配资格，请联系煤球管理员。';
+    return '如需恢复参与资格，请联系煤球管理员。';
   }
 
   function renderPartnerRejectBadge(reveal, fb) {
@@ -152,7 +152,7 @@
     if (fb?.consentSubmitted && fb.decision === 'reject') {
       const kind = reveal?.selfRejectKind;
       if (kind === 'no_rematch') {
-        partnerRejectBadge.textContent = '您已选择：不再匹配对方';
+        partnerRejectBadge.textContent = '您已选择：不再安排与对方见面';
         partnerRejectBadge.classList.add('is-visible', 'is-no-rematch');
       } else if (kind === 'busy') {
         partnerRejectBadge.textContent = '您已选择：有事无法赴约';
@@ -315,11 +315,11 @@
     const match = data.match || {};
     const tpl = reveal?.template;
     if (!tpl) {
-      const name = match.name || '匹配对象';
+      const name = match.name || '活动伙伴';
       const score = match.score ?? '—';
       if (matchRevealBlock) matchRevealBlock.classList.toggle('is-top1', false);
-      if (revealGreeting) revealGreeting.textContent = '你好！本周二匹配结果已出：';
-      if (revealObject) revealObject.textContent = `✅ 你的本周匹配对象：【${name}】`;
+      if (revealGreeting) revealGreeting.textContent = '你好！本周五专场结果已出：';
+      if (revealObject) revealObject.textContent = `✅ 你的本期活动伙伴：【${name}】`;
       if (revealScore) revealScore.textContent = `📊 综合适配分数：${score} 分（满分 100）`;
       renderPartnerMood(reveal, match);
       if (revealWechat) {
@@ -390,7 +390,7 @@
         if (fb.decision === 'reject' || fb.consentTimeout) {
           parts.push(fb.consentTimeout ? '超时未处理，系统已自动拒绝' : '您已拒绝继续了解');
         } else if (fb.decision === 'accept') {
-          parts.push('约会反馈已记录');
+          parts.push('派对反馈已记录');
         }
         if (fb.continueInterest) parts.push('已为您停止后续自动匹配');
         if (fb.reportReason) parts.push('举报已提交，状态为被举报审核中');
@@ -408,18 +408,18 @@
         title.textContent = fb.consentTimeout
           ? '已超时自动拒绝'
           : kind === 'no_rematch'
-            ? '已选择：不再匹配对方'
+            ? '已选择：不再安排与对方见面'
             : kind === 'busy'
               ? '已选择：有事无法赴约'
               : '已拒绝继续了解';
       }
       if (msg) {
         msg.textContent = fb.consentTimeout
-          ? '24 小时内未处理，系统已自动拒绝并暂停您的匹配资格'
+          ? '24 小时内未处理，系统已自动拒绝并暂停您的参与资格'
           : kind === 'no_rematch'
             ? '后台已记录，以后不再与该对象配对'
             : kind === 'busy'
-              ? '已记录本期无法赴约，您仍可参与后续匹配'
+              ? '已记录本期无法赴约，您仍可参与后续周五专场活动'
               : '您已选择拒绝继续了解';
       }
       return;
@@ -450,7 +450,7 @@
       const title = $('feedbackDoneTitle');
       const msg = $('feedbackDoneMsg');
       if (title) title.textContent = '双方已同意';
-      if (msg) msg.textContent = '请联系煤球管理员开启遇见之旅～ 约会反馈将在周三 9:00 后开放。';
+      if (msg) msg.textContent = '请联系煤球管理员开启遇见之旅～ 派对反馈将在周五 20:00 后开放。';
       return;
     }
 
@@ -485,7 +485,7 @@
       if (data.pendingDateFeedback && data.pendingForWeekKey) {
         pendingBanner.classList.remove('hidden');
         pendingBanner.textContent = data.message
-          || `请先完成 ${data.pendingForWeekKey} 周的约会反馈，再查看新的匹配结果`;
+          || `请先完成 ${data.pendingForWeekKey} 周的派对反馈，再查看新的专场结果`;
       } else {
         pendingBanner.classList.add('hidden');
         pendingBanner.textContent = '';
@@ -541,7 +541,7 @@
     waitingCard.style.display = 'none';
     blockedCard.style.display = 'block';
     if (blockedText) {
-      blockedText.textContent = data.message || '您已被禁止匹配，请联系煤球管理员';
+      blockedText.textContent = data.message || '您已被暂停参与周五专场，请联系煤球管理员';
     }
     if (blockedMeta) {
       blockedMeta.textContent = blockedMetaText(data.blockedReason || '');
@@ -751,13 +751,13 @@
           keepEnrollClosed = true;
         }
         if (data.blocked) {
-          showFormError(data.error || '您已被禁止匹配，请联系煤球管理员');
+          showFormError(data.error || '您已被暂停参与周五专场，请联系煤球管理员');
           setEnrollButtonAvailable(false, { ...data, status: 'blocked' });
           applyStatus({ ...data, ok: true, status: 'blocked' });
           return;
         }
         if (data.pendingDateFeedback) {
-          showFormError(data.error || '请先提交上次约会反馈');
+          showFormError(data.error || '请先提交上次派对反馈');
           currentPhone = phone;
           loadExistingResult(phone);
         } else if (data.moodViolation) {

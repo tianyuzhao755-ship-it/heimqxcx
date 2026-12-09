@@ -62,7 +62,7 @@ function parseOccupationPrefList(val) {
     for (const item of val) {
       const canon = normalizeEmploymentType(item);
       if (canon && !out.includes(canon)) out.push(canon);
-      if (out.length >= 8) break;
+      if (out.length >= 32) break;
     }
     return out;
   }
@@ -73,7 +73,7 @@ function parseOccupationPrefList(val) {
   for (const part of parts) {
     const canon = normalizeEmploymentType(part);
     if (canon && !out.includes(canon)) out.push(canon);
-    if (out.length >= 8) break;
+    if (out.length >= 32) break;
   }
   return out;
 }

@@ -297,6 +297,21 @@ function normalizePairIds(a, b) {
   return { memberAId: maleId, memberBId: femaleId };
 }
 
+function shortFitLines(scoreSide, limit = 3) {
+  const out = [];
+  for (const r of scoreSide?.assessmentReasons || []) {
+    const t = String(r || '').trim();
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= limit) return out;
+  }
+  for (const r of scoreSide?.preferenceReasons || []) {
+    const t = String(r || '').trim().replace(/^[^：:]*[：:]/, '').trim() || String(r || '').trim();
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= limit) return out;
+  }
+  return out;
+}
+
 function buildPairReasons(nameA, nameB, scoreAB, scoreBA, combined, matchKind, memberA = null, memberB = null) {
   const fmt = (from, to, s) => (
     `${from}→${to}：硬性 ${s.hard}/${WEIGHTS.hard} · 同频测评 ${s.assessment}/${WEIGHTS.assessment} · 偏好 ${s.preference}/${WEIGHTS.preference} · 心情 ${s.mood}/${WEIGHTS.mood} · 小计 ${s.total}`
@@ -329,7 +344,16 @@ function buildPairReasons(nameA, nameB, scoreAB, scoreBA, combined, matchKind, m
     ? '双向 TOP1 优先'
     : '综合分贪心补缺';
   lines.push(`${kindLabel} · 综合 ${combined} 分（门槛≥${MIN_PAIR_SCORE}）`);
-  return lines;
+
+  // 各自合拍理由（后台「合拍理由」按人展示 / 小程序只展示自己的）
+  const forA = shortFitLines(scoreAB);
+  const forB = shortFitLines(scoreBA);
+  if (!forA.length && assessmentReasons.length) forA.push(...[...new Set(assessmentReasons)].slice(0, 2));
+  if (!forB.length && assessmentReasons.length) forB.push(...[...new Set(assessmentReasons)].slice(0, 2));
+  if (!forA.length) forA.push('同频底色接近，值得认真认识一下');
+  if (!forB.length) forB.push('同频底色接近，值得认真认识一下');
+
+  return { all: lines, forA, forB };
 }
 
 function collectMutualTop1Candidates(eligiblePool, rankings, scoreLookup, blockedPairKeys = null) {
@@ -410,21 +434,24 @@ function greedyAssign(candidates, eligiblePool, used) {
     used.add(c.memberBId);
     const ma = eligiblePool.find((m) => m.memberId === c.memberAId);
     const mb = eligiblePool.find((m) => m.memberId === c.memberBId);
+    const reasonPack = buildPairReasons(
+      ma?.profile?.name || '男方',
+      mb?.profile?.name || '女方',
+      c.scoreAB,
+      c.scoreBA,
+      c.score,
+      c.matchKind,
+      ma,
+      mb,
+    );
     pairs.push({
       memberAId: c.memberAId,
       memberBId: c.memberBId,
       score: c.score,
       matchKind: c.matchKind,
-      reasons: buildPairReasons(
-        ma?.profile?.name || '男方',
-        mb?.profile?.name || '女方',
-        c.scoreAB,
-        c.scoreBA,
-        c.score,
-        c.matchKind,
-        ma,
-        mb,
-      ),
+      reasons: reasonPack.all || reasonPack,
+      reasonsForA: reasonPack.forA || [],
+      reasonsForB: reasonPack.forB || [],
       breakdown: { ab: c.scoreAB, ba: c.scoreBA, combined: c.score },
     });
   }

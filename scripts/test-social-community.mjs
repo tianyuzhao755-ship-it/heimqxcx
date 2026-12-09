@@ -1,4 +1,4 @@
-const base = process.env.PROFILE_API_BASE || process.env.API_BASE || "https://heimq.cn";
+const base = process.env.PROFILE_API_BASE || process.env.API_BASE || "http://localhost:8080";
 const adminToken = process.env.ADMIN_TOKEN || "heimeiqiu_admin";
 
 async function json(url, options) {
@@ -26,7 +26,7 @@ async function main() {
   const feedProbe = await json("/api/social-activities/SA20260629-101/feed");
   if (feedProbe.status === 404) {
     throw new Error(
-      "后台未包含活动动态/影集接口，请确认线上服务 https://heimq.cn 可用"
+      "后台未包含活动动态/影集接口，请确认 http://localhost:8080 服务已启动"
     );
   }
   console.log("✓ community routes available");

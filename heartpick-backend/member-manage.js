@@ -9,6 +9,7 @@ const db = require('./db');
 const memberPhotos = require('./member-photos');
 const memberSystem = require('./member-system');
 const employmentType = require('./employment-type');
+const { profileCompleteness } = require('./profile-completeness');
 const ASSESSMENT_QUESTIONS = assessment.QUESTIONS || require('./assessment-questions');
 
 function sanitizeText(val, maxLen = 500) {
@@ -156,6 +157,7 @@ async function getStats() {
   }
 
   const pendingInterests = await db.countAssessmentMatchInterests({ status: 'pending' });
+  const pendingSuggestions = await db.countAppSuggestions({ status: 'new' });
   const totalMembers = list.length;
   const assessmentRate = totalMembers
     ? Math.round((assessed / totalMembers) * 100)
@@ -175,6 +177,7 @@ async function getStats() {
     datesCompleted,
     expiringSoon,
     pendingInterests,
+    pendingSuggestions,
     assessmentRate,
     assessedCount: assessed,
     byTier,
@@ -363,17 +366,17 @@ async function getDateStats() {
 
 async function getDateDetail(dateId) {
   const d = await db.findDateById(dateId);
-  if (!d) return { error: '约会记录不存在' };
+  if (!d) return { error: '派对记录不存在' };
   return { ok: true, date: await enrichDate(d) };
 }
 
 async function saveDateInterview(dateId, body) {
   const d = await db.findDateById(dateId);
-  if (!d) return { error: '约会记录不存在' };
+  if (!d) return { error: '派对记录不存在' };
   const memberId = sanitizeText(body.memberId, 32);
   if (!memberId) return { error: '请指定会员' };
   if (memberId !== d.memberAId && memberId !== d.memberBId) {
-    return { error: '该会员不在此次约会中' };
+    return { error: '该会员不在此次派对中' };
   }
   const rawInterviewedAt = body.interviewedAt ?? body.interviewed_at;
   let interviewedAt = new Date().toISOString();
@@ -412,21 +415,21 @@ async function createDate(body) {
   const scheduledAt = body.scheduledAt;
   if (!memberAId || !memberBId) return { error: '请选择双方会员' };
   if (memberAId === memberBId) return { error: '不能选择同一位会员' };
-  if (!scheduledAt) return { error: '请填写约会时间' };
+  if (!scheduledAt) return { error: '请填写派对时间' };
 
   const scheduledIso = parseScheduledAt(scheduledAt);
-  if (!scheduledIso) return { error: '约会时间格式无效' };
+  if (!scheduledIso) return { error: '派对时间格式无效' };
 
   const a = await members.findMember(memberAId);
   const b = await members.findMember(memberBId);
   if (!a || !b) return { error: '会员不存在' };
-  if (a.profile?.gender === b.profile?.gender) return { error: '约会双方需为异性' };
+  if (a.profile?.gender === b.profile?.gender) return { error: '派对双方需为异性' };
 
   if (getDateQuotaRemaining(a) <= 0) {
-    return { error: `${a.profile?.name || memberAId} 约会次数已用完（${getDateQuotaUsed(a)}/${getDateQuotaTotal(a)}）` };
+    return { error: `${a.profile?.name || memberAId} 派对次数已用完（${getDateQuotaUsed(a)}/${getDateQuotaTotal(a)}）` };
   }
   if (getDateQuotaRemaining(b) <= 0) {
-    return { error: `${b.profile?.name || memberBId} 约会次数已用完（${getDateQuotaUsed(b)}/${getDateQuotaTotal(b)}）` };
+    return { error: `${b.profile?.name || memberBId} 派对次数已用完（${getDateQuotaUsed(b)}/${getDateQuotaTotal(b)}）` };
   }
 
   const date = {
@@ -450,13 +453,13 @@ async function createDate(body) {
 async function updateDate(dateId, body) {
   const list = await db.listDatesRaw();
   const idx = list.findIndex((d) => d.dateId === dateId);
-  if (idx < 0) return { error: '约会记录不存在' };
+  if (idx < 0) return { error: '派对记录不存在' };
 
   const prev = list[idx];
   const d = { ...prev };
   if (body.scheduledAt) {
     const iso = parseScheduledAt(body.scheduledAt);
-    if (!iso) return { error: '约会时间格式无效' };
+    if (!iso) return { error: '派对时间格式无效' };
     d.scheduledAt = iso;
   }
   if (body.location != null) d.location = sanitizeText(body.location, 128);
@@ -480,41 +483,14 @@ async function updateDate(dateId, body) {
 
 async function deleteDate(dateId) {
   const d = await db.findDateById(dateId);
-  if (!d) return { error: '约会记录不存在' };
+  if (!d) return { error: '派对记录不存在' };
   const ok = await db.deleteDateById(dateId);
-  if (!ok) return { error: '约会记录不存在' };
+  if (!ok) return { error: '派对记录不存在' };
   if (d.status !== 'cancelled') {
     await adjustMemberDateQuota(d.memberAId, -1);
     await adjustMemberDateQuota(d.memberBId, -1);
   }
   return { ok: true, dateId };
-}
-
-function profileCompleteness(member) {
-  const p = member.profile || {};
-  const v = member.values || {};
-  const match = member.match || {};
-  const checks = [
-    p.name, p.phone, p.gender, p.birthYear, p.city, p.wechat,
-    p.height, p.education, p.occupation, p.income, p.marital,
-    p.children, p.housing, p.car, p.smoking, p.drinking, p.mbti, p.appearanceType,
-    (v.personalityTags || []).length, v.personalityDesc, v.hobbies,
-    v.loveLanguage, v.conflictStyle, v.familyBoundary, v.moneyStyle,
-    match.seekingType, match.acceptLongDistance, match.marriagePlan, match.wantChildren,
-    match.partnerPrefs?.ageMin, match.partnerPrefs?.ageMax,
-    match.partnerPrefs?.heightMin, match.partnerPrefs?.heightMax,
-    match.partnerPrefs?.educationMin, match.partnerPrefs?.incomeMin,
-    match.partnerPrefs?.cityPreference, match.partnerPrefs?.preferredCities,
-    match.partnerPrefs?.acceptMarital, match.partnerPrefs?.acceptPartnerChildren,
-    match.partnerPrefs?.smokingTolerance, match.partnerPrefs?.drinkingTolerance,
-    match.partnerPrefs?.housingPref, match.partnerPrefs?.carPref,
-    (match.partnerPrefs?.occupationPrefs || []).length || match.partnerPrefs?.occupationPref,
-    (match.partnerPrefs?.personalityPrefs || []).length,
-    (match.partnerPrefs?.niceToHave || []).length,
-    (match.partnerPrefs?.appearanceTypePrefs || []).length,
-  ];
-  const filled = checks.filter((x) => x && (Array.isArray(x) ? x.length : String(x).trim())).length;
-  return Math.round((filled / checks.length) * 100);
 }
 
 function enrichMember(member) {
@@ -565,7 +541,7 @@ function attachAvatar(member, photoRow, req) {
 }
 
 function applyMemberFilters(list, filters = {}) {
-  let out = list;
+  let out = [...list];
   const q = String(filters.q || '').trim().toLowerCase();
   if (filters.status === 'active') out = out.filter((m) => !members.publicMember(m).expired);
   if (filters.status === 'expired') out = out.filter((m) => members.publicMember(m).expired);
@@ -644,7 +620,7 @@ function applyMemberFilters(list, filters = {}) {
       const hay = [
         p.name, p.phone, p.wechat, m.memberId, p.city, p.hometown,
         p.occupation, p.industry, p.education, p.school,
-        p.income, p.marital, p.children, p.appearanceType,
+        p.income, p.workPace, p.careerLovePriority, p.nearTermFocus, p.marital, p.children, p.appearanceType,
         match.seekingType, m.meta?.adminNotes,
         (m.values?.personalityTags || []).join(''),
         m.values?.hobbies,
@@ -656,9 +632,17 @@ function applyMemberFilters(list, filters = {}) {
   out.sort((a, b) => {
     if (sort === 'oldest') return new Date(a.registeredAt) - new Date(b.registeredAt);
     if (sort === 'follow') return new Date(b.meta?.lastFollowAt || 0) - new Date(a.meta?.lastFollowAt || 0);
+    if (sort === 'follow_asc') return new Date(a.meta?.lastFollowAt || 0) - new Date(b.meta?.lastFollowAt || 0);
     if (sort === 'expire') return new Date(a.expiresAt) - new Date(b.expiresAt);
+    if (sort === 'expire_desc') return new Date(b.expiresAt) - new Date(a.expiresAt);
     if (sort === 'complete') return profileCompleteness(b) - profileCompleteness(a);
+    if (sort === 'complete_asc') return profileCompleteness(a) - profileCompleteness(b);
     if (sort === 'name') return (a.profile?.name || '').localeCompare(b.profile?.name || '', 'zh');
+    if (sort === 'name_desc') return (b.profile?.name || '').localeCompare(a.profile?.name || '', 'zh');
+    if (sort === 'age') return (getAge(b) ?? -1) - (getAge(a) ?? -1);
+    if (sort === 'age_asc') return (getAge(a) ?? -1) - (getAge(b) ?? -1);
+    if (sort === 'city') return (a.profile?.city || '').localeCompare(b.profile?.city || '', 'zh');
+    if (sort === 'city_desc') return (b.profile?.city || '').localeCompare(a.profile?.city || '', 'zh');
     return new Date(b.registeredAt) - new Date(a.registeredAt);
   });
   return out;
@@ -711,7 +695,7 @@ async function addFollowLog(memberId, body) {
   member.meta.lastFollowAt = log.time;
 
   if (body.followStatus) {
-    const allowed = ['新登记', '已联系', '匹配中', '约会中', '已成功', '暂停', '黑名单'];
+    const allowed = ['新登记', '已联系', '匹配中', '派对中', '已成功', '暂停', '黑名单'];
     if (allowed.includes(body.followStatus)) member.meta.followStatus = body.followStatus;
   }
   member.meta.updatedAt = new Date().toISOString();
@@ -728,8 +712,9 @@ async function updateMember(memberId, body) {
   const reviewSensitiveKeys = [
     'name', 'gender', 'birthYear', 'birthMonth', 'phone', 'wechat', 'city', 'address',
     'hometown', 'height', 'weight', 'education', 'school', 'occupation', 'industry',
-    'income', 'marital', 'children', 'smoking', 'drinking', 'sleepSchedule', 'dietHabit',
+    'income', 'workPace', 'careerLovePriority', 'nearTermFocus', 'marital', 'children', 'smoking', 'drinking', 'sleepSchedule', 'dietHabit',
     'personalityTags', 'personalityDesc', 'hobbies', 'idealRelationship',
+    'loveExperience', 'sincerityStyle', 'relationshipInsight', 'communicationPace',
     'partnerAgeMin', 'partnerAgeMax', 'partnerHeightMin', 'partnerHeightMax',
     'partnerEducationMin', 'partnerIncomeMin', 'partnerCityPreference',
     'partnerPreferredCities', 'partnerPersonalityPrefs', 'partnerDealbreakers',
@@ -753,7 +738,7 @@ async function updateMember(memberId, body) {
         });
         if (!explicitQuota) {
           const t = memberSystem.normalizeTier(member.tier) || member.tier;
-          logs.push({ type: '系统', content: `按套餐预设同步等级、到期与约会配额（${t}）` });
+          logs.push({ type: '系统', content: `按套餐预设同步等级、到期与派对配额（${t}）` });
         }
       }
     } else if (body.planType === '') {
@@ -804,7 +789,7 @@ async function updateMember(memberId, body) {
     const totalForRem = getDateQuotaTotal(member);
     const rem = Math.max(0, parseInt(body.dateQuotaRemaining, 10) || 0);
     if (rem > totalForRem) {
-      return { error: `剩余次数（${rem}）不能超过约会配额（${totalForRem}）` };
+      return { error: `剩余次数（${rem}）不能超过派对配额（${totalForRem}）` };
     }
     member.meta.dateQuotaUsed = Math.max(0, totalForRem - rem);
   }
@@ -812,15 +797,15 @@ async function updateMember(memberId, body) {
     const total = getDateQuotaTotal(member);
     const used = getDateQuotaUsed(member);
     if (used > total) {
-      return { error: `已安排约会次数（${used}）不能超过约会配额（${total}）` };
+      return { error: `已安排派对次数（${used}）不能超过派对配额（${total}）` };
     }
     if (total - used < 0) {
-      return { error: '剩余约会次数不能为负数' };
+      return { error: '剩余派对次数不能为负数' };
     }
   }
 
   if (body.followStatus != null) {
-    const allowed = ['新登记', '已联系', '匹配中', '约会中', '已成功', '暂停', '黑名单'];
+    const allowed = ['新登记', '已联系', '匹配中', '派对中', '已成功', '暂停', '黑名单'];
     if (allowed.includes(body.followStatus) && body.followStatus !== member.meta.followStatus) {
       logs.push({ type: '系统', content: `跟进状态 → ${body.followStatus}` });
       member.meta.followStatus = body.followStatus;
@@ -856,7 +841,7 @@ async function updateMember(memberId, body) {
       id: crypto.randomBytes(4).toString('hex'),
       time: reviewLogTime,
       type: '系统',
-      content: '资料已更新，需重新审核后参加周二匹配',
+      content: '资料已更新，需重新审核后参加煤球派对',
     });
     member.meta.lastFollowAt = reviewLogTime;
   }
@@ -871,11 +856,15 @@ async function updateMember(memberId, body) {
 async function reviewMemberProfile(memberId, body = {}) {
   const member = await members.findMember(memberId);
   if (!member) return { error: '会员不存在' };
-  const status = 'approved';
+  const rawStatus = String(body.status || 'approved').trim().toLowerCase();
+  const status = rawStatus === 'rejected' ? 'rejected' : 'approved';
+  const reasonInput = String(body.reason || body.note || body.profileReviewReason || '').trim();
   member.meta = member.meta || {};
   member.meta.profileReviewStatus = status;
-  member.meta.profileReviewNote = '';
-  member.meta.profileReviewReason = '后台审核通过，可参加周二匹配';
+  member.meta.profileReviewNote = reasonInput;
+  member.meta.profileReviewReason = status === 'approved'
+    ? (reasonInput || '后台审核通过，可参加煤球派对')
+    : (reasonInput || '资料审核未通过，请修改后重新提交');
   member.meta.profileReviewUpdatedAt = new Date().toISOString();
   member.meta.profileReviewedAt = member.meta.profileReviewUpdatedAt;
   member.meta.profileReviewedBy = 'admin';
@@ -885,7 +874,9 @@ async function reviewMemberProfile(memberId, body = {}) {
     id: crypto.randomBytes(4).toString('hex'),
     time: member.meta.profileReviewUpdatedAt,
     type: '系统',
-    content: '资料审核 → 通过',
+    content: status === 'approved'
+      ? '资料审核 → 通过'
+      : `资料审核 → 未通过${reasonInput ? `：${reasonInput}` : ''}`,
   });
   if (member.meta.followLogs.length > 50) member.meta.followLogs.length = 50;
   await db.upsertMember(member);
@@ -2833,6 +2824,9 @@ function memberToExportRow(member) {
     occupation: p.occupation,
     industry: p.industry,
     income: p.income,
+    workPace: p.workPace,
+    careerLovePriority: p.careerLovePriority,
+    nearTermFocus: p.nearTermFocus,
     marital: p.marital,
     children: p.children,
     housing: p.housing,
@@ -2844,9 +2838,14 @@ function memberToExportRow(member) {
     appearanceTypePrefs: (partnerPrefs.appearanceTypePrefs || []).join('、'),
     personalityTags: (v.personalityTags || []).join('、'),
     personalityDesc: v.personalityDesc,
+    loveExperience: v.loveExperience,
+    sincerityStyle: v.sincerityStyle,
+    relationshipInsight: v.relationshipInsight,
+    idealRelationship: v.idealRelationship,
     hobbies: v.hobbies,
     loveLanguage: v.loveLanguage,
     conflictStyle: v.conflictStyle,
+    communicationPace: v.communicationPace,
     familyBoundary: v.familyBoundary,
     moneyStyle: v.moneyStyle,
     seekingType: match.seekingType,
@@ -2880,15 +2879,15 @@ function csvEscape(val) {
 function membersToCsv(rows) {
   const headers = [
     '会员ID', '姓名', '性别', '出生年', '年龄', '手机', '微信', '城市', '地址', '籍贯',
-    '身高', '体重', '学历', '院校', '职业', '单位性质', '收入', '婚姻', '子女', '住房', '车辆', '吸烟', '饮酒', 'MBTI', '颜值类型',
-    '人格标签', '自我描述', '兴趣', '情感表达', '冲突处理', '家庭边界', '金钱安排',
+    '身高', '体重', '学历', '院校', '职业', '单位性质', '收入', '工作节奏', '事业感情优先级', '近几年轻重心', '婚姻', '子女', '住房', '车辆', '吸烟', '饮酒', 'MBTI', '颜值类型',
+    '人格标签', '自我描述', '恋爱经历', '真诚期待', '过往沉淀', '理想相处', '兴趣', '情感表达', '冲突处理', '沟通节奏', '家庭边界', '金钱安排',
     '寻找类型', '接受异地', '婚姻计划', '生育意愿', '期待TA的颜值类型', '择偶偏好JSON', '测评摘要', '测评可靠度',
     '会员等级', '套餐类型', '跟进状态', '管理员备注', '来源', '登记日期', '到期日期', '状态', '剩余天数', '资料完整度',
   ];
   const body = rows.map((r) => [
     r.memberId, r.name, r.gender, r.birthYear, r.age, r.phone, r.wechat, r.city, r.address, r.hometown,
-    r.height, r.weight, r.education, r.school, r.occupation, r.industry, r.income, r.marital, r.children, r.housing, r.car, r.smoking, r.drinking, r.mbti, r.appearanceType,
-    r.personalityTags, r.personalityDesc, r.hobbies, r.loveLanguage, r.conflictStyle, r.familyBoundary, r.moneyStyle,
+    r.height, r.weight, r.education, r.school, r.occupation, r.industry, r.income, r.workPace, r.careerLovePriority, r.nearTermFocus, r.marital, r.children, r.housing, r.car, r.smoking, r.drinking, r.mbti, r.appearanceType,
+    r.personalityTags, r.personalityDesc, r.loveExperience, r.sincerityStyle, r.relationshipInsight, r.idealRelationship, r.hobbies, r.loveLanguage, r.conflictStyle, r.communicationPace, r.familyBoundary, r.moneyStyle,
     r.seekingType, r.acceptLongDistance, r.marriagePlan, r.wantChildren, r.appearanceTypePrefs,
     JSON.stringify(r.partnerPrefs || {}), r.assessmentSummary, r.assessmentScore,
     r.tier, r.planType, r.followStatus, r.adminNotes, r.source, r.registeredAt, r.expiresAt, r.status, r.daysLeft, r.completeness,
@@ -2995,6 +2994,9 @@ const IMPORT_HEADER_ALIASES = {
   职业: ['occupation'],
   行业: ['industry'],
   收入: ['income'],
+  工作节奏: ['workPace'],
+  事业感情优先级: ['careerLovePriority'],
+  近几年轻重心: ['nearTermFocus'],
   婚姻: ['marital', '婚姻状况'],
   住房: ['housing'],
   车辆: ['car'],
@@ -3090,6 +3092,9 @@ function csvRowToImportBody(row) {
     occupation: pickRowVal(row, '职业', 'occupation'),
     industry: pickRowVal(row, '单位性质', 'industry') || pickRowVal(row, '行业', 'industry'),
     income: pickRowVal(row, '收入', 'income'),
+    workPace: pickRowVal(row, '工作节奏', 'workPace'),
+    careerLovePriority: pickRowVal(row, '事业感情优先级', 'careerLovePriority'),
+    nearTermFocus: pickRowVal(row, '近几年轻重心', 'nearTermFocus'),
     marital: pickRowVal(row, '婚姻', 'marital'),
     children: pickRowVal(row, '子女', 'children'),
     housing: pickRowVal(row, '住房', 'housing'),
@@ -3100,9 +3105,14 @@ function csvRowToImportBody(row) {
     appearanceType: pickRowVal(row, '颜值类型', 'appearanceType'),
     personalityTags: pickRowVal(row, '人格标签', 'personalityTags').split(/[、，,]/).filter(Boolean),
     personalityDesc: pickRowVal(row, '自我描述', 'personalityDesc'),
+    loveExperience: pickRowVal(row, '恋爱经历', 'loveExperience'),
+    sincerityStyle: pickRowVal(row, '真诚期待', 'sincerityStyle'),
+    relationshipInsight: pickRowVal(row, '过往沉淀', 'relationshipInsight'),
+    idealRelationship: pickRowVal(row, '理想相处', 'idealRelationship'),
     hobbies: pickRowVal(row, '兴趣', 'hobbies'),
     loveLanguage: pickRowVal(row, '情感表达', 'loveLanguage'),
     conflictStyle: pickRowVal(row, '冲突处理', 'conflictStyle'),
+    communicationPace: pickRowVal(row, '沟通节奏', 'communicationPace'),
     familyBoundary: pickRowVal(row, '家庭边界', 'familyBoundary'),
     moneyStyle: pickRowVal(row, '金钱安排', 'moneyStyle'),
     seekingType: pickRowVal(row, '寻找类型', 'seekingType'),
@@ -4000,7 +4010,7 @@ async function recordAssessmentMatchInterest(memberId, body = {}) {
   if (built.error) return built;
 
   const item = built.items.find((i) => i.memberId === targetMemberId && i.rank === rank);
-  if (!item || !item.teaser) return { error: '无效的匹配对象' };
+  if (!item || !item.teaser) return { error: '无效的活动伙伴' };
 
   const eventId = body.eventId ? String(body.eventId).slice(0, 64) : null;
   const eventNumber = body.eventNumber != null ? parseInt(body.eventNumber, 10) : null;

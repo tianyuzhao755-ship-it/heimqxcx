@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js?v=20260719-score-config-sync" data-admin-page="tuesday-match-admin"></script>
+  <title>周五专场 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260708-132528">
+  <link rel="stylesheet" href="member-features.css">
+  <style>
+    .tdm-admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .tdm-admin-toolbar-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      margin: 0;
+    }
+    .tdm-admin-toolbar-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .tdm-admin-toolbar .mq-select,
+    .tdm-admin-toolbar .btn-primary,
+    .tdm-admin-toolbar .btn-secondary {
+      min-height: 44px;
+      height: 44px;
+      box-sizing: border-box;
+      margin: 0;
+    }
+    .tdm-admin-toolbar select,
+    .tdm-admin-toolbar .mq-select {
+      min-width: 160px;
+    }
+    .tdm-admin-toolbar .btn-primary,
+    .tdm-admin-toolbar .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+    }
+    .tdm-admin-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:16px; }
+    .tdm-admin-kpi .mq-dash-kpi { margin:0; }
+    .tdm-reason-list { margin:0; padding-left:18px; font-size:0.82rem; color:#555; }
+    .tdm-reason-list li { margin:4px 0; }
+    .tdm-fit-reason-block { margin:8px 0 4px; }
+    .tdm-fit-reason-block strong { font-size:0.8rem; color:#333; }
+    .tdm-status-ok { color:#15803d; font-weight:600; }
+    .tdm-status-warn { color:#b45309; font-weight:600; }
+    .tdm-status-muted { color:#888; }
+    .tdm-run-msg { margin-top:10px; font-size:0.88rem; }
+    .tdm-run-msg.ok { color:#15803d; }
+    .tdm-run-msg.err { color:#dc2626; }
+    .tdm-table-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+    .tdm-table-actions .hint { margin:0; flex:1; min-width:120px; }
+    .tdm-check-col { width:36px; text-align:center; }
+    .tdm-seq-col { width:56px; text-align:center; white-space:nowrap; }
+    .tdm-seq-badge {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:2.2em;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:0.78rem;
+      font-weight:700;
+      letter-spacing:0.02em;
+      color:#92400e;
+      background:rgba(253, 187, 13, 0.22);
+      border:1px solid rgba(180, 120, 0, 0.28);
+    }
+    .tdm-candidate-search { flex:1; min-width:180px; }
+    .tdm-mood-actions { display:flex; flex-wrap:wrap; gap:4px; }
+    .tdm-mood-actions button {
+      font-size:0.72rem;
+      padding:3px 8px;
+      min-height:auto;
+      line-height:1.3;
+    }
+    .tdm-mood-actions button.is-active {
+      font-weight:700;
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    .tdm-tabs {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin:14px 0 0;
+      padding-bottom:12px;
+      border-bottom:1px solid var(--mq-dash-border, #e8e8ed);
+    }
+    .tdm-tab {
+      border:1px solid var(--mq-dash-border, #e8e8ed);
+      background:#fff;
+      border-radius:999px;
+      padding:8px 14px;
+      font-size:0.88rem;
+      cursor:pointer;
+      min-height:36px;
+    }
+    .tdm-tab.is-active {
+      background:var(--primary, #fdbb0d);
+      border-color:var(--primary, #fdbb0d);
+      font-weight:700;
+    }
+    .tdm-tab-panel { display:none; margin-top:14px; }
+    .tdm-tab-panel.is-active { display:block; }
+    .tdm-badge {
+      display:inline-block;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:0.75rem;
+      font-weight:600;
+      white-space:nowrap;
+    }
+    .tdm-badge-top1 { background:#dcfce7; color:#15803d; }
+    .tdm-badge-greedy { background:#e0f2fe; color:#0369a1; }
+    .tdm-badge-mutual { background:#fef3c7; color:#b45309; }
+    .tdm-badge-wait { background:#f3f4f6; color:#6b7280; }
+    .tdm-badge-reject { background:#fee2e2; color:#dc2626; }
+    .tdm-badge-complaint { background:#fce7f3; color:#be185d; }
+    .tdm-feedback-cell { font-size:0.82rem; line-height:1.45; min-width:120px; }
+    .tdm-feedback-cell .hint { display:block; margin-top:2px; font-size:0.78rem; }
+    .tdm-reason-details summary {
+      cursor:pointer;
+      font-size:0.82rem;
+      color:#555;
+      user-select:none;
+    }
+    .tdm-panel-head {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:10px;
+    }
+    .tdm-panel-head h2 { margin:0; }
+    .tdm-page-size { min-width:88px; }
+    .tdm-table-wrap-scroll { max-height:min(62vh, 520px); overflow:auto; }
+    /* 全宽：取消两侧留白 */
+    body.tdm-admin-page .mq-admin-body {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    body.tdm-admin-page .tdm-admin-wrap {
+      max-width: none;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html.mq-admin-embed body.tdm-admin-page .mq-admin-body {
+      padding-top: 0;
+      padding-bottom: 12px;
+    }
+    body.tdm-admin-page .mq-card {
+      margin-left: 0;
+      margin-right: 0;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+    }
+    body.tdm-admin-page .mq-card + .mq-card,
+    body.tdm-admin-page .tdm-tab-panel .mq-card {
+      margin-top: 0;
+      border-top: none;
+    }
+
+    /* 报名限制 / 评分权重：统一设置卡 */
+    .tdm-settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 0 16px;
+    }
+    @media (max-width: 960px) {
+      .tdm-settings-grid { grid-template-columns: 1fr; }
+    }
+    .tdm-setting-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255, 252, 245, 0.95), rgba(255, 255, 255, 0.88));
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+    }
+    .tdm-setting-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+    .tdm-setting-card-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #1f2937;
+    }
+    .tdm-setting-card-desc {
+      margin: 4px 0 0;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: #6b7280;
+    }
+    .tdm-setting-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      align-items: flex-end;
+    }
+    .tdm-setting-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 84px;
+    }
+    .tdm-setting-field > span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #4b5563;
+      line-height: 1.2;
+    }
+    .tdm-setting-field .mq-input {
+      width: 88px;
+      min-height: 40px;
+      height: 40px;
+      box-sizing: border-box;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .tdm-setting-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+    .tdm-setting-actions .btn-secondary,
+    .tdm-setting-actions .btn-primary {
+      min-height: 36px;
+      height: 36px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tdm-setting-hint {
+      margin: 0;
+      font-size: 0.75rem;
+      color: #6b7280;
+      flex: 1 1 140px;
+    }
+    .tdm-setting-hint.is-warn { color: #b45309; font-weight: 600; }
+    .tdm-setting-hint.is-ok { color: #15803d; }
+    .tdm-score-formula {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #92400e;
+      background: rgba(253, 187, 13, 0.18);
+      border: 1px solid rgba(180, 120, 0, 0.22);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body class="mq-admin mq-admin-verify tdm-admin-page" data-admin-page="tuesday-match-admin">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="mq-manage-wrap tdm-admin-wrap">
+
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">周五专场</h1>
+      <p>硬性 35 + 测评 35 + 偏好 15 + 心情 15 · 硬条件柔性计分 · TOP1 优先 + 综合分补缺</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div class="mq-card" id="pinGate">
+      <h2>🔐 管理 PIN</h2>
+      <p class="hint">默认 PIN：<strong>8888</strong></p>
+      <div class="mq-pin-gate">
+        <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
+        <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入周五专场</button>
+        <div class="error" id="pinError"></div>
+      </div>
+    </div>
+
+    <div id="tdmMain" hidden>
+      <div class="mq-card">
+        <div class="tdm-admin-toolbar">
+          <div class="tdm-admin-toolbar-field">
+            <span class="tdm-admin-toolbar-label" id="weekSelectLabel">匹配周</span>
+            <select id="weekSelect" class="mq-select" aria-labelledby="weekSelectLabel" aria-label="选择匹配周"></select>
+          </div>
+          <button type="button" class="btn-primary" id="btnRunMatch">开始匹配</button>
+          <button type="button" class="btn-secondary" id="btnRefresh">刷新</button>
+          <a class="btn-secondary" href="tuesday-match.html" target="_blank" rel="noopener">会员报名页</a>
+        </div>
+        <p class="hint" id="weekHint">—</p>
+        <details class="hint" style="margin:8px 0 12px" open>
+          <summary style="cursor:pointer;font-weight:600">匹配规则与周期（独立于后台智能匹配）</summary>
+          <ol style="margin:8px 0 0;padding-left:1.2rem;line-height:1.55">
+            <li><strong>历史互斥</strong>：曾在周五专场中配对过的两人，后续周期不再互相匹配</li>
+            <li><strong>周一 23:00 – 周二 8:00</strong>：系统自动计算匹配；后台可随时手动「开始匹配」</li>
+            <li><strong>周二 9:00 – 周三 9:00</strong>：查看结果 + 24 小时处理；超时未处理自动取消并禁配</li>
+            <li><strong>周五 18:00 – 周五 20:00</strong>：见面时间</li>
+            <li><strong>周五 21:00 – 下周一 22:00</strong>：会员报名时段（报名下一匹配周期）</li>
+            <li><strong>会员端</strong>：仅能在上述对应时段报名、查看结果与处理（同意/拒绝/反馈）</li>
+            <li>年龄、身高、学历、收入、地域等硬条件按接近度柔性计分，不因单项出界直接淘汰</li>
+            <li id="scoreRuleLine">综合分 = 硬性 35 + 测评 35 + 偏好 15 + 心情 15，优先双向 TOP1（≥55），其余按综合分补缺</li>
+          </ol>
+        </details>
+        <p class="tdm-run-msg" id="runMsg" hidden></p>
+
+        <div class="tdm-settings-grid" aria-label="周五专场匹配设置">
+          <section class="tdm-setting-card" id="tdmEnrollLimitsCard">
+            <div class="tdm-setting-card-head">
+              <div>
+                <h3 class="tdm-setting-card-title">报名人数限制</h3>
+                <p class="tdm-setting-card-desc">0 或不填表示不限制；达上限后对应性别无法再报名</p>
+              </div>
+            </div>
+            <div class="tdm-setting-fields">
+              <label class="tdm-setting-field">
+                <span>男上限</span>
+                <input type="number" min="0" max="9999" step="1" class="mq-input" id="enrollLimitMen" placeholder="不限" inputmode="numeric">
+              </label>
+              <label class="tdm-setting-field">
+                <span>女上限</span>
+                <input type="number" min="0" max="9999" step="1" class="mq-input" id="enrollLimitWomen" placeholder="不限" inputmode="numeric">
+              </label>
+            </div>
+            <div class="tdm-setting-actions">
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnSaveEnrollLimits">保存限制</button>
+              <p class="tdm-setting-hint" id="enrollLimitHint">—</p>
+            </div>
+          </section>
+
+          <section class="tdm-setting-card" id="tdmScoreConfigCard">
+            <div class="tdm-setting-card-head">
+              <div>
+                <h3 class="tdm-setting-card-title">评分权重与门槛</h3>
+                <p class="tdm-setting-card-desc">四项之和须为 100；列表「综合分」即匹配用分，须 ≥ 门槛。点「开始匹配」会按当前表单保存并重算</p>
+              </div>
+              <span class="tdm-score-formula" id="scoreFormulaChip">35+35+15+15 · ≥55</span>
+            </div>
+            <div class="tdm-setting-fields">
+              <label class="tdm-setting-field">
+                <span>硬性</span>
+                <input type="number" min="0" max="100" step="1" class="mq-input score-cfg-input" id="scoreWeightHard" inputmode="numeric">
+              </label>
+              <label class="tdm-setting-field">
+                <span>测评</span>
+                <input type="number" min="0" max="100" step="1" class="mq-input score-cfg-input" id="scoreWeightAssessment" inputmode="numeric">
+              </label>
+              <label class="tdm-setting-field">
+                <span>偏好</span>
+                <input type="number" min="0" max="100" step="1" class="mq-input score-cfg-input" id="scoreWeightPreference" inputmode="numeric">
+              </label>
+              <label class="tdm-setting-field">
+                <span>心情</span>
+                <input type="number" min="0" max="100" step="1" class="mq-input score-cfg-input" id="scoreWeightMood" inputmode="numeric">
+              </label>
+              <label class="tdm-setting-field">
+                <span>门槛 ≥</span>
+                <input type="number" min="1" max="100" step="1" class="mq-input score-cfg-input" id="scoreMinPair" inputmode="numeric">
+              </label>
+            </div>
+            <div class="tdm-setting-actions">
+              <button type="button" class="btn-primary mq-btn-sm" id="btnSaveScoreConfig">保存评分</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnResetScoreConfig" title="恢复默认 35/35/15/15，门槛 55">恢复默认</button>
+              <p class="tdm-setting-hint" id="scoreConfigHint">合计 100</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="tdm-admin-kpi">
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEnrolled">0</div><div class="l">报名人数</div><div class="sub" id="kpiEnrolledGender">男 0 · 女 0</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEligible">0</div><div class="l">可匹配</div><div class="sub" id="kpiGender">男 0 · 女 0</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiPairs">0</div><div class="l">已配对</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiUnmatched">0</div><div class="l">待分配</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiMutual">0</div><div class="l">双方同意</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiFeedback">0</div><div class="l">已反馈</div></div></div>
+          <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiComplaints">0</div><div class="l">举报待审</div></div></div>
+        </div>
+
+        <div class="tdm-tabs" role="tablist" aria-label="周五专场管理">
+          <button type="button" class="tdm-tab is-active" data-tab="enroll" role="tab" aria-selected="true">报名管理</button>
+          <button type="button" class="tdm-tab" data-tab="pairs" role="tab" aria-selected="false">匹配记录</button>
+          <button type="button" class="tdm-tab" data-tab="complaints" role="tab" aria-selected="false">举报审核</button>
+          <button type="button" class="tdm-tab" data-tab="applications" role="tab" aria-selected="false">申请记录</button>
+          <button type="button" class="tdm-tab" data-tab="abnormal" role="tab" aria-selected="false">状态异常</button>
+          <button type="button" class="tdm-tab" data-tab="ai" role="tab" aria-selected="false">AI 看板</button>
+          <button type="button" class="tdm-tab" data-tab="learning" role="tab" aria-selected="false">学习看板</button>
+          <button type="button" class="tdm-tab" data-tab="add" role="tab" aria-selected="false">添加报名</button>
+        </div>
+
+        <div class="tdm-tab-panel is-active" data-panel="enroll" role="tabpanel">
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="enrollSearch" placeholder="搜姓名 / 手机 / 匹配对象" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnEnrollSearch">搜索</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnEnrollSelectAll">全选</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnEnrollClear">清空</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnCancelEnroll">取消报名</button>
+            <span class="hint" id="enrollSelectHint">已选 0 人</span>
+            <label class="hint">每页
+              <select id="enrollPageSize" class="mq-select tdm-page-size" aria-label="报名列表每页条数">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+          </div>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="enrollTable">
+              <thead>
+                <tr>
+                  <th class="tdm-check-col"><input type="checkbox" id="enrollCheckAll" aria-label="全选报名"></th>
+                  <th>姓名</th>
+                  <th>性别</th>
+                  <th>手机</th>
+                  <th>报名时间</th>
+                  <th>本周心情</th>
+                  <th>心情审核</th>
+                  <th>状态</th>
+                  <th>匹配对象</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="enrollBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="enrollEmpty" hidden>本周暂无报名</p>
+          <div class="mq-admin-pagination" id="enrollPagination" hidden>
+            <span class="hint" id="enrollPageInfo">—</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="enrollPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="enrollNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="pairs" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>匹配记录</h2>
+            <label class="hint">每页
+              <select id="pairPageSize" class="mq-select tdm-page-size" aria-label="匹配记录每页条数">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+          </div>
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="pairSearch" placeholder="搜姓名 / 微信 / 分数 / 类型" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnPairSearch">搜索</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnPairSelectAll">全选</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnPairClear">清空</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnDeletePairs">批量删除</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnGenerateFitReasons">生成合拍理由</button>
+            <span class="hint" id="pairSelectHint">已选 0 条</span>
+          </div>
+          <p class="hint">展示配对类型、双方意愿与派对反馈；契合理由为规则引擎原文，合拍理由为匹配后自动生成的个人短描述。删除后双方仍为本周报名，可重新参与匹配。</p>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="pairTable">
+              <thead>
+                <tr>
+                  <th class="tdm-check-col"><input type="checkbox" id="pairCheckAll" aria-label="全选匹配记录"></th>
+                  <th class="tdm-seq-col">序号</th>
+                  <th>类型</th>
+                  <th>男方</th>
+                  <th>男方微信</th>
+                  <th>女方</th>
+                  <th>女方微信</th>
+                  <th>分数</th>
+                  <th>双方意愿</th>
+                  <th>男方反馈</th>
+                  <th>女方反馈</th>
+                  <th>契合理由</th>
+                  <th>合拍理由</th>
+                </tr>
+              </thead>
+              <tbody id="pairBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="pairEmpty" hidden>本周尚未执行匹配</p>
+          <div class="mq-admin-pagination" id="pairPagination" hidden>
+            <span class="hint" id="pairPageInfo">—</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="pairPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="pairNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="complaints" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>举报审核</h2>
+            <label class="hint">每页
+              <select id="complaintPageSize" class="mq-select tdm-page-size" aria-label="举报记录每页条数">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+          </div>
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="complaintSearch" placeholder="搜被举报人 / 举报人 / 理由" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnComplaintSearch">搜索</button>
+          </div>
+          <p class="hint">待审核可「成立 / 不成立」（须填审核原因）；不成立恢复被举报人正常状态；成立后请在「添加报名」页点「正常」恢复</p>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="complaintTable">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>被举报人</th>
+                  <th>举报人</th>
+                  <th>阶段</th>
+                  <th>状态</th>
+                  <th>举报理由</th>
+                  <th>审核原因</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="complaintBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="complaintEmpty" hidden>本周暂无举报记录</p>
+          <div class="mq-admin-pagination" id="complaintPagination" hidden>
+            <span class="hint" id="complaintPageInfo">—</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="complaintPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="complaintNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="applications" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>申请记录</h2>
+            <label class="hint">每页
+              <select id="applicationPageSize" class="mq-select tdm-page-size" aria-label="申请记录每页条数">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+          </div>
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="applicationSearch" placeholder="搜姓名 / 来源 / 结果 / 备注" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnApplicationSearch">搜索</button>
+          </div>
+          <p class="hint">每次会员/后台报名与状态变更均会记录</p>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="applicationTable">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>姓名</th>
+                  <th>来源</th>
+                  <th>本周心情</th>
+                  <th>结果</th>
+                  <th>自动审核</th>
+                  <th>生效状态</th>
+                  <th>备注</th>
+                </tr>
+              </thead>
+              <tbody id="applicationBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="applicationEmpty" hidden>本周暂无申请记录</p>
+          <div class="mq-admin-pagination" id="applicationPagination" hidden>
+            <span class="hint" id="applicationPageInfo">—</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="applicationPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="applicationNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="add" role="tabpanel" hidden>
+          <div class="tdm-panel-head"><h2>添加报名</h2></div>
+          <p class="hint">勾选会员批量加入匹配池；「禁配」暂停匹配，「正常」可解除禁配或审核成立状态；举报审核中不可匹配</p>
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="candidateSearch" placeholder="搜姓名 / 手机 / 会员 ID" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnSearchCandidates">搜索</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnCandidateSelectAll">全选</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnCandidateClear">清空</button>
+            <button type="button" class="btn-primary" id="btnEnrollSelected">确认报名</button>
+            <span class="hint" id="candidateSelectHint">已选 0 人</span>
+          </div>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="candidateTable">
+              <thead>
+                <tr>
+                  <th class="tdm-check-col"><input type="checkbox" id="candidateCheckAll" aria-label="全选可报名"></th>
+                  <th>姓名</th>
+                  <th>性别</th>
+                  <th>手机</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="candidateBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="candidateEmpty" hidden>暂无可报名会员，请调整搜索条件</p>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="abnormal" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>状态异常</h2>
+            <label class="hint">每页
+              <select id="abnormalPageSize" class="mq-select tdm-page-size" aria-label="状态异常每页条数">
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+              </select>
+            </label>
+          </div>
+          <div class="tdm-table-actions">
+            <input type="search" class="mq-input tdm-candidate-search" id="abnormalSearch" placeholder="搜姓名 / 手机 / 状态 / 原因" autocomplete="off">
+            <button type="button" class="btn-secondary" id="btnAbnormalSearch">搜索</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnAbnormalRefresh">刷新</button>
+          </div>
+          <p class="hint">展示禁配、未完成问卷、心情违规、超时等异常状态；不包含被举报/举报审核数据。</p>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="abnormalTable">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>性别</th>
+                  <th>手机</th>
+                  <th>状态</th>
+                  <th>原因</th>
+                  <th>自动报名</th>
+                  <th>本周报名</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="abnormalBody"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="abnormalEmpty" hidden>暂无状态异常数据</p>
+          <div class="mq-admin-pagination" id="abnormalPagination" hidden>
+            <span class="hint" id="abnormalPageInfo">—</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="abnormalPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="abnormalNext">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="ai" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>AI 智能看板</h2>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnAiDashboardRefresh">刷新</button>
+          </div>
+          <p class="hint" id="aiDashboardHint">聚合 intelligence / learning / reason 缓存，只读展示。</p>
+          <div class="tdm-admin-kpi" id="aiDashboardKpi">
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiAiSuccess">0</div><div class="l">高成功配对</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiAiRisk">0</div><div class="l">高风险配对</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiAiLowHigh">0</div><div class="l">低分高AI</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiAiHighLow">0</div><div class="l">高分低AI</div></div></div>
+          </div>
+          <h3 class="hint" style="margin:12px 0 6px">高成功概率配对</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="aiSuccessTable">
+              <thead><tr><th>配对</th><th>规则分</th><th>AI成功</th><th>风险</th><th>学习标签</th></tr></thead>
+              <tbody id="aiSuccessBody"></tbody>
+            </table>
+          </div>
+          <h3 class="hint" style="margin:16px 0 6px">高风险配对</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="aiRiskTable">
+              <thead><tr><th>配对</th><th>规则分</th><th>AI成功</th><th>风险</th><th>风险点</th></tr></thead>
+              <tbody id="aiRiskBody"></tbody>
+            </table>
+          </div>
+          <h3 class="hint" style="margin:16px 0 6px">低分高 AI 成功（潜力配对）</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="aiLowHighTable">
+              <thead><tr><th>配对</th><th>规则分</th><th>AI成功</th><th>分差</th><th>学习摘要</th></tr></thead>
+              <tbody id="aiLowHighBody"></tbody>
+            </table>
+          </div>
+          <h3 class="hint" style="margin:16px 0 6px">高分低 AI 成功（需关注）</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="aiHighLowTable">
+              <thead><tr><th>配对</th><th>规则分</th><th>AI成功</th><th>分差</th><th>风险点</th></tr></thead>
+              <tbody id="aiHighLowBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tdm-tab-panel" data-panel="learning" role="tabpanel" hidden>
+          <div class="tdm-panel-head">
+            <h2>V3 进化学习看板</h2>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnLearningDashboardRefresh">刷新</button>
+          </div>
+          <p class="hint" id="learningDashboardHint">会员画像置信度、声明 vs 行为差异、动态问卷与进化版本。</p>
+          <div class="tdm-admin-kpi" id="learningDashboardKpi">
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiLearningMembers">0</div><div class="l">学习会员</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiLearningConfidence">0</div><div class="l">平均置信度</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiLearningLow">0</div><div class="l">低置信</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiLearningDivergence">0</div><div class="l">声明偏差</div></div></div>
+            <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiLearningQuestions">0</div><div class="l">已答问卷</div></div></div>
+          </div>
+          <h3 class="hint" style="margin:12px 0 6px">维度置信度（本周报名均值）</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="learningDimensionTable">
+              <thead><tr><th>维度</th><th>平均置信度</th></tr></thead>
+              <tbody id="learningDimensionBody"></tbody>
+            </table>
+          </div>
+          <h3 class="hint" style="margin:16px 0 6px">会员学习画像</h3>
+          <div class="mq-table-wrap tdm-table-wrap-scroll">
+            <table class="ami-data-table" id="learningMembersTable">
+              <thead><tr><th>会员</th><th>综合置信</th><th>已答/跳过</th><th>声明偏差</th><th>最近进化</th><th></th></tr></thead>
+              <tbody id="learningMembersBody"></tbody>
+            </table>
+          </div>
+          <div class="mq-card" id="learningMemberDetail" hidden style="margin-top:14px">
+            <h3 class="hint" style="margin:0 0 8px" id="learningMemberDetailTitle">会员详情</h3>
+            <div id="learningMemberDetailBody" class="hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </main>
+
+  <script src="admin-nav.js"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js?v=20260719-score-config-sync"></script>
+  <script src="tuesday-match-admin.js?v=20260719-score-config-sync"></script>
+</body>
+</html>

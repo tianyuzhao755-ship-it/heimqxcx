@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js?v=20260708-132528" data-admin-page="heartpick-live"></script>
+  <title>心动互选 · 主理人后台 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member-features.css">
+  <style>
+    .container { max-width: 960px; margin: 0 auto; }
+    .card h2 { font-size: 1.1rem; margin-bottom: 16px; }
+    textarea { width: 100%; min-height: 140px; padding: 12px; font-family: monospace; font-size: 13px; resize: vertical; }
+    input[type="file"] { display: none; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat { padding: 16px; text-align: center; }
+    .stat .lbl { font-size: 0.8rem; color: var(--mq-muted); }
+    .match-list { list-style: none; }
+    .match-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: var(--y-soft, #fff9e6);
+      border: 1px solid #f0e6a8;
+    }
+    .result-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+    .result-tab {
+      padding: 8px 14px;
+      border: 2px solid #e8e8e8;
+      border-radius: 999px;
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .result-tab.on { background: #111; color: #ffc400; border-color: #111; }
+    .result-panel { display: none; }
+    .result-panel.on { display: block; }
+    .member-link {
+      color: #111;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .member-link:hover { opacity: 0.75; }
+    .profile-link-btn {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #111;
+      color: #ffc400 !important;
+      text-decoration: none !important;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .profile-link-btn:hover { opacity: 0.85; }
+    .profile-no-link {
+      display: inline-block;
+      color: #aaa;
+      font-size: 0.85rem;
+      user-select: none;
+    }
+    .match-item-actions { flex-shrink: 0; align-self: center; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-partial { background: #fef3c7; color: #92400e; }
+    .badge-warn { background: #fee2e2; color: #991b1b; }
+    .badge-muted { background: #f3f4f6; color: #6b7280; }
+    .badge-info { background: #e0e7ff; color: #3730a3; }
+    .picked-summary { font-size: 0.85rem; color: #666; margin-top: 4px; }
+    .results-hint { font-size: 0.8rem; color: #666; margin-bottom: 12px; }
+    .one-way-table th:nth-child(1),
+    .one-way-table td:nth-child(1) { width: 3.5em; white-space: nowrap; }
+    .one-way-table th:nth-child(5),
+    .one-way-table td:nth-child(5) { width: 6.5em; white-space: nowrap; text-align: center; }
+    .records-table { width: 100%; font-size: 0.875rem; border-collapse: collapse; margin-top: 12px; }
+    .submission-list { margin-top: 12px; }
+    .submission-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: var(--y-soft, #fff9e6);
+      border: 1px solid #f0e6a8;
+      border-radius: 10px;
+    }
+    .submission-toolbar[hidden] { display: none !important; }
+    .submission-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+    .sub-filter-chip {
+      padding: 6px 12px;
+      border: 2px solid #e8e8e8;
+      border-radius: 999px;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sub-filter-chip.on { background: #111; color: #ffc400; border-color: #111; }
+    .submission-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .submission-summary .hint { margin: 0; flex: 1 1 140px; }
+    .bind-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .bind-table tbody td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .bind-table tbody tr:hover { background: #fffdf5; }
+    @media (min-width: 641px) {
+      .bind-table { min-width: 640px; table-layout: fixed; }
+      .bind-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #111;
+        color: #ffc400;
+        font-weight: 700;
+        padding: 10px 8px;
+        white-space: nowrap;
+        text-align: left;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .bind-table tbody td { overflow: hidden; }
+      .bind-table .col-num { width: 3.2em; font-weight: 800; white-space: nowrap; }
+      .bind-table .col-gender { width: 2.8em; white-space: nowrap; }
+      .bind-table .col-guest { width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .bind-table .col-bind { width: 7em; min-width: 6.5em; vertical-align: middle; }
+      .bind-table .col-contact { width: 8.5em; font-family: ui-monospace, monospace; font-size: 0.78rem; }
+      .bind-table .col-tags { width: 18%; min-width: 8em; }
+      .bind-table .col-picks { width: 6.5em; max-width: 7em; }
+      .bind-table .col-profile { width: 6.5em; white-space: nowrap; text-align: center; }
+      .bind-table .col-time { width: 6.5em; white-space: nowrap; font-size: 0.78rem; color: #666; }
+      .bind-table .col-actions { width: 7em; white-space: nowrap; text-align: right; }
+    }
+    .bind-scroll {
+      max-height: min(62vh, 520px);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #eee;
+      border-radius: 10px;
+    }
+    .submission-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #666;
+    }
+    .submission-pagination .btn-secondary { padding: 6px 14px; font-size: 0.8rem; }
+    .submission-empty,
+    .submission-loading {
+      text-align: center;
+      padding: 32px 16px;
+      border-radius: 12px;
+      background: #fafafa;
+      border: 2px dashed #ddd;
+    }
+    .submission-empty-icon { font-size: 2rem; margin-bottom: 8px; opacity: 0.5; }
+    .submission-empty h3 { font-size: 1rem; margin-bottom: 6px; }
+    .submission-loading .spinner {
+      width: 32px;
+      height: 32px;
+      margin: 0 auto 12px;
+      border: 3px solid #eee;
+      border-top-color: #111;
+      border-radius: 50%;
+      animation: bind-spin 0.8s linear infinite;
+    }
+    @keyframes bind-spin { to { transform: rotate(360deg); } }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-icon:hover { border-color: #111; }
+    .btn-icon.copied { border-color: #166534; color: #166534; }
+    .bind-badge-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .badge-submitted { background: #e0e7ff; color: #3730a3; }
+    .submission-list table { width: 100%; border-collapse: collapse; }
+    .one-way table { width: 100%; margin-top: 12px; font-size: 0.875rem; border-collapse: collapse; }
+    .one-way th, .one-way td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    .qr-panel {
+      margin-top: 16px;
+      border: 2px solid #111;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .qr-panel summary {
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      list-style: none;
+      background: #ffc400;
+      user-select: none;
+    }
+    .qr-panel summary::-webkit-details-marker { display: none; }
+    .qr-panel summary::after {
+      content: '收起 ▲';
+      float: right;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .qr-panel:not([open]) summary::after { content: '展开 ▼'; }
+    .qr-panel-body {
+      padding: 16px;
+      text-align: center;
+    }
+    #qrImage { display: block; margin: 0 auto 12px; border-radius: 8px; max-width: 100%; height: auto; }
+    #qrError { color: #dc2626; font-size: 0.85rem; margin-top: 8px; }
+    .event-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+      padding: 12px 14px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+    .event-status-bar .badge.open { background: #141414; color: #ffc400; }
+    .event-status-bar .badge.closed { background: #666; color: #fff; }
+    .event-status-bar .badge.draft { background: #ddd; color: #333; }
+    .mq-admin input[type="datetime-local"],
+    .mq-admin input[type="date"],
+    .mq-admin input[type="time"] {
+      min-height: 44px;
+      color: #111;
+      background-color: #fff;
+      color-scheme: light;
+      -webkit-text-fill-color: #111;
+    }
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit,
+    .mq-admin input[type="date"]::-webkit-datetime-edit,
+    .mq-admin input[type="time"]::-webkit-datetime-edit,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper,
+    .mq-admin input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-text,
+    .mq-admin input[type="date"]::-webkit-datetime-edit-text,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-year-field,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-month-field,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-day-field,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-minute-field,
+    .mq-admin input[type="datetime-local"]::-webkit-datetime-edit-ampm-field,
+    .mq-admin input[type="date"]::-webkit-datetime-edit-year-field,
+    .mq-admin input[type="date"]::-webkit-datetime-edit-month-field,
+    .mq-admin input[type="date"]::-webkit-datetime-edit-day-field {
+      color: #111;
+      -webkit-text-fill-color: #111;
+    }
+    .preset-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .preset-table-wrap {
+      max-height: min(50vh, 420px);
+      overflow: auto;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .preset-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 560px;
+    }
+    .preset-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #111;
+      color: #ffc400;
+      padding: 10px 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .preset-table tbody td {
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      vertical-align: middle;
+    }
+    .preset-table tbody tr:hover { background: #fffdf5; }
+    .preset-table tr.preset-empty td { color: #aaa; }
+    .preset-table tr.preset-filled td:first-child { font-weight: 800; }
+    .preset-table input[type="tel"],
+    .preset-table select {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+    .preset-table .col-num { width: 3.5em; }
+    .preset-table .col-gender { width: 5em; }
+    .preset-bulk {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed #ddd;
+    }
+    .preset-bulk textarea {
+      min-height: 100px;
+      font-size: 12px;
+    }
+
+    /* ③ 同步客户提交 · 列表专用布局（scoped #submissionList，不影响其它 table-scroll） */
+    #submissionList .bind-scroll.table-scroll {
+      margin: 8px 0 0;
+      padding: 0;
+      max-width: 100%;
+    }
+
+    #submissionList .submission-scroll-hint {
+      margin: 6px 0 0;
+      font-size: 0.72rem;
+      color: #888;
+      text-align: right;
+    }
+
+    @media (min-width: 641px) {
+      #submissionList .bind-scroll.table-scroll {
+        max-height: min(68vh, 560px);
+      }
+
+      #submissionList .bind-table {
+        min-width: 960px;
+      }
+
+      #submissionList .bind-table .col-guest {
+        width: 7.5em;
+        min-width: 7em;
+      }
+
+      #submissionList .bind-table .col-bind {
+        width: 7.5em;
+        min-width: 7em;
+      }
+
+      #submissionList .bind-table .col-contact {
+        width: 10em;
+        min-width: 9em;
+      }
+
+      #submissionList .bind-table .col-tags {
+        width: 24%;
+        min-width: 11em;
+      }
+
+      #submissionList .bind-table .col-picks {
+        width: 9em;
+        min-width: 8em;
+        max-width: none;
+      }
+
+      #submissionList .bind-table .col-profile {
+        width: 7em;
+      }
+
+      #submissionList .bind-table .col-actions {
+        width: 7.5em;
+      }
+
+      #submissionList .bind-table tbody td.col-tags .admin-tags-wrap,
+      #submissionList .bind-table tbody td.col-picks .picks-text {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+      }
+
+      #submissionList .bind-row-mobile-head {
+        display: none;
+      }
+
+      #submissionList .bind-row-body {
+        display: table-row;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #submissionList .submission-scroll-hint {
+        display: none;
+      }
+
+      #submissionList .bind-scroll.table-scroll {
+        overflow: visible;
+        max-height: none;
+        border: none;
+      }
+
+      #submissionList .bind-table,
+      #submissionList .bind-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        table-layout: auto;
+      }
+
+      #submissionList .bind-table thead {
+        display: none;
+      }
+
+      #submissionList .bind-row-mobile-head {
+        display: block;
+        margin-bottom: 0;
+      }
+
+      #submissionList .bind-row-mobile-head td {
+        display: block;
+        padding: 0;
+        border: none;
+      }
+
+      #submissionList .bind-row-mobile-head-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        padding: 12px 14px;
+        border: 1px solid #eee;
+        border-bottom: none;
+        border-radius: 12px 12px 0 0;
+        background: linear-gradient(180deg, #fffdf5 0%, #fff 100%);
+      }
+
+      #submissionList .bind-row-mobile-num {
+        font-size: 1.05rem;
+        font-weight: 900;
+        color: #111;
+      }
+
+      #submissionList .bind-row-mobile-gender {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #555;
+      }
+
+      #submissionList .bind-row-mobile-bind {
+        display: none;
+      }
+
+      #submissionList .bind-row-mobile-time {
+        margin-left: auto;
+        font-size: 0.72rem;
+        color: #888;
+        white-space: nowrap;
+      }
+
+      #submissionList .bind-row-mobile-time time {
+        font-size: inherit;
+      }
+
+      #submissionList .bind-row-body {
+        display: block;
+        margin-bottom: 12px;
+        padding: 4px 14px 12px;
+        border: 1px solid #eee;
+        border-top: none;
+        border-radius: 0 0 12px 12px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      }
+
+      #submissionList .bind-row-body:hover {
+        background: #fff;
+      }
+
+      #submissionList .bind-row-desktop-only {
+        display: none !important;
+      }
+
+      #submissionList .bind-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(4.2em, 34%) minmax(0, 1fr);
+        column-gap: 10px;
+        align-items: start;
+        justify-items: end;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+        overflow: visible;
+      }
+
+      #submissionList .bind-table tbody td:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      #submissionList .bind-table tbody td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        font-size: 0.75rem;
+        color: #666;
+        grid-column: 1;
+        justify-self: start;
+        padding-top: 2px;
+      }
+
+      #submissionList .bind-table tbody td[data-label=""]::before {
+        display: none;
+      }
+
+      #submissionList .bind-table tbody td > * {
+        grid-column: 2;
+        justify-self: end;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      #submissionList .bind-table .col-contact {
+        font-family: ui-monospace, monospace;
+        font-size: 0.78rem;
+      }
+
+      #submissionList .bind-table .col-guest {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+      }
+
+      #submissionList .bind-table .col-bind .bind-badge-group {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+
+      #submissionList .bind-table tbody td.col-bind {
+        align-items: center;
+      }
+
+      #submissionList .bind-table .admin-tags-wrap {
+        justify-content: flex-end;
+        max-width: none;
+      }
+
+      #submissionList .bind-table .admin-tag-label {
+        max-width: none;
+      }
+
+      #submissionList .bind-table .contact-text,
+      #submissionList .bind-table .picks-text {
+        white-space: normal;
+        word-break: break-word;
+        text-align: right;
+        overflow: visible;
+        text-overflow: clip;
+        max-width: none;
+      }
+
+      #submissionList .bind-table .bind-row-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      #submissionList .bind-table .bind-row-actions .btn-icon,
+      #submissionList .bind-table .bind-row-actions .del-btn {
+        min-height: 40px;
+        padding: 8px 14px;
+      }
+
+      #submissionList .submission-pagination {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      #submissionList .submission-pagination .btn-secondary {
+        flex: 1;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body class="mq-admin mq-index" data-admin-page="heartpick-live">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="container">
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">心动互选 · 主理人后台</h1>
+      <p>仅主理人使用 · 勿将本页链接发给客户</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>① 本场活动设置</h2>
+      <p class="hint">自定义活动 ID 与人数规则，保存后生成客户扫码链接</p>
+      <label>活动 ID（可填任意内容，如 meetup、周五夜场、E20250602-01）</label>
+      <input type="text" id="cfgEventId" placeholder="例如：周五夜场 或 meetup" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="text">
+      <div class="hint">2～64 位，支持中文/英文/数字等；勿含 \ / : * ? " &lt; &gt; |</div>
+      <label>活动备注（选填）</label>
+      <input type="text" id="cfgTitle" placeholder="6月2日线下场">
+      <div class="form-row">
+        <div>
+          <label>总人数</label>
+          <input type="number" id="cfgMaxPeople" min="6" max="40" value="24">
+        </div>
+        <div>
+          <label>男生人数（编号 1～N 为男）</label>
+          <input type="number" id="cfgMaleCount" min="1" max="39" value="12">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>女生人数（自动）</label>
+          <input type="text" id="cfgFemaleCount" readonly style="background:#f5f5f5">
+        </div>
+        <div>
+          <label>每人最多选几个</label>
+          <input type="number" id="cfgMaxPick" min="1" max="5" value="3">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>心动挑选时长（小时）</label>
+          <input type="number" id="cfgSelectDurationHours" min="0.05" max="24" value="4" step="0.05" inputmode="decimal">
+          <div class="hint">支持小数，如 0.1 = 6 分钟；未设截止时间时从开启起计时</div>
+        </div>
+        <div>
+          <label>活动填写截止时间</label>
+          <input type="datetime-local" id="cfgSelectDeadline">
+          <div class="hint">留空则仅按上方时长；两者取较早截止</div>
+        </div>
+      </div>
+      <div class="event-status-bar" id="eventStatusBar" style="display:none">
+        <span id="eventStatusBadge" class="badge">—</span>
+        <span class="hint" id="eventStatusHint"></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" type="button" id="btnSaveConfig">保存活动配置</button>
+        <button class="btn-secondary" type="button" id="btnCloseEvent" style="display:none">结束互选</button>
+        <button class="btn-secondary" type="button" id="btnOpenEvent" style="display:none">重新开启互选</button>
+      </div>
+      <div id="configMsg" class="error"></div>
+      <details class="qr-panel" id="qrPanel" hidden>
+        <summary>客户扫码二维码（点击展开 / 收起）</summary>
+        <div class="qr-panel-body">
+          <img id="qrImage" width="280" height="280" alt="客户互选二维码">
+          <p id="qrError" class="error"></p>
+          <div class="link-box" id="customerLinkBox"></div>
+          <p style="margin-top:10px"><a id="selectPageLink" href="#" target="_blank">→ 预览客户互选页</a></p>
+        </div>
+      </details>
+      <div class="link-box" id="customerLinkFallback" style="margin-top:12px">保存后显示客户链接</div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>② 编号预设（手机 + 性别）</h2>
+      <p class="hint">活动开始前预设各编号对应的手机号与性别；客户扫码后将自动填充并校验，减少填错</p>
+      <div class="preset-summary" id="presetSummary">
+        <span class="badge badge-muted" id="presetCountBadge">0 / 0 已预设</span>
+        <span class="hint" id="presetSummaryHint">请先保存活动配置后加载编号列表</span>
+      </div>
+      <div class="preset-table-wrap table-scroll" id="presetTableWrap">
+        <table class="preset-table" id="presetTable">
+          <thead>
+            <tr>
+              <th class="col-num">编号</th>
+              <th class="col-gender">性别</th>
+              <th>手机号</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="presetTableBody"></tbody>
+        </table>
+      </div>
+      <details class="preset-bulk">
+        <summary style="cursor:pointer;font-weight:700;margin-bottom:8px">批量粘贴 / 导入</summary>
+        <label>每行：编号,手机号,性别（如 3,13800138000,男）</label>
+        <textarea id="presetBulkInput" placeholder="1,13800000001,男
+2,13800000002,男
+13,13800000013,女"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn-secondary" id="btnPresetParse">解析到表格</button>
+          <button type="button" class="btn-secondary" id="btnPresetClear">清空全部预设</button>
+        </div>
+      </details>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn-primary" type="button" id="btnSavePresets">保存编号预设</button>
+        <button class="btn-secondary" type="button" id="btnReloadPresets">重新加载</button>
+      </div>
+      <div id="presetMsg" class="error"></div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>③ 同步客户提交</h2>
+      <div class="server-box" id="serverBox">检测服务器连接…</div>
+      <div class="btn-row">
+        <button class="btn-primary" type="button" onclick="importFromServer()">同步本场提交</button>
+        <button class="btn-secondary" type="button" id="autoRefreshBtn" onclick="toggleAutoRefresh()">开启自动刷新</button>
+      </div>
+      <div class="hint">同步后可查看绑定列表：编号、绑定状态、联系方式（脱敏）、标签与心动。点击「复制」可复制完整联系方式。</div>
+      <div id="storageError" class="error"></div>
+      <div class="submission-toolbar" id="submissionToolbar" hidden>
+        <div class="submission-filters" role="group" aria-label="绑定筛选">
+          <button type="button" class="sub-filter-chip on" data-filter="all">全部</button>
+          <button type="button" class="sub-filter-chip" data-filter="full">已绑定</button>
+          <button type="button" class="sub-filter-chip" data-filter="phone">仅手机</button>
+          <button type="button" class="sub-filter-chip" data-filter="submitted">已提交未绑</button>
+          <button type="button" class="sub-filter-chip" data-filter="none">未绑定</button>
+          <button type="button" class="sub-filter-chip" data-filter="tagged">已选标签</button>
+        </div>
+      </div>
+      <div class="submission-list" id="submissionList">
+        <div class="submission-empty" id="submissionEmpty">
+          <div class="submission-empty-icon">📋</div>
+          <h3>暂无提交记录</h3>
+          <p class="hint">点击「同步本场提交」加载本场客户的绑定与心动数据</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>④ 导入互选数据</h2>
+      <label>CSV 格式（每行：选择人编号,被选择编号 或 event_id,选择人编号,被选择编号）</label>
+      <textarea id="csvInput" placeholder="示例：
+3,7
+3,12
+7,3
+12,7
+
+或带表头：
+event_id,选择人编号,被选择编号
+E001,3,7
+E001,7,3"></textarea>
+      <div class="hint">支持从 templates/selections.csv 复制粘贴；带表头会自动识别</div>
+      <div class="row">
+        <button class="btn-primary" onclick="parseCsv()">解析并添加</button>
+        <label class="btn btn-secondary" for="fileInput">导入 CSV 文件</label>
+        <input type="file" id="fileInput" accept=".csv,.txt" onchange="importFile(event)">
+        <button class="btn-secondary" onclick="loadSample()">加载示例</button>
+        <button class="btn-secondary" onclick="clearAll()">清空全部</button>
+      </div>
+      <div id="parseError" class="error"></div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>⑤ 手动添加</h2>
+      <div class="manual-add">
+        <div>
+          <label>选择人编号</label>
+          <input type="number" id="fromNum" min="1" placeholder="3">
+        </div>
+        <div>
+          <label>被选择编号</label>
+          <input type="number" id="toNum" min="1" placeholder="7">
+        </div>
+        <button class="btn-primary" onclick="addManual()">添加</button>
+      </div>
+    </div>
+
+    <div class="mq-card card">
+      <h2>⑥ 互选明细（<span id="recordCount">0 人 / 0 条选择</span>）</h2>
+      <div class="table-scroll">
+        <table class="records-table" id="recordsTable">
+          <thead><tr><th>#</th><th>选择人</th><th>→</th><th>被选择</th><th></th></tr></thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn-primary" onclick="calculate()">计算双向匹配</button>
+        <button class="btn-secondary" onclick="exportMatches()">导出匹配结果 CSV</button>
+        <button class="btn-secondary" onclick="exportOneWay()">导出单向选择 CSV</button>
+      </div>
+    </div>
+
+    <div class="mq-card card" id="resultsCard" style="display:none">
+      <div class="stats" id="stats"></div>
+      <p class="results-hint" id="resultsHint">绑定状态随「自动刷新」实时更新 · 可查看客户标签与契合推荐（主理人可见完整资料）</p>
+      <div class="result-tabs" id="resultTabs">
+        <button type="button" class="result-tab on" data-panel="mutual">双向匹配</button>
+        <button type="button" class="result-tab" data-panel="noMutual">参与未互选成功</button>
+        <button type="button" class="result-tab" data-panel="picked">被选择</button>
+        <button type="button" class="result-tab" data-panel="oneWay">单向明细</button>
+        <button type="button" class="result-tab" data-panel="all">全员一览</button>
+      </div>
+      <div class="result-panel on" id="panel-mutual">
+        <h2>双向匹配（可通知）</h2>
+        <ul class="match-list" id="matchList"></ul>
+      </div>
+      <div class="result-panel" id="panel-noMutual">
+        <h2>参与互选 · 未形成双向匹配</h2>
+        <p class="hint">已提交心动，但对方未回选或互选未成功，仅供内部跟进</p>
+        <ul class="match-list" id="noMutualList"></ul>
+      </div>
+      <div class="result-panel" id="panel-picked">
+        <h2>被选择情况</h2>
+        <p class="hint">收到他人心动选择的编号（多维度查看人气）</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>编号</th><th>嘉宾</th><th>绑定</th><th>客户资料</th><th>被几人选择</th><th>选择 TA 的编号</th></tr></thead>
+            <tbody id="pickedBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="result-panel" id="panel-oneWay">
+        <h2>单向选择明细</h2>
+        <p class="hint">内部参考，单向勿作匹配通知</p>
+        <div class="table-scroll">
+          <table class="one-way-table">
+            <thead><tr><th>选择人</th><th>嘉宾</th><th>绑定</th><th>被选择</th><th>资料</th><th>状态</th></tr></thead>
+            <tbody id="oneWayBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="result-panel" id="panel-all">
+        <h2>全员一览</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>编号</th><th>性别</th><th>嘉宾</th><th>绑定</th><th>vibe 标签</th><th>契合推荐</th><th>客户资料</th><th>心动选择</th><th>被谁选</th><th>互选</th></tr></thead>
+            <tbody id="allParticipantsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </main>
+  <script src="admin-nav.js"></script>
+  <script src="admin-auth-session.js"></script>
+  <script src="admin-auth-session.js?v=20261106-auth2"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js?v=20260708-132528"></script>
+  <script src="heartpick-tags.js?v=20260708-132528"></script>
+  <script src="api.js?v=20261106-auth2"></script>
+  <script src="admin.js?v=20260716-event-id-any"></script>
+</body>
+</html>

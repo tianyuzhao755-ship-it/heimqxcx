@@ -1,3 +1,6 @@
 {
-  "navigationStyle": "custom"
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "activity-entry-sheet": "/components/activity-entry-sheet/activity-entry-sheet"
+  }
 }

@@ -3,6 +3,7 @@ export interface RegistrationGroup {
   name: string;
   maxParticipants: number;
   description?: string;
+  feeYuan?: number;
 }
 
 export interface GroupPreviewMember {
@@ -22,7 +23,7 @@ export interface EnrichedRegistrationGroup extends RegistrationGroup {
 }
 
 export const DEFAULT_REGISTRATION_GROUPS: RegistrationGroup[] = [
-  { id: "default", name: "全员", maxParticipants: 0, description: "" },
+  { id: "default", name: "全员", maxParticipants: 0, description: "", feeYuan: 0 },
 ];
 
 const LEGACY_GROUPS_RE = /\[报名分组:([^\]]+)\]/;
@@ -76,7 +77,7 @@ export function normalizeRegistrationGroupsInput(raw: unknown): RegistrationGrou
       let id = nextGroupId(name, i);
       while (seenIds.has(id)) id = `${id}_${i}`;
       seenIds.add(id);
-      groups.push({ id, name, maxParticipants: 0, description: "" });
+      groups.push({ id, name, maxParticipants: 0, description: "", feeYuan: 0 });
       continue;
     }
     if (!item || typeof item !== "object") continue;
@@ -88,11 +89,14 @@ export function normalizeRegistrationGroupsInput(raw: unknown): RegistrationGrou
     seenIds.add(id);
     const maxRaw = parseInt(String(row.maxParticipants ?? row.max_participants ?? row.quota ?? 0), 10);
     const maxParticipants = Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(88, maxRaw) : 0;
+    // 活动报名已取消收费
+    const feeYuan = 0;
     groups.push({
       id,
       name,
       maxParticipants,
       description: String(row.description ?? "").trim(),
+      feeYuan,
     });
   }
 

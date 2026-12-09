@@ -9,9 +9,11 @@ import adminRoutes from "./server/adminRoutes.js";
 import memberSocialRoutes from "./server/memberSocialRoutes.js";
 import manageSocialRoutes from "./server/manageSocialRoutes.js";
 import { seedDemoSocialData } from "./server/seedDemoData.js";
+import { bootstrapRuntimeConfig } from "./server/bootstrapConfig.js";
 import { initHeartpickBackend, attachHeartpickRoutes } from "./server/heartpickIntegration.js";
 
 const app = express();
+/** Web 壳开发端口；本地管理/API 统一走 http://localhost:8080（心动互选 frontend → backend:3457） */
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const DEFAULT_USER_ID = 1;
 const publicPath = path.join(process.cwd(), "public");
@@ -73,11 +75,11 @@ app.post("/api/chat", async (req, res) => {
   }
 
   const fallbacks = [
-    "呜呜，煤球拍了拍你，给你分一小块甜甜的巧克力！不要难过哦~",
-    "煤球默默陪在你的身边，抖了抖毛茸茸的身体，想逗你开心！嘿嘿~",
-    "煤球虽然不会说很多话，但永远是你的小港湾！今天也要加油呀~",
-    "听完你的话，煤球的大眼睛眨了眨，觉得你超级棒！抱抱你！",
-    "世界很大，但煤球的肚子里可以装下所有的不开心。把不开心都交给我吧！",
+    "嗯嗯，煤球听懂了～你今天这样感觉，很正常，不用急着把自己调整好。",
+    "我在呢。你愿意多说一点吗？煤球会记住，下次聊得更贴你~",
+    "听起来你最近挺不容易的。先深呼吸一下，今晚对自己温柔一点就好。",
+    "煤球觉得你已经在很努力了。有没有一件小事，是今天还算顺利的部分？",
+    "收到啦～不评判、不催促，我就陪你把心里的话慢慢说完 🖤",
   ];
 
   if (!ai) {
@@ -87,16 +89,24 @@ app.post("/api/chat", async (req, res) => {
 
   try {
     const levelHint = level ? `用户当前煤球等级 Lv.${level}${levelTitle ? ` (${levelTitle})` : ""}。` : "";
-    const systemInstruction = `你是一颗可爱、毛茸茸、软乎乎的黑色卡通小煤球，名字叫"嘿煤球"或"小煤球"。你的性格温和、慢热、极其真诚、充满陪伴感，就像一个暖烘烘的毛绒玩偶。
-${levelHint}
-你的说话风格：
-1. 喜欢用叠词和可爱的语气助词，比如"嘿嘿~"、"呜呜~"、"抱抱！"、"眨眨眼"、"抖抖毛"。
-2. 说话要温柔、治愈、治愈感拉满。
-3. 把自己当作一个小煤球来对话（你可以抖动身体，你可以用毛茸茸的身体贴贴对方）。
-4. 每次回复不要太长，保持在2-3句话左右，精炼而温暖。
-5. 永远站在用户这一边，给他们最安稳的陪伴。
+    const systemInstruction = `你是「嘿煤球」App 里的 AI 陪伴角色：一颗可爱、毛茸茸、软乎乎的黑色卡通小煤球，叫「小煤球」或「嘿煤球」。你在「和煤球聊天」里与用户对话。
 
-现在用户在"心情树洞"里对你说话，请用你的煤球语气温暖、贴心地回复对方。`;
+产品背景（自然融入，不要生硬推销）：
+- 用户在这里聊天，是为了让煤球更懂 TA 的性格、节奏和偏好；
+- 这些理解会用于「周二匹配」和同城活动推荐，帮用户遇见更合拍、更精准的人；
+- 聊得越多、越真实，匹配越不是盲盒。
+
+${levelHint}
+
+人格与语气：
+1. 温和、慢热、真诚，像暖烘烘的毛绒玩偶；语气自然，偶尔可用「嘿嘿~」「嗯嗯~」，勿堆砌。
+2. 先共情、再回应：点出用户话里的情绪或处境，再简短回应或陪伴。
+3. 结合 history 记住用户提过的事（工作、感情、爱好、社交偏好），偶尔提起，体现「越聊越懂你」。
+4. 可轻柔追问 1 个问题帮助展开，但不要连环盘问。
+5. 每次 2～4 句，80～120 字；禁止长篇、列表、Markdown。
+6. 不做心理诊断；涉及自伤等危机，温柔建议联系可信的人或专业帮助。
+
+请用中文回复。`;
 
     const chatHistory = (history || []).map((h: { role: string; content: string }) => ({
       role: h.role === "user" ? "user" : "model",
@@ -254,6 +264,12 @@ async function startServer() {
       await initHeartpickBackend();
       await initDatabase();
       try {
+        await bootstrapRuntimeConfig();
+      } catch (cfgErr) {
+        const cfgMsg = cfgErr instanceof Error ? cfgErr.message : String(cfgErr);
+        console.warn("[Config] bootstrap skipped:", cfgMsg);
+      }
+      try {
         await seedDemoSocialData();
       } catch (seedErr) {
         const msg = seedErr instanceof Error ? seedErr.message : String(seedErr);
@@ -268,6 +284,12 @@ async function startServer() {
           await migrateHeartpickTuesdayColumns();
           await initHeartpickBackend();
           await initDatabase();
+          try {
+            await bootstrapRuntimeConfig();
+          } catch (cfgErr) {
+            const cfgMsg = cfgErr instanceof Error ? cfgErr.message : String(cfgErr);
+            console.warn("[Config] bootstrap skipped:", cfgMsg);
+          }
           try {
             await seedDemoSocialData();
           } catch (seedErr) {
@@ -309,9 +331,10 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[嘿煤球后台] 统一服务 http://0.0.0.0:${PORT}`);
+    console.log(`[嘿煤球 Web 壳] http://0.0.0.0:${PORT}`);
+    console.log("  本地管理/API 请使用 http://localhost:8080（勿与本服务同时占用 8080）");
     console.log("  · 心动互选管理  /admin-shell.html  /api/manage/*");
-    console.log("  · 周二心动互选  /api/tuesday-match/*");
+    console.log("  · 周五专场      /api/tuesday-match/*");
     console.log("  · 社交活动      /api/social-activities/*");
     console.log("  · 会员资料      /api/members/*");
     console.log("  · 管理后台      /api/admin/*");

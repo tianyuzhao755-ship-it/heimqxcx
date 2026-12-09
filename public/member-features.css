@@ -427,6 +427,39 @@ html.mq-admin-embed .mq-match-results-sticky {
   box-shadow: none;
 }
 
+html.mq-admin-embed body.mq-manage #tabNav {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Shell embed · member-manage 三级菜单居中（会员库筛选 / 匹配模式 / 抽屉页签等） */
+html.mq-admin-embed body.mq-manage .mq-pool-chips,
+html.mq-admin-embed body.mq-manage #matchModeNav,
+html.mq-admin-embed body.mq-manage .mq-match-chips,
+html.mq-admin-embed body.mq-manage .mq-member-modal .mq-drawer-tabs {
+  justify-content: center;
+}
+
+/* Shell embed · 会员库底部分页（条数 + 每页 + 页码）居中 */
+html.mq-admin-embed body.mq-manage .mq-pool-pagination-inner {
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+html.mq-admin-embed body.mq-manage .mq-page-nav {
+  justify-content: center;
+  flex: 0 1 auto;
+}
+
+html.mq-admin-embed body.mq-manage #matchModeNav .mq-match-mode {
+  flex: 0 1 auto;
+}
+
+html.mq-admin-embed body.mq-manage .mq-match-filter-label {
+  text-align: center;
+}
+
 /* Shell embed · 匹配 tab 推荐列表：取消内层高度上限，展开详情随 iframe 页面滚动 */
 html.mq-admin-embed #panel-match .mq-match-results-shell,
 html.mq-admin-embed #panel-match .mq-match-results-shell--cards,
@@ -590,7 +623,7 @@ html.mq-admin-embed body.mq-member-detail-open .mq-member-modal {
   right: 0;
   left: auto;
   bottom: auto;
-  width: min(440px, 100vw);
+  width: min(480px, 100vw);
   height: var(--mq-embed-drawer-height, 100dvh);
   max-height: var(--mq-embed-drawer-height, 100dvh);
   min-height: 0;
@@ -598,7 +631,7 @@ html.mq-admin-embed body.mq-member-detail-open .mq-member-modal {
   animation: mq-member-panel-in 0.26s ease-out;
 }
 
-/* embed 浮层：约会抽屉等仍隐藏列表背景 */
+/* embed 浮层：派对抽屉等仍隐藏列表背景 */
 html.mq-admin-embed body.mq-overlay-lock:not(.mq-member-detail-open) > main,
 html.mq-admin-embed body.mq-drawer-open-embed > main {
   visibility: hidden;
@@ -705,7 +738,7 @@ html.mq-admin-embed .mq-compare-modal {
   margin: 0 auto;
 }
 
-/* #memberDrawer 内资料/测评面板 · 不影响约会抽屉等 */
+/* #memberDrawer 内资料/测评面板 · 不影响派对抽屉等 */
 #memberDrawer .mq-drawer-panel {
   gap: 16px;
 }
@@ -877,7 +910,7 @@ html.mq-admin-embed body.mq-overlay-lock .mq-compare-modal {
 
 .mq-table tbody tr:hover { background: var(--y-soft); }
 
-/* 约会管理 · 对齐匹配模块 UI */
+/* 派对管理 · 对齐匹配模块 UI */
 .mq-dates-hero {
   margin-bottom: 14px;
 }
@@ -3217,7 +3250,7 @@ button.mq-dash-kpi.mq-dash-kpi-clickable.has-pending:not(:disabled) {
   white-space: nowrap;
 }
 
-/* Align 约会提醒 header row with 运营简报 title line */
+/* Align 派对提醒 header row with 运营简报 title line */
 #panel-dashboard .mq-dash-panel-brief > h2 {
   flex: 0 0 auto;
   margin: 0 0 10px;
@@ -7038,7 +7071,7 @@ button.mq-dash-kpi.mq-dash-kpi-clickable.has-pending:not(:disabled) {
   }
 }
 
-/* 手机端 · 约会管理 / 匹配（置于文件末尾，覆盖上方 sticky 基类） */
+/* 手机端 · 派对管理 / 匹配（置于文件末尾，覆盖上方 sticky 基类） */
 @media (max-width: 720px) {
   .mq-match-results-sticky {
     position: static;

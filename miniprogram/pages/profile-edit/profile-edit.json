@@ -1,3 +1,6 @@
 {
-  "navigationStyle": "custom"
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "back-confirm": "/components/back-confirm/back-confirm"
+  }
 }

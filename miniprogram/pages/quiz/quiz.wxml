@@ -1,5 +1,5 @@
 <!-- 加载中 -->
-<view class="quiz-page loading-page" wx:if="{{phase === 'loading'}}">
+<view class="quiz-page loading-page" style="{{pageStyle}}" wx:if="{{phase === 'loading'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -11,12 +11,19 @@
   <view class="loading-body">
     <text class="quiz-label">COAL PERSONALITY QUIZ</text>
     <text class="loading-text">题目加载中…</text>
-    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+    <view class="quiz-ball-stage {{coalMood.aura}}">
+      <view class="quiz-ball-shell {{coalMood.anim}}">
+        <view class="quiz-ball-frame {{coalMood.flip ? 'is-flip' : ''}}">
+          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
+        </view>
+      </view>
+      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+    </view>
   </view>
 </view>
 
 <!-- 引导页（未登记时） -->
-<view class="quiz-page intro-page" wx:elif="{{phase === 'intro'}}">
+<view class="quiz-page intro-page" style="{{pageStyle}}" wx:elif="{{phase === 'intro'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -38,7 +45,14 @@
       <text class="intro-item">· 答案没有对错，凭第一直觉作答即可</text>
       <text class="intro-item">· 完成后生成专属煤球画像（16 型四轴编码）</text>
     </view>
-    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+    <view class="quiz-ball-stage {{coalMood.aura}}">
+      <view class="quiz-ball-shell {{coalMood.anim}}">
+        <view class="quiz-ball-frame">
+          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
+        </view>
+      </view>
+      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+    </view>
   </view>
 
   <view class="intro-actions">
@@ -48,8 +62,8 @@
   </view>
 </view>
 
-<!-- 答题页 -->
-<view class="quiz-page quiz-page--active" wx:elif="{{phase === 'quiz'}}">
+<!-- 答题页：一屏固定，不滚动 -->
+<view class="quiz-page quiz-page--active" style="{{pageStyle}}" wx:elif="{{phase === 'quiz'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -57,67 +71,90 @@
         <text class="exit-label">退出</text>
       </view>
     </view>
-    <view class="quiz-progress-row">
+  </view>
+
+  <view class="quiz-progress-block">
+    <view class="quiz-progress-meta">
+      <text class="quiz-label">COAL QUIZ</text>
       <text class="progress-badge">{{progressText}}</text>
     </view>
-  </view>
-
-  <view class="quiz-body">
-    <text class="quiz-label">COAL PERSONALITY QUIZ</text>
-    <text class="choice-hint">{{choiceHint}}</text>
-    <text class="quiz-question">{{current.text}}</text>
-    <image class="quiz-ball {{step % 2 === 0 ? 'flip' : ''}}" src="/assets/coal-main.jpg" mode="aspectFill" />
-  </view>
-
-  <view class="quiz-options">
-    <block wx:if="{{current.type === 'likert'}}">
-      <view
-        wx:for="{{likertOptions}}"
-        wx:key="value"
-        class="option-btn {{selectedValue === item.value ? 'selected' : ''}}"
-        data-value="{{item.value}}"
-        bindtap="selectLikert"
-      >
-        <text>{{item.text}}</text>
-        <view class="option-letter">{{item.letter}}</view>
-      </view>
-    </block>
-    <block wx:else>
-      <view
-        wx:for="{{current.options}}"
-        wx:key="index"
-        class="option-btn {{selectedValue === item.index ? 'selected' : ''}}"
-        data-value="{{item.index}}"
-        bindtap="selectChoice"
-      >
-        <text>{{item.label}}</text>
-        <view class="option-letter">{{index + 1}}</view>
-      </view>
-    </block>
-
-    <view class="quiz-nav-row">
-      <view class="nav-btn nav-btn-ghost {{canGoPrev ? '' : 'disabled'}}" bindtap="goPrev">上一题</view>
-      <view class="nav-btn nav-btn-primary" bindtap="goNext">{{isLastQuestion ? '提交 · 看煤球画像 ✨' : '下一题'}}</view>
-    </view>
-
-    <view class="progress-bar">
+    <view class="progress-bar progress-bar--top">
       <view class="progress-fill" style="width: {{progressPercent}}%" />
     </view>
-    <text class="error-text" wx:if="{{error}}">{{error}}</text>
   </view>
+
+  <view class="quiz-slide-wrap">
+    <view class="quiz-slide-panel {{slideAnim}}">
+      <text class="choice-hint">{{choiceHint}}</text>
+      <text class="quiz-question">{{current.text}}</text>
+
+      <view class="coal-dock {{coalMood.aura}}">
+        <view class="coal-stage">
+          <view class="coal-prop prop-{{coalMood.prop}}" aria-hidden="true" />
+          <view class="coal-shell {{coalMood.anim}}">
+            <view class="coal-frame {{coalMood.flip ? 'is-flip' : ''}}">
+              <image class="coal-img" src="{{coalBallImage}}" mode="aspectFill" />
+            </view>
+          </view>
+          <view class="coal-ground" aria-hidden="true" />
+        </view>
+        <text class="coal-caption">{{coalMood.caption}}</text>
+      </view>
+
+      <view class="quiz-options-list">
+        <block wx:if="{{current.type === 'likert'}}">
+          <view
+            wx:for="{{likertOptions}}"
+            wx:key="value"
+            class="option-btn {{selectedValue === item.value ? 'selected' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="selectLikert"
+          >
+            <text class="option-text">{{item.text}}</text>
+            <view class="option-letter">{{item.letter}}</view>
+          </view>
+        </block>
+        <block wx:else>
+          <view
+            wx:for="{{current.options}}"
+            wx:key="index"
+            class="option-btn {{selectedValue === item.index ? 'selected' : ''}}"
+            data-value="{{item.index}}"
+            bindtap="selectChoice"
+          >
+            <text class="option-text">{{item.label}}</text>
+            <view class="option-letter">{{index + 1}}</view>
+          </view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <view class="quiz-nav-row">
+    <view class="nav-btn nav-btn-ghost {{canGoPrev ? '' : 'disabled'}}" bindtap="goPrev">上一题</view>
+    <view class="nav-btn nav-btn-primary" bindtap="goNext">{{isLastQuestion ? '提交画像' : '下一题'}}</view>
+  </view>
+  <text class="error-text" wx:if="{{error}}">{{error}}</text>
 </view>
 
 <!-- 提交中 -->
-<view class="quiz-page loading-page" wx:elif="{{phase === 'submitting'}}">
+<view class="quiz-page loading-page" style="{{pageStyle}}" wx:elif="{{phase === 'submitting'}}">
   <view class="loading-body">
     <text class="quiz-label">COAL PERSONALITY QUIZ</text>
     <text class="loading-text">测算中…</text>
-    <image class="quiz-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+    <view class="quiz-ball-stage {{coalMood.aura}}">
+      <view class="quiz-ball-shell {{coalMood.anim}}">
+        <view class="quiz-ball-frame">
+          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
+        </view>
+      </view>
+      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+    </view>
   </view>
 </view>
 
 <!-- 结果页 -->
-<view class="result-page" wx:elif="{{phase === 'result'}}">
+<view class="result-page" style="{{pageStyle}}" wx:elif="{{phase === 'result'}}">
   <view class="quiz-topbar result-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -137,8 +174,9 @@
   </view>
 
   <view class="result-visual">
-    <view class="result-glow" />
-    <image class="result-ball" src="/assets/coal-main.jpg" mode="aspectFill" />
+    <view class="result-ball-frame">
+      <image class="result-ball" src="{{coalBallImage}}" mode="aspectFill" />
+    </view>
   </view>
 
   <view class="result-card card">
@@ -153,11 +191,16 @@
   </view>
 
   <view class="result-actions">
-    <view class="btn-row">
-      <view class="btn-secondary flex1" bindtap="saveImage">📷 保存图片</view>
-      <view class="btn-primary flex1" bindtap="shareResult">分享结果</view>
-    </view>
-    <view class="reset-btn text-muted text-small" bindtap="resetQuiz">重新测评 🔄</view>
+    <view class="btn-primary result-reset-btn" bindtap="resetQuiz">重新测评</view>
   </view>
 </view>
+<back-confirm
+  id="backConfirm"
+  enabled="{{backConfirmEnabled}}"
+  title="退出测评"
+  content="{{backConfirmContent}}"
+  confirm-text="退出"
+  cancel-text="{{backConfirmCancelText}}"
+  confirm-color="#ff6b6b"
+/>
 <privacy-popup show="{{showPrivacyPopup}}" />

@@ -1,5 +1,5 @@
 /**
- * 会员端统一导航 — 登记 / 测评 / 周二匹配
+ * 会员端统一导航 — 登记 / 测评 / 周五专场
  * Mount: <div id="memberNavMount"></div>
  * Active: <body data-member-page="tuesday-match">
  */
@@ -9,7 +9,7 @@ window.MemberNav = (function () {
     { id: 'coal-profile', href: 'coal-profile.html', label: '煤球资料' },
     { id: 'social-activities', href: 'social-activities.html', label: '社交活动' },
     { id: 'assessment', href: 'member-assessment.html', label: '三观测评' },
-    { id: 'tuesday-match', href: 'tuesday-match.html', label: '周二匹配' },
+    { id: 'tuesday-match', href: 'tuesday-match.html', label: '周五专场' },
   ];
 
   function activePage() {

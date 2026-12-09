@@ -7,6 +7,7 @@ import {
   upsertMember,
   type Member,
 } from "./memberSocialDb.js";
+import { syncUserProfilesFromMemberRegistration } from "./memberProfileSync.js";
 
 function sanitizePhone(raw: unknown): string {
   return String(raw || "")
@@ -44,16 +45,15 @@ function computeAgeFromBirthYear(birthYearRaw: unknown): string {
   return age > 0 && age < 120 ? String(age) : "";
 }
 
-/** 快速登记：仅校验弹窗内出现的字段 */
+/** 快速登记：校验昵称、性别与手机号（其余资料稍后可在「我的」补充） */
 function validateQuickRegistration(body: Record<string, unknown>): string | null {
   const name = sanitizeText(body.name, 32);
   const phone = sanitizePhone(body.phone);
+  const coalNickname = sanitizeText(body.coalNickname, 32);
   const gender = sanitizeText(body.gender, 4);
-  const birthYear = parseInt(String(body.birthYear || ""), 10);
-  if (!name) return "请填写名称";
+  if (!name && !coalNickname) return "请填写煤球昵称";
   if (!/^1\d{10}$/.test(phone)) return "请输入正确的 11 位手机号";
   if (!["男", "女"].includes(gender)) return "请选择性别";
-  if (!birthYear || birthYear < 1950) return "请选择出生年份";
   return null;
 }
 
@@ -111,8 +111,12 @@ function buildMemberRecord(body: Record<string, unknown>, config: Awaited<Return
   const gender = sanitizeText(body.gender, 4);
   const quick = isQuickRegister(body);
   const birthYear = sanitizeText(body.birthYear, 4);
+  const birthMonth = sanitizeText(body.birthMonth, 8);
   const age =
     sanitizeText(body.age, 3) || (quick ? computeAgeFromBirthYear(birthYear) : "");
+  const phone = sanitizePhone(body.phone);
+  const wechat =
+    sanitizeText(body.wechat, 64) || (quick && phone ? phone : "");
   return {
     memberId,
     token,
@@ -122,18 +126,21 @@ function buildMemberRecord(body: Record<string, unknown>, config: Awaited<Return
     expiresAt,
     profile: {
       name: sanitizeText(body.name, 32),
+      coalNickname: sanitizeText(body.coalNickname, 32) || sanitizeText(body.name, 32),
       gender,
       birthYear,
-      birthMonth: quick ? "" : sanitizeText(body.birthMonth, 8),
+      birthMonth,
       age,
-      phone: sanitizePhone(body.phone),
-      wechat: quick ? "" : sanitizeText(body.wechat, 64),
+      phone,
+      wechat,
       city: quick ? "" : sanitizeText(body.city, 32),
       hometown: quick ? "" : sanitizeText(body.hometown, 32),
       mbti: quick ? "" : sanitizeText(body.mbti, 8).toUpperCase(),
     },
     values: {},
-    match: {},
+    match: quick
+      ? { seekingType: sanitizeText(body.seekingType, 32) }
+      : {},
     meta: {
       planType: "单次体验",
       followStatus: "新登记",
@@ -149,12 +156,27 @@ function mergeRegistrationFields(existing: Member, body: Record<string, unknown>
   const profile = { ...(existing.profile as Record<string, unknown>) };
   const quick = isQuickRegister(body);
   if (body.name) profile.name = sanitizeText(body.name, 32);
+  if (body.coalNickname !== undefined) {
+    profile.coalNickname = sanitizeText(body.coalNickname, 32);
+  }
   if (body.gender) profile.gender = sanitizeText(body.gender, 4);
   if (body.phone) profile.phone = sanitizePhone(body.phone);
   if (body.birthYear) {
     profile.birthYear = sanitizeText(body.birthYear, 4);
     const age = computeAgeFromBirthYear(profile.birthYear);
     if (age) profile.age = age;
+  }
+  if (body.birthMonth) {
+    profile.birthMonth = sanitizeText(body.birthMonth, 8);
+  }
+  if (body.wechat) {
+    profile.wechat = sanitizeText(body.wechat, 64);
+  } else if (quick && body.phone && !profile.wechat) {
+    profile.wechat = sanitizePhone(body.phone);
+  }
+  const match = { ...(existing.match as Record<string, unknown>) };
+  if (body.seekingType) {
+    match.seekingType = sanitizeText(body.seekingType, 32);
   }
   if (!quick) {
     if (body.city) profile.city = sanitizeText(body.city, 32);
@@ -165,6 +187,7 @@ function mergeRegistrationFields(existing: Member, body: Record<string, unknown>
   return {
     ...existing,
     profile,
+    match,
     meta: {
       ...existing.meta,
       profileReviewStatus: quick ? "approved" : "pending",
@@ -177,7 +200,10 @@ function mergeRegistrationFields(existing: Member, body: Record<string, unknown>
   };
 }
 
-export async function registerMember(body: Record<string, unknown>) {
+export async function registerMember(
+  body: Record<string, unknown>,
+  opts: { authToken?: string } = {}
+) {
   const err = validateRegistration(body);
   if (err) return { error: err };
 
@@ -210,7 +236,16 @@ export async function registerMember(body: Record<string, unknown>) {
     if (!saved) {
       return { error: "资料保存失败，请稍后重试或联系主理人" };
     }
-    return { ok: true, updated: true, member: publicMember(saved) };
+    const sync = await syncUserProfilesFromMemberRegistration({
+      authToken: opts.authToken,
+      member: saved,
+    });
+    return {
+      ok: true,
+      updated: true,
+      member: publicMember(saved),
+      syncedUserId: sync.userId,
+    };
   }
 
   const member = buildMemberRecord(body, config);
@@ -219,7 +254,16 @@ export async function registerMember(body: Record<string, unknown>) {
   if (!saved) {
     return { error: "资料保存失败，请稍后重试或联系主理人" };
   }
-  return { ok: true, updated: false, member: publicMember(saved) };
+  const sync = await syncUserProfilesFromMemberRegistration({
+    authToken: opts.authToken,
+    member: saved,
+  });
+  return {
+    ok: true,
+    updated: false,
+    member: publicMember(saved),
+    syncedUserId: sync.userId,
+  };
 }
 
 export async function lookupMemberByPhoneForSelf(phone: unknown) {

@@ -50,8 +50,11 @@ export async function initDatabase(): Promise<void> {
   const initSqlPath = path.join(process.cwd(), "server", "init.sql");
   const sql = fs.readFileSync(initSqlPath, "utf-8");
   await pool.query(sql);
-  const { ensureSocialCommunityTables } = await import("./memberSocialDb.js");
+  const { ensureSocialCommunityTables, ensureSocialRegistrationColumns } = await import(
+    "./memberSocialDb.js"
+  );
   await ensureSocialCommunityTables();
+  await ensureSocialRegistrationColumns();
   console.log("[DB] PostgreSQL initialized successfully.");
 }
 

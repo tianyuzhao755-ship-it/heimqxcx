@@ -121,6 +121,7 @@ function avatarFrameStyle(color) {
 Page({
   data: {
     name: "嘿！煤球君",
+    memberNo: "",
     city: "成都",
     mbti: "INFJ",
     bio: "",
@@ -134,6 +135,7 @@ Page({
     xpPerLevel: coalGrowth.XP_PER_LEVEL,
     customColor: theme.DEFAULT_COLOR,
     pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
+    uiTheme: theme.getUiTheme(),
     themeLabel: theme.COLOR_PRESETS[0].label,
     colorPresets: buildColorPresets(theme.DEFAULT_COLOR),
     profileCompleteRate: 0,
@@ -434,6 +436,7 @@ Page({
     const glowId = glowEffects.getGlowEffectId();
     this.applyThemeFromRealIndex(real, { pulse: false });
     this.setData({
+      uiTheme: theme.getUiTheme(),
       themeSlides: buildThemeSlides(),
       carouselIndex: carouselIndexFromReal(real),
       glowEffectId: glowId,
@@ -444,52 +447,134 @@ Page({
     theme.syncTabBarTheme(color);
     nav.syncNavBar(this);
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 });
+      this.getTabBar().setData({ selected: 2 });
     }
-    Promise.resolve(this.loadUser()).finally(() => this.syncCoalGrowth());
+    Promise.resolve(this.loadUser())
+      .finally(() => {
+        this.syncCoalGrowth();
+        this.tryAutoOpenBindSheet();
+      });
     this.loadActivityStats();
     this.scheduleSwipeBubble();
-    if (authPending.hasPending() && !authState.isLoggedIn()) {
-      wx.nextTick(() => {
-        if (!this.data.authSheetVisible) {
-          this.openAuthSheet();
-        }
-      });
-    }
+  },
+
+  onSelectUiTheme(e) {
+    const skin = (e.currentTarget.dataset && e.currentTarget.dataset.skin) || "";
+    const next = theme.normalizeSkin(skin);
+    if (next === theme.getUiTheme()) return;
+    theme.applyUiTheme(next);
+    const color = theme.getThemeColor();
+    const real = theme.getCoalThemeIndex();
+    this.applyThemeFromRealIndex(real, { pulse: false });
+    this.setData({
+      uiTheme: next,
+      themeSlides: buildThemeSlides(),
+      carouselIndex: carouselIndexFromReal(real),
+      colorPresets: buildColorPresets(theme.getThemeColor())
+    });
+    this.syncCarouselToTheme(theme.getThemeColor(), false);
+    theme.syncTabBarTheme(theme.getThemeColor());
+    theme.syncPageTheme(this);
+    wx.showToast({
+      title: next === "dark" ? "已切换经典黑" : "已切换毛绒金",
+      icon: "none"
+    });
+  },
+
+  /** 未绑定 / 未登录：进入「我的」自动弹出微信绑定 */
+  tryAutoOpenBindSheet() {
+    let forceAuth = false;
+    try {
+      forceAuth = wx.getStorageSync("coal_force_auth_sheet") === "1";
+      if (forceAuth) wx.removeStorageSync("coal_force_auth_sheet");
+    } catch (e) {}
+    const needBind =
+      !authState.isLoggedIn() || !!this.data.needsPhone || forceAuth || authPending.hasPending();
+    if (!needBind) return;
+    wx.nextTick(() => {
+      if (!this.data.authSheetVisible) {
+        this.openAuthSheet();
+      }
+    });
   },
 
   syncCoalGrowth() {
-    const fallback = () => {
-      const app = getApp();
-      this.applyCoalGrowth({
+    const app = getApp();
+    const paintLocal = () => {
+      const memberId = session.getMemberId();
+      const phone = session.getPhone();
+      const cached = coalGrowth.loadGrowthCache(memberId, phone);
+      const raw = cached || {
         coalLevel: app.globalData.coalLevel || 1,
         coalXp: app.globalData.coalXp || 0
-      });
+      };
+      this.applyCoalGrowth(raw);
     };
+    paintLocal();
     return memberSession
       .resolveMember(api)
       .then((resolved) => {
         const memberId = (resolved && resolved.memberId) || session.getMemberId();
-        const phone = session.getPhone();
+        const phone =
+          (resolved &&
+            resolved.member &&
+            resolved.member.profile &&
+            resolved.member.profile.phone) ||
+          session.getPhone();
         if (!memberId && !phone) {
-          fallback();
+          paintLocal();
           return null;
         }
-        return api.getCoalGrowth({ memberId, phone });
-      })
-      .then((res) => {
-        if (res) this.applyCoalGrowth(res);
+        return coalGrowth.fetchAndSync(api, { memberId, phone }, {
+          toast: false,
+          pullRemote: false,
+          protectFresher: true,
+          onSync: (payload) => this.applyCoalGrowth(payload)
+        });
       })
       .catch((err) => {
         console.warn("[profile] coal growth:", err);
-        fallback();
+        paintLocal();
       });
   },
 
   applyCoalGrowth(raw) {
+    if (!raw) return null;
+    if (raw.ok === false) return null;
+    const hasLevel =
+      raw.coalLevel != null ||
+      raw.level != null ||
+      raw.coalXp != null ||
+      raw.xp != null;
+    if ((raw.skipped || raw.awarded === false) && !hasLevel) return null;
     const growth = coalGrowth.formatGrowthPayload(raw);
     const app = getApp();
-    coalGrowth.syncToApp(app, growth);
+    const current = {
+      coalLevel: app.globalData.coalLevel || 1,
+      coalXp: app.globalData.coalXp || 0
+    };
+    if (
+      !growth.xpGained &&
+      !coalGrowth.isFresherGrowth(growth, current) &&
+      (current.coalXp > 0 || current.coalLevel > 1)
+    ) {
+      const kept = coalGrowth.formatGrowthPayload(current);
+      const color = this.data.customColor || theme.getThemeColor();
+      this.setData({
+        coalLevel: kept.coalLevel,
+        coalXp: kept.coalXp,
+        coalXpPercent: getXpProgressPercent(kept.coalXp, kept.xpPerLevel),
+        levelTitle: kept.levelTitle,
+        levelTitleShort: kept.levelTitleShort,
+        levelEmoji: kept.levelEmoji,
+        xpPerLevel: kept.xpPerLevel,
+        avatarFrameStyle: avatarFrameStyle(color)
+      });
+      return kept;
+    }
+    const memberId = session.getMemberId();
+    const phone = session.getPhone();
+    coalGrowth.syncToApp(app, growth, { memberId, phone });
     const color = this.data.customColor || theme.getThemeColor();
     this.setData({
       coalLevel: growth.coalLevel,
@@ -593,7 +678,7 @@ Page({
     memberCache.saveMember(member);
     getApp().applyUser({
       phone: p.phone,
-      name: p.name,
+      name: p.coalNickname || p.name,
       city: p.city,
       mbti: p.mbti,
       bio: (member.values && member.values.personalityDesc) || "",
@@ -605,7 +690,11 @@ Page({
     this.setData({
       loadingProfile: false,
       needsPhone: false,
-      name: p.name || "嘿！煤球君",
+      name: p.coalNickname || p.name || "嘿！煤球君",
+      memberNo:
+        member.memberNo != null && Number(member.memberNo) > 0
+          ? String(member.memberNo)
+          : "",
       city: p.city || "",
       mbti: p.mbti || "",
       bio: (member.values && member.values.personalityDesc) || "",
@@ -640,6 +729,7 @@ Page({
       profileCompleteRate: 0,
       quizBadge: "去测测",
       quizCompleted: false,
+      memberNo: "",
       customColor: color,
       pageStyle: theme.toPageStyle(color),
       themeLabel: coalAvatars.presetByColor(color).label,
@@ -835,7 +925,7 @@ Page({
   onLogoutConfirm() {
     wx.showModal({
       title: "退出登录",
-      content: "退出后需重新授权微信登录",
+      content: "退出后需重新手机号快捷登录",
       confirmText: "退出",
       confirmColor: "#ff6b6b",
       cancelText: "取消",
@@ -859,6 +949,7 @@ Page({
     }
     this.setData({
       name: "嘿！煤球君",
+      memberNo: "",
       city: "成都",
       mbti: "INFJ",
       bio: "",
@@ -930,18 +1021,39 @@ Page({
     if (!force && this._lastStatsLoad && now - this._lastStatsLoad < 60000) {
       return Promise.resolve();
     }
-    return api
+
+    const socialPromise = api
       .getMySocialActivities()
       .then((data) => {
-        this._lastStatsLoad = Date.now();
         const stats = data.stats || computeMemberActivityStats(data.joined || []);
-        this.setData({
-          stats: {
-            ...this.data.stats,
-            eventsJoined: stats.eventsJoined || 0,
-            peopleMet: stats.peopleMet || 0
-          }
-        });
+        return {
+          eventsJoined: stats.eventsJoined || 0,
+          peopleMet: stats.peopleMet || 0
+        };
+      })
+      .catch(() => null);
+
+    const fridayPromise = api
+      .getUser()
+      .then((user) => {
+        const n = user && user.stats && Number(user.stats.matchesSuccess);
+        return Number.isFinite(n) ? n : null;
+      })
+      .catch(() => null);
+
+    return Promise.all([socialPromise, fridayPromise])
+      .then(([social, fridayCount]) => {
+        const next = {
+          ...this.data.stats,
+          matchesSuccess:
+            fridayCount != null ? fridayCount : this.data.stats.matchesSuccess || 0
+        };
+        if (social) {
+          next.eventsJoined = social.eventsJoined;
+          next.peopleMet = social.peopleMet;
+        }
+        this._lastStatsLoad = Date.now();
+        this.setData({ stats: next });
       })
       .catch(() => {});
   },
@@ -950,6 +1062,43 @@ Page({
     wx.navigateTo({
       url: "/pages/my-activities/my-activities",
       fail: () => wx.showToast({ title: "暂时无法打开", icon: "none" })
+    });
+  },
+
+  /**
+   * 「参与活动」连点 6 次进入家庭版点餐页。
+   * 计数存在本地 storage，跨会话保留；进入页面后清零。
+   */
+  onEventsJoinedTap() {
+    const KEY = "family_dining_tap_count";
+    const THRESHOLD = 6;
+    let count = 0;
+    try {
+      count = parseInt(wx.getStorageSync(KEY), 10) || 0;
+    } catch (e) {
+      count = 0;
+    }
+    count += 1;
+
+    if (count >= THRESHOLD) {
+      try {
+        wx.removeStorageSync(KEY);
+      } catch (e) {}
+      wx.navigateTo({
+        url: "/pages/family-dining/family-dining",
+        fail: () => wx.showToast({ title: "暂时无法打开", icon: "none" })
+      });
+      return;
+    }
+
+    try {
+      wx.setStorageSync(KEY, count);
+    } catch (e) {}
+    const remain = THRESHOLD - count;
+    wx.showToast({
+      title: `再点 ${remain} 次进入家庭点餐`,
+      icon: "none",
+      duration: 1200
     });
   },
 

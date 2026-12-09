@@ -102,6 +102,27 @@ window.ManageAPI = (function () {
     return request(`/api/manage/members/${encodeURIComponent(memberId)}/insights`);
   }
 
+  async function getMemberCoalProfile(memberId) {
+    return request(`/api/manage/members/${encodeURIComponent(memberId)}/coal-profile`);
+  }
+
+  async function listAppSuggestions(opts = {}) {
+    const params = new URLSearchParams();
+    if (opts.since) params.set('since', opts.since);
+    if (opts.status) params.set('status', opts.status);
+    if (opts.limit != null) params.set('limit', String(opts.limit));
+    if (opts.offset != null) params.set('offset', String(opts.offset));
+    const q = params.toString();
+    return request(`/api/manage/app-suggestions${q ? `?${q}` : ''}`);
+  }
+
+  async function updateAppSuggestion(id, data) {
+    return request(`/api/manage/app-suggestions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data || {}),
+    });
+  }
+
   async function listAssessmentMatchInterests(opts = {}) {
     const params = new URLSearchParams();
     if (opts.page) params.set('page', String(opts.page));
@@ -530,6 +551,34 @@ window.ManageAPI = (function () {
     });
   }
 
+  async function listSocialActivityHosts(opts = {}) {
+    const params = new URLSearchParams();
+    if (opts.q) params.set('q', opts.q);
+    if (opts.enabled != null) params.set('enabled', String(opts.enabled));
+    const q = params.toString();
+    return request(`/api/manage/social-activity-hosts${q ? `?${q}` : ''}`);
+  }
+
+  async function addSocialActivityHost(data) {
+    return request('/api/manage/social-activity-hosts', {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+  }
+
+  async function updateSocialActivityHost(id, data) {
+    return request(`/api/manage/social-activity-hosts/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data || {}),
+    });
+  }
+
+  async function removeSocialActivityHost(id) {
+    return request(`/api/manage/social-activity-hosts/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
   return {
     pin,
     getStats,
@@ -544,6 +593,9 @@ window.ManageAPI = (function () {
     matchPair,
     getMemberAssessment,
     getMemberInsights,
+    getMemberCoalProfile,
+    listAppSuggestions,
+    updateAppSuggestion,
     listAssessmentMatchInterests,
     updateAssessmentMatchInterest,
     listDates,
@@ -594,5 +646,9 @@ window.ManageAPI = (function () {
     deleteSocialFeed,
     deleteSocialAlbum,
     adminCheckIn,
+    listSocialActivityHosts,
+    addSocialActivityHost,
+    updateSocialActivityHost,
+    removeSocialActivityHost,
   };
 })();

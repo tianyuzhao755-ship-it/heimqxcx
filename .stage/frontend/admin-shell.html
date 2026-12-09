@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <title>嘿！煤球 · 管理后台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member-features.css?v=20261106-auth2">
+  <link rel="stylesheet" href="admin-shell-layout.css?v=20260720-login-logo-lg">
+  <script>
+    (function () {
+      if (!location.hash || location.hash === '#') {
+        location.replace(location.pathname + location.search + '#member-manage');
+      }
+    })();
+  </script>
+</head>
+<body class="mq-admin mq-admin-shell" data-admin-page="member-manage">
+  <div class="mq-admin-shell-pin" id="shellLoginGate">
+    <div class="asb-login-wrap">
+      <img src="assets/logo-admin-login.png?v=20260720-transparent" alt="嘿！煤球" class="asb-login-logo" width="320" height="auto" decoding="async">
+      <div class="mq-card mq-shell-pin-card asb-login-card">
+        <h2>🔐 管理后台登录</h2>
+        <div class="mq-pin-gate mq-admin-login-form">
+          <label class="mq-label" for="shellUserInput">账号</label>
+          <input type="text" id="shellUserInput" class="mq-pin-gate-input" autocomplete="username" placeholder="请输入账号">
+          <label class="mq-label" for="shellPassInput">密码</label>
+          <input type="password" id="shellPassInput" class="mq-pin-gate-input" autocomplete="current-password" placeholder="请输入密码">
+          <button type="button" class="btn-primary" id="shellLoginBtn">进入管理后台</button>
+          <div class="error" id="shellLoginError"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="asb-app mq-admin-shell-app" id="shellApp" hidden>
+    <aside class="asb-sidebar" id="adminSidebar" aria-label="侧边导航">
+      <div class="asb-sidebar-inner">
+        <div class="asb-sidebar-scroll" id="adminNavMount"></div>
+        <div class="asb-sidebar-foot">
+          <button type="button" class="asb-sidebar-collapse" id="sidebarCollapseBtn" aria-label="收起侧边栏">
+            <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            <span class="asb-sidebar-collapse-label">收起</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <div class="asb-sidebar-backdrop" id="sidebarBackdrop" hidden aria-hidden="true"></div>
+
+    <div class="asb-main">
+      <header class="asb-topbar" role="banner" aria-label="嘿！煤球">
+        <div class="asb-topbar-left">
+          <button type="button" class="asb-topbar-btn" id="sidebarToggle" aria-label="切换导航" aria-expanded="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+        <div class="asb-topbar-center">
+          <img src="assets/logo-admin-bg.png" alt="嘿！煤球" class="asb-topbar-logo mq-logo-admin-flat" decoding="async">
+        </div>
+        <div class="asb-topbar-right">
+          <div class="asb-topbar-user mq-shell-user-bar" id="shellUserBar" hidden>
+            <div class="mq-shell-user-info">
+              <span class="mq-shell-user-name" id="shellUserName">—</span>
+              <span class="mq-shell-user-role" id="shellUserRole"></span>
+            </div>
+            <button type="button" class="btn-secondary mq-btn-sm" id="shellLogoutBtn">退出</button>
+          </div>
+        </div>
+      </header>
+      <main class="asb-content">
+        <div class="mq-admin-frame-wrap" id="adminFrameWrap">
+          <div class="mq-admin-frame-loading" id="adminFrameLoading" role="status" aria-live="polite" aria-label="加载中">
+            <div class="mq-admin-frame-spinner"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="admin-auth-session.js?v=20261106-auth2"></script>
+  <script src="admin-pin-session.js?v=20260716-shell-pin"></script>
+  <script src="api.js?v=20260716-event-id-any"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js?v=20260708-132528"></script>
+  <script src="admin-permissions.js?v=20260710-rbac-nav-strict2"></script>
+  <script src="admin-nav.js?v=20260710-rbac-nav-strict2"></script>
+  <script src="admin-shell.js?v=20261106-auth2"></script>
+</body>
+</html>

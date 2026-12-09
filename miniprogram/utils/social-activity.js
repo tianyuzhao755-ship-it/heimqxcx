@@ -7,11 +7,11 @@ const STATUS_LABELS = {
   draft: "草稿",
   cancelled: "已取消",
   pending_review: "审核中",
-  upcoming: "报名中",
+  upcoming: "即将开始",
   ongoing: "进行中",
-  ended: "活动结束",
-  open: "报名中",
-  closed: "活动结束"
+  ended: "精彩回顾",
+  open: "即将开始",
+  closed: "精彩回顾"
 };
 
 /** 与后端 social-activity-categories.js 保持一致 */
@@ -388,6 +388,9 @@ function resolveRegistrationState(activity, opts) {
 function mapActivityForList(activity, opts) {
   opts = opts || {};
   const joined = !!(activity.myRegistration && activity.myRegistration.status === "registered");
+  const pendingPayment = !!(
+    activity.myRegistration && activity.myRegistration.status === "pending_payment"
+  );
   const geo = parseLocationGeo(activity.location || "");
   const checkedIn = !!(
     activity.checkedIn ||
@@ -397,14 +400,20 @@ function mapActivityForList(activity, opts) {
   const reg = resolveRegistrationState(
     { ...activity, checkedIn, isCreator: activity.isCreator },
     {
-    joined,
+    joined: joined || pendingPayment,
     memberId: opts.memberId,
     phone: opts.phone
   }
   );
+  const feeSummary = activityFeeSummary(activity);
   const preview = buildParticipantPreview(activity);
   const previewAvatars = mapPreviewAvatars(preview, opts.themeModule);
   const regCount = activity.registrationCount || preview.count || 0;
+  const participationType = activity.participationType || "voting";
+  const participantCount = activity.participantCount || 0;
+  const voteCount = activity.voteCount || 0;
+  const vote = activity.vote || null;
+  const isHistory = reg.phase === "ended";
   return {
     activityId: activity.activityId,
     title: activity.title || "",
@@ -440,6 +449,18 @@ function mapActivityForList(activity, opts) {
     registrationClosedReason: reg.registrationClosedReason,
     isFull: !!activity.isFull,
     joined,
+    pendingPayment,
+    isPaidActivity: feeSummary.isPaid,
+    feeBadge: feeSummary.feeBadge,
+    feeFen: activity.myRegistration ? activity.myRegistration.feeFen || 0 : 0,
+    feeYuan: activity.myRegistration
+      ? activity.myRegistration.feeYuan || (activity.myRegistration.feeFen || 0) / 100
+      : feeSummary.minFeeYuan || 0,
+    feeText: activity.myRegistration
+      ? formatFeeText(activity.myRegistration.feeYuan || (activity.myRegistration.feeFen || 0) / 100)
+      : feeSummary.feeText,
+    registerCtaText: feeSummary.registerCtaText,
+    myRegistration: activity.myRegistration || null,
     creatorMemberId: activity.creatorMemberId || "",
     creatorName: activity.creatorName || "",
     creatorPhone: activity.creatorPhone || "",
@@ -472,7 +493,19 @@ function mapActivityForList(activity, opts) {
     participantPreviewCount: preview.count || regCount,
     participantPreviewAvatars: previewAvatars,
     participantJoinText:
-      regCount > 0 ? `${regCount} 人已报名` : "等你来第一个报名"
+      regCount > 0 ? `${regCount} 人已报名` : "等你来第一个报名",
+    participationType,
+    participationLabel: activity.participationLabel || "投票活动",
+    participantCount,
+    voteCount,
+    vote,
+    entryCode: activity.entryCode || "",
+    entryEnabled: activity.entryEnabled !== false,
+    hasEntered: !!activity.hasEntered,
+    isHistory,
+    isLive: reg.phase === "ongoing",
+    historyMetaText: `${participantCount} 人参与${voteCount ? ` · ${voteCount} 人投票` : ""}`,
+    liveMetaText: `${participantCount} 人已进场${vote && vote.totalVoters ? ` · ${vote.totalVoters} 人投票` : ""}`
   };
 }
 
@@ -556,7 +589,8 @@ function mapJoinedRegistration(item, opts) {
   return {
     ...mapped,
     listType: "joined",
-    joined: true,
+    joined: mapped.joined,
+    pendingPayment: mapped.pendingPayment,
     checkedIn: mapped.checkedIn,
     canCheckIn: mapped.canCheckIn,
     canCancel: mapped.canCancel
@@ -652,7 +686,7 @@ function mapActivityParticipant(item, ctx, index) {
 }
 
 const DEFAULT_REGISTRATION_GROUPS = [
-  { id: "default", name: "全员", maxParticipants: 0, description: "" }
+  { id: "default", name: "全员", maxParticipants: 0, description: "", feeYuan: 0 }
 ];
 
 const REGISTRATION_GROUPS_RE = /\[报名分组:([^\]]+)\]/;
@@ -680,6 +714,25 @@ function stripRegistrationGroupsMarker(description) {
     .trim();
 }
 
+function formatFeeYuan(_feeYuan) {
+  // 活动报名已取消收费：一律按免费处理
+  return 0;
+}
+
+function formatFeeText(_feeYuan) {
+  return "";
+}
+
+function activityFeeSummary(_activity) {
+  return {
+    isPaid: false,
+    feeText: "",
+    feeBadge: "",
+    minFeeYuan: 0,
+    registerCtaText: "立即报名"
+  };
+}
+
 function normalizeRegistrationGroupsInput(groups) {
   const list = Array.isArray(groups) ? groups : [];
   const normalized = [];
@@ -692,7 +745,7 @@ function normalizeRegistrationGroupsInput(groups) {
       let id = nextGroupId(name);
       while (seen.has(id)) id = `${id}_${index}`;
       seen.add(id);
-      normalized.push({ id, name, maxParticipants: 0, description: "" });
+      normalized.push({ id, name, maxParticipants: 0, description: "", feeYuan: 0 });
       return;
     }
     const name = String(item.name || item.label || "").trim();
@@ -703,11 +756,17 @@ function normalizeRegistrationGroupsInput(groups) {
     const maxRaw = parseInt(item.maxParticipants ?? item.max_participants ?? item.quota, 10);
     const maxParticipants =
       Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(88, maxRaw) : 0;
+    let feeYuan = formatFeeYuan(item.feeYuan ?? item.fee_yuan ?? item.fee);
+    if (!feeYuan && item.feeFen != null) {
+      feeYuan = formatFeeYuan((parseInt(item.feeFen, 10) || 0) / 100);
+    }
+    if (feeYuan > 5000) feeYuan = 5000;
     normalized.push({
       id,
       name,
       maxParticipants,
-      description: String(item.description || "").trim()
+      description: String(item.description || "").trim(),
+      feeYuan
     });
   });
   return normalized.length ? normalized.slice(0, 8) : DEFAULT_REGISTRATION_GROUPS.slice();
@@ -722,7 +781,7 @@ function parseRegistrationGroupsFromActivity(activity) {
         if (typeof item === "string") {
           const name = item.trim();
           if (!name) return null;
-          return { id: nextGroupId(name), name, maxParticipants: 0, description: "" };
+          return { id: nextGroupId(name), name, maxParticipants: 0, description: "", feeYuan: 0 };
         }
         const name = String(item.name || item.label || "").trim();
         if (!name) return null;
@@ -738,11 +797,17 @@ function parseRegistrationGroupsFromActivity(activity) {
               ? Math.max(0, maxParticipants - registrationCount)
               : null;
         const groupFull = maxParticipants > 0 && registrationCount >= maxParticipants;
+        let feeYuan = formatFeeYuan(item.feeYuan ?? item.fee_yuan ?? item.fee);
+        if (!feeYuan && item.feeFen != null) {
+          feeYuan = formatFeeYuan((parseInt(item.feeFen, 10) || 0) / 100);
+        }
         return {
           id,
           name,
           maxParticipants,
           description: String(item.description || "").trim(),
+          feeYuan,
+          feeText: formatFeeText(feeYuan),
           registrationCount,
           remaining,
           isFull: groupFull || !!item.isFull,
@@ -856,6 +921,8 @@ function mapRegistrationGroupsForDisplay(activity) {
       name: group.name,
       maxParticipants,
       description: group.description || "",
+      feeYuan: formatFeeYuan(group.feeYuan),
+      feeText: formatFeeText(group.feeYuan),
       registrationCount,
       remaining,
       remainingText: formatGroupRemainingText(normalized),
@@ -931,7 +998,8 @@ function createEmptyRegistrationGroup(name) {
     id: nextGroupId(name || "group"),
     name: name || "",
     maxParticipants: 0,
-    description: ""
+    description: "",
+    feeYuan: 0
   };
 }
 
@@ -1122,6 +1190,9 @@ module.exports = {
   copyPhoneToClipboard,
   copyTextToClipboard,
   navigateToMemberProfile,
+  formatFeeText,
+  formatFeeYuan,
+  activityFeeSummary,
   DEFAULT_REGISTRATION_GROUPS,
   parseRegistrationGroups,
   parseRegistrationGroupsFromActivity,

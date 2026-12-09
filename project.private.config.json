@@ -16,10 +16,99 @@
     "compileHotReLoad": true,
     "showES6CompileOption": false,
     "checkInvalidKey": true,
-    "ignoreDevUnusedFiles": true,
+    "ignoreDevUnusedFiles": false,
     "bigPackageSizeSupport": false,
     "useIsolateContext": true
   },
   "libVersion": "3.16.1",
-  "condition": {}
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "packageFriday/pages/matching/matching",
+          "pathName": "pages/select/select",
+          "query": "",
+          "scene": null,
+          "launchMode": "default"
+        },
+        {
+          "name": "周五·落选·结果期",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=unmatched&phase=results",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·落选·见面中",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=unmatched&phase=meeting",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·落选·间隙",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=unmatched&phase=idle",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·未报名·洗煤中",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=missed&phase=compute",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·未报名·结果期",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=missed&phase=results",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·等待·报名期",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=waiting&phase=enroll",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·等待·洗煤中",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=waiting&phase=compute",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·成功·待确认",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=success&phase=results&decision=pending",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·成功·已确定",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=success&phase=results&decision=accept",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五·成功·已取消",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "preview=success&phase=results&decision=reject",
+          "launchMode": "default",
+          "scene": null
+        },
+        {
+          "name": "周五专场（真实接口）",
+          "pathName": "packageFriday/pages/matching/matching",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
+        }
+      ]
+    }
+  }
 }

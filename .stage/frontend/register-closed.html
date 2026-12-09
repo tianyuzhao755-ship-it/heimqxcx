@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>登记暂未开放 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="register-closed.css?v=20260605">
+  <link rel="stylesheet" href="mobile.css?v=20260605">
+</head>
+<body class="mq-body">
+  <div class="mq-page-wrap">
+    <div class="mq-strip"></div>
+
+    <header class="mq-header">
+      <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false">
+      <span class="mq-brand-fallback" hidden>嘿！煤球</span>
+      <h1 class="mq-title">会员资料登记</h1>
+      <div class="mq-badge-muted">登记暂未开放</div>
+      <ul class="mq-rules" id="closedRules">
+        <li>本场<strong>自助登记</strong>尚未开启，请稍后再试</li>
+        <li>如需登记请联系<strong>活动主理人</strong>或现场工作人员</li>
+        <li>开放后请点击<strong>刷新页面</strong>重新尝试登记，或重新扫描活动二维码</li>
+      </ul>
+    </header>
+
+    <div class="mq-card mq-closed-card">
+      <div class="mq-done-icon" aria-hidden="true">🔒</div>
+      <h2 id="closedTitle">登记暂未开放</h2>
+      <p class="mq-sub" id="closedSub">主理人尚未开启本场客户登记，请向现场工作人员咨询或改日再来。</p>
+      <div class="mq-closed-actions">
+        <button type="button" class="mq-btn mq-btn-primary" id="closedRefreshBtn">刷新页面</button>
+      </div>
+      <p class="mq-closed-foot">如有疑问请联系活动主理人</p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const reason = params.get('reason') || 'closed';
+      const title = document.getElementById('closedTitle');
+      const sub = document.getElementById('closedSub');
+      const rules = document.getElementById('closedRules');
+      const badge = document.querySelector('.mq-badge-muted');
+      if (reason === 'link') {
+        if (badge) badge.textContent = '链接无效';
+        if (title) title.textContent = '请使用现场二维码';
+        if (sub) sub.textContent = '登记页只能通过现场工作人员提供的专属链接或二维码打开，请勿直接访问。';
+        if (rules) rules.innerHTML = '<li>请向现场工作人员索取<strong>登记二维码</strong></li><li>或使用工作人员提供的<strong>专属链接</strong>打开</li><li>直接打开登记页地址将无法登记</li>';
+      } else if (reason === 'invalid') {
+        if (badge) badge.textContent = '链接无效';
+        if (title) title.textContent = '登记链接无效';
+        if (sub) sub.textContent = '该登记链接已失效，请联系现场工作人员重新获取二维码。';
+        if (rules) rules.innerHTML = '<li>链接可能已过期或被篡改</li><li>请重新扫描现场<strong>最新二维码</strong></li>';
+      } else {
+        if (badge) badge.textContent = '登记暂未开放';
+      }
+      document.getElementById('closedRefreshBtn')?.addEventListener('click', () => {
+        const ref = params.get('ref');
+        if (ref) {
+          location.href = `member-register.html?ref=${encodeURIComponent(ref)}`;
+        } else {
+          location.href = 'member-register.html' + location.search + location.hash;
+        }
+      });
+    })();
+  </script>
+  <script src="site-footer.js"></script>
+</body>
+</html>

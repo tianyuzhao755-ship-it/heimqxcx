@@ -177,7 +177,8 @@ function openLocationSettings(onGranted, onDenied) {
       }
       wx.openSetting({
         success(settingRes) {
-          if (settingRes.authSetting && settingRes.authSetting["scope.userLocation"]) {
+          const auth = (settingRes && settingRes.authSetting) || {};
+          if (auth["scope.userFuzzyLocation"] || auth["scope.userLocation"]) {
             if (onGranted) onGranted();
           } else if (onDenied) {
             onDenied(new Error("未授权位置权限"));
@@ -217,7 +218,7 @@ function ensureLocationPermission() {
         wx.getSetting({
           success(setting) {
             const auth = (setting && setting.authSetting) || {};
-            const locAuth = auth["scope.userLocation"];
+            const locAuth = auth["scope.userFuzzyLocation"];
             if (locAuth === true) {
               resolve();
               return;
@@ -227,7 +228,7 @@ function ensureLocationPermission() {
               return;
             }
             wx.authorize({
-              scope: "scope.userLocation",
+              scope: "scope.userFuzzyLocation",
               success: () => resolve(),
               fail: () => openLocationSettings(resolve, reject)
             });
@@ -238,6 +239,21 @@ function ensureLocationPermission() {
   );
 }
 
+function getFuzzyLocationApi(options) {
+  const opts = options && typeof options === "object" ? options : {};
+  return new Promise((resolve, reject) => {
+    if (typeof wx.getFuzzyLocation !== "function") {
+      reject(new Error("当前基础库不支持模糊定位，请升级微信"));
+      return;
+    }
+    wx.getFuzzyLocation({
+      type: opts.type || "gcj02",
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
 function getCurrentCoords() {
   if (isMockLocationEnabled()) {
     const mock = buildMockUserLocation();
@@ -246,19 +262,10 @@ function getCurrentCoords() {
       longitude: mock.longitude
     });
   }
-  return new Promise((resolve, reject) => {
-    wx.getLocation({
-      type: "gcj02",
-      isHighAccuracy: true,
-      success(res) {
-        resolve({
-          latitude: normalizeCoord(res.latitude),
-          longitude: normalizeCoord(res.longitude)
-        });
-      },
-      fail: reject
-    });
-  });
+  return getFuzzyLocationApi().then((res) => ({
+    latitude: normalizeCoord(res.latitude),
+    longitude: normalizeCoord(res.longitude)
+  }));
 }
 
 function chooseMapLocation(preferred) {
@@ -294,33 +301,24 @@ function chooseMapLocation(preferred) {
 }
 
 function fetchUserLocationCoords() {
-  return new Promise((resolve, reject) => {
-    wx.getLocation({
-      type: "gcj02",
-      isHighAccuracy: true,
-      success(res) {
-        const loc = {
-          latitude: normalizeCoord(res.latitude),
-          longitude: normalizeCoord(res.longitude),
-          label: "我的位置"
-        };
-        if (loc.latitude == null || loc.longitude == null) {
-          reject(new Error("定位坐标无效"));
-          return;
-        }
-        saveUserLocation(loc);
-        resolve(loc);
-      },
-      fail(err) {
-        const cached = getCachedUserLocation();
-        if (cached) {
-          resolve(cached);
-          return;
-        }
-        reject(err || new Error("无法获取定位"));
+  return getFuzzyLocationApi()
+    .then((res) => {
+      const loc = {
+        latitude: normalizeCoord(res.latitude),
+        longitude: normalizeCoord(res.longitude),
+        label: "我的位置"
+      };
+      if (loc.latitude == null || loc.longitude == null) {
+        throw new Error("定位坐标无效");
       }
+      saveUserLocation(loc);
+      return loc;
+    })
+    .catch((err) => {
+      const cached = getCachedUserLocation();
+      if (cached) return cached;
+      throw err || new Error("无法获取定位");
     });
-  });
 }
 
 function requestUserLocation(options) {
@@ -334,6 +332,51 @@ function requestUserLocation(options) {
   }
 
   return ensureLocationPermission().then(() => fetchUserLocationCoords());
+}
+
+/**
+ * 全局共享定位：整个小程序生命周期内只向系统申请一次位置授权。
+ * - 已有缓存坐标：直接复用（不再触发任何权限弹窗）
+ * - 首次调用：申请一次授权并缓存坐标
+ * - 后续调用：复用同一个 in-flight Promise / 已授权结果，不再重复申请
+ */
+let _locationPromise = null;
+let _locationResolved = null;
+
+function ensureUserLocation(options) {
+  options = options || {};
+  const cached = getCachedUserLocation();
+  if (cached) {
+    _locationResolved = cached;
+    return Promise.resolve(cached);
+  }
+  if (_locationPromise) return _locationPromise;
+
+  _locationPromise = requestUserLocation(options)
+    .then((loc) => {
+      _locationResolved = loc;
+      return loc;
+    })
+    .catch((err) => {
+      // 授权失败后允许下次重试（用户可能在设置里重新开启）
+      _locationPromise = null;
+      throw err;
+    });
+  return _locationPromise;
+}
+
+/** 是否已经拿到过坐标（页面据此避免重复请求） */
+function hasUserLocation() {
+  if (_locationResolved) return true;
+  return !!getCachedUserLocation();
+}
+
+/** 主动重新定位（用户手动点击「点击定位」时用），会强制刷新一次 */
+function refreshUserLocation(options) {
+  options = options || {};
+  _locationPromise = null;
+  _locationResolved = null;
+  return ensureUserLocation(options);
 }
 
 function extractPlaceName(locationDisplay) {
@@ -472,6 +515,9 @@ module.exports = {
   chooseMapLocation,
   getCurrentCoords,
   requestUserLocation,
+  ensureUserLocation,
+  hasUserLocation,
+  refreshUserLocation,
   attachDistanceFields,
   sortByDistance,
   normalizeCoord,

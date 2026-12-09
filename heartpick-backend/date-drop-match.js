@@ -1,5 +1,5 @@
 /**
- * 周二心动配对 — 报名、状态查询、管理端调度
+ * 周五心动配对 — 报名、状态查询、管理端调度（API 路径仍为 /api/tuesday-match/*）
  * 匹配算法见 tuesday-match-engine.js（独立于 assessment-match 模块）
  */
 const db = require('./db');
@@ -19,6 +19,90 @@ function isProfileApprovedForTuesday(member) {
   return getProfileReviewStatus(member) === 'approved';
 }
 
+const GENERIC_PROFILE_REVIEW_REASONS = new Set([
+  '',
+  // 新文案（煤球派对）
+  '后台审核通过，可参加煤球派对活动',
+  '后台审核通过，可参加煤球派对',
+  '资料审核未通过，请修改后重新提交',
+  '资料审核未通过，请根据反馈修改后重新提交',
+  '新登记资料待后台审核',
+  '资料更新后待后台审核',
+  '资料待后台审核，通过后即可报名煤球派对活动',
+  '资料待后台审核，通过后即可报名煤球派对',
+  '资料尚未审核通过，请联系管理员审核资料后再报名煤球派对活动',
+  '资料尚未审核通过，请联系管理员审核资料后再报名煤球派对',
+  '资料待后台审核，请联系管理员审核资料后再报名煤球派对活动',
+  '资料待后台审核，请联系管理员审核资料后再报名煤球派对',
+  // 旧文案（周五专场，历史后台数据）
+  '后台审核通过，可参加周五专场活动',
+  '后台审核通过，可参加周五专场',
+  '资料待后台审核，通过后即可报名周五专场活动',
+  '资料待后台审核，通过后即可报名周五专场',
+  '资料尚未审核通过，请联系管理员审核资料后再报名周五专场活动',
+  '资料尚未审核通过，请联系管理员审核资料后再报名周五专场',
+  '资料待后台审核，请联系管理员审核资料后再报名周五专场活动',
+  '资料待后台审核，请联系管理员审核资料后再报名周五专场',
+]);
+
+function isMeaningfulReviewReason(text) {
+  const s = String(text || '').trim();
+  if (!s) return false;
+  if (GENERIC_PROFILE_REVIEW_REASONS.has(s)) return false;
+  if (/^资料审核\s*[→\->]+\s*(通过|未通过)\s*$/.test(s)) return false;
+  return true;
+}
+
+/** 从跟进时间轴解析未通过理由（主理人常写在 followLogs） */
+function extractRejectReasonFromFollowLogs(member) {
+  const logs = Array.isArray(member?.meta?.followLogs) ? member.meta.followLogs : [];
+  for (const log of logs) {
+    const content = String(log?.content || '').trim();
+    if (!content) continue;
+    let m = content.match(/资料审核\s*[→\->]+\s*未通过\s*[：:]\s*(.+)$/);
+    if (m && isMeaningfulReviewReason(m[1])) return m[1].trim();
+    m = content.match(/(?:审核)?未通过\s*[：:]\s*(.+)$/);
+    if (m && isMeaningfulReviewReason(m[1])) return m[1].trim();
+    m = content.match(/不通过\s*[：:]\s*(.+)$/);
+    if (m && isMeaningfulReviewReason(m[1])) return m[1].trim();
+  }
+  for (const log of logs) {
+    const content = String(log?.content || '').trim();
+    const type = String(log?.type || '');
+    if (!content) continue;
+    if (type === '系统' && /审核\s*[→\->]+\s*通过/.test(content)) continue;
+    if (type === '系统' && /资料已更新|新登记|待后台审核/.test(content)) continue;
+    if (/(未通过|不通过|审核拒绝|需修改|请重新|不符合|资料问题)/.test(content)) {
+      const cleaned = content
+        .replace(/^资料审核\s*[→\->]+\s*/, '')
+        .replace(/^未通过\s*[：:]\s*/, '')
+        .trim();
+      if (isMeaningfulReviewReason(cleaned)) return cleaned;
+      if (isMeaningfulReviewReason(content)) return content;
+    }
+  }
+  return '';
+}
+
+function profileReviewReasonText(member, status) {
+  const note = String(member?.meta?.profileReviewNote || '').trim();
+  const reason = String(member?.meta?.profileReviewReason || '').trim();
+  const fromTimeline = extractRejectReasonFromFollowLogs(member);
+
+  if (status === 'rejected') {
+    if (isMeaningfulReviewReason(note)) return note;
+    if (isMeaningfulReviewReason(reason)) return reason;
+    if (fromTimeline) return fromTimeline;
+    return '资料审核未通过，请根据反馈修改后重新提交';
+  }
+  if (status === 'pending') {
+    if (isMeaningfulReviewReason(reason)) return reason;
+    if (isMeaningfulReviewReason(note)) return note;
+    return '资料待后台审核，通过后即可报名煤球派对';
+  }
+  return isMeaningfulReviewReason(reason) ? reason : '';
+}
+
 function profileReviewBlock(member) {
   const status = getProfileReviewStatus(member);
   if (status === 'approved') return null;
@@ -26,9 +110,21 @@ function profileReviewBlock(member) {
     blocked: true,
     blockedReason: `profile_review_${status}`,
     profileReviewStatus: status,
-    message: status === 'rejected'
-      ? '资料尚未审核通过，请联系管理员审核资料后再报名周二匹配'
-      : '资料待后台审核，请联系管理员审核资料后再报名周二匹配',
+    profileReviewReason: profileReviewReasonText(member, status),
+    message: profileReviewReasonText(member, status),
+  };
+}
+
+function attachProfileReviewFields(payload, member) {
+  if (!payload || !member) return payload;
+  const status = getProfileReviewStatus(member);
+  const reason = profileReviewReasonText(member, status);
+  return {
+    ...payload,
+    profileReviewStatus: status,
+    profileReviewPending: status === 'pending',
+    profileReviewRejected: status === 'rejected',
+    profileReviewReason: status === 'approved' ? '' : reason,
   };
 }
 
@@ -196,7 +292,7 @@ function getChinaDateParts(date = new Date()) {
   return { y, m, d, day: wdMap[wdStr] ?? 0 };
 }
 
-/** 当前匹配周标识（以周二为周期起点，北京时间） */
+/** 当前匹配周标识（以周二为结果发布日，北京时间） */
 function getWeekKey(date = new Date()) {
   const { y, m, d, day } = getChinaDateParts(date);
   const daysSinceTuesday = (day + 5) % 7;
@@ -220,16 +316,28 @@ function resolveEnrollmentWeekKey(now = new Date()) {
   return next;
 }
 
-/** 会员状态查询主周：结果/计算期看对应周二，其余时段看报名目标周 */
+/** 会员状态查询主周：结果/计算/见面期看对应周二；结果后至下期报名前仍挂当前周二 */
 function resolveMemberStatusWeekKey(now = new Date()) {
   for (const wk of resolveWeekKeyCandidates(now)) {
     const phase = tuesdaySchedule.getWeekPhase(wk, now);
-    if (phase.phase === 'results' || phase.phase === 'compute') return wk;
+    if (phase.phase === 'results' || phase.phase === 'compute' || phase.phase === 'meeting') {
+      return wk;
+    }
+  }
+  // 专场安排开始后至下期报名前：仍属本周二周期
+  // （含周二 8:00–9:00 空档、结果后至见面、见面后至周五 21:00）
+  const cur = getWeekKey(now);
+  const curSch = tuesdaySchedule.getWeekSchedule(cur);
+  const next = weekKeyAddDays(cur, 7);
+  const nextSch = tuesdaySchedule.getWeekSchedule(next);
+  const t = now.getTime();
+  if (curSch && t >= curSch.computeStart && (!nextSch || t < nextSch.regStart)) {
+    return cur;
   }
   return resolveEnrollmentWeekKey(now);
 }
 
-/** 当前处于匹配计算窗口的周二（若无则 null） */
+/** 当前处于专场安排窗口的周二（若无则 null） */
 function resolveComputeWeekKey(now = new Date()) {
   for (const wk of resolveWeekKeyCandidates(now)) {
     if (tuesdaySchedule.getWeekPhase(wk, now).canRunMatch) return wk;
@@ -392,7 +500,7 @@ function complaintBlockFromMap(complaintBlockMap, memberId) {
     complaintStatus: row.complaint_status,
     statusLabel: tuesdayFeedback.formatComplaintStatusLabel(row.complaint_status),
     message: tuesdayFeedback.COMPLAINT_BLOCK_MESSAGES?.[row.complaint_status]
-      || '匹配资格已暂停',
+      || '专场参与资格已暂停',
   };
 }
 
@@ -409,10 +517,10 @@ async function getMemberMatchBlockInfo(member) {
     const message = reason === 'complaint_reviewed'
       ? tuesdayFeedback.COMPLAINT_BLOCK_MESSAGES.reviewed
       : reason === 'consent_timeout'
-        ? '您的匹配资格已暂停（24 小时未处理已自动拒绝并降权），请联系煤球管理员'
+        ? '您的专场参与资格已暂停（24 小时未处理已自动拒绝并降权），请联系煤球管理员'
         : reason === 'consecutive_reject'
-          ? '您已被禁止匹配（连续拒绝两次），请联系煤球管理员'
-          : '您已被禁止匹配，请联系煤球管理员';
+          ? '您已被暂停参与煤球派对（连续拒绝两次），请联系煤球管理员'
+          : '您已被暂停参与煤球派对，请联系煤球管理员';
     return { blocked: true, blockedReason: reason, message };
   }
   const complaint = await tuesdayFeedback.getComplaintMatchBlock(member.memberId);
@@ -502,6 +610,8 @@ async function markManualCancelForWeek(member, weekKey) {
   member.meta.updatedAt = new Date().toISOString();
   await members.saveMemberRow(member);
 }
+
+/** 取消次数改由小程序本地缓存统计，服务端不再记录/校验每日取消配额 */
 
 async function clearManualCancelForWeek(member, weekKey) {
   if (member.meta?.tuesdayMatchManualCancelWeekKey !== weekKey) return;
@@ -672,7 +782,7 @@ async function logComplaintReport(memberId, weekKey, { partnerId, reportReason, 
   ]);
   const reporterName = member?.profile?.name || memberId;
   const targetName = partner?.profile?.name || partnerId;
-  const phaseLabel = phase === 'date' ? '约会反馈阶段' : '意向确认阶段';
+  const phaseLabel = phase === 'date' ? '派对反馈阶段' : '意向确认阶段';
   await logTuesdayApplication({
     memberId,
     weekKey,
@@ -766,7 +876,7 @@ async function runWeeklyMatching(weekKey, { force = false, now = new Date() } = 
   if (!force && !phase.canRunMatch) {
     return {
       ok: false,
-      error: `当前不在匹配计算时段（${phase.label}）。允许时段：周一 23:00 – 周二 9:00（北京时间）`,
+      error: `当前不在专场安排时段（${phase.label}）。允许时段：周一 23:00 – 周二 8:00（北京时间）`,
       weekKey: wk,
       matched: 0,
       phase: phase.phase,
@@ -776,7 +886,7 @@ async function runWeeklyMatching(weekKey, { force = false, now = new Date() } = 
   await ensureAutoEnrollments(wk);
   const enrollments = await db.listTuesdayMatchEnrollments(wk);
   if (enrollments.length < 2) {
-    return { ok: true, weekKey: wk, matched: 0, message: '报名人数不足，待凑齐后匹配' };
+    return { ok: true, weekKey: wk, matched: 0, message: '报名人数不足，待凑齐后安排专场' };
   }
 
   const memberMap = new Map();
@@ -810,13 +920,14 @@ async function runWeeklyMatching(weekKey, { force = false, now = new Date() } = 
   const engineResult = tuesdayMatchEngine.runTuesdayMatching(pool, moodMap, moodAnalysisMap, blockedPairs);
   await db.clearTuesdayMatchResults(wk);
 
+  const { packReasonsForStorage } = require('./tuesday-match-reasons');
   for (const pair of engineResult.pairs) {
     await db.insertTuesdayMatchResult({
       weekKey: wk,
       memberAId: pair.memberAId,
       memberBId: pair.memberBId,
       score: pair.score,
-      reasons: pair.reasons,
+      reasons: packReasonsForStorage(pair),
     });
   }
 
@@ -851,16 +962,18 @@ async function resolveMemberWeekStatus(member, opts = {}) {
 
   const blockInfo = await getMemberMatchBlockInfo(current);
   if (blockInfo.blocked) {
-    return {
+    const isProfileReview = String(blockInfo.blockedReason || '').startsWith('profile_review_');
+    return attachProfileReviewFields({
       ok: true,
-      status: 'blocked',
+      status: isProfileReview ? 'profile_review' : 'blocked',
       weekKey,
       memberId: current.memberId,
-      blocked: true,
+      blocked: !isProfileReview,
+      profileReviewBlocked: isProfileReview,
       blockedReason: blockInfo.blockedReason || 'blocked',
       complaintStatus: blockInfo.complaintStatus,
       message: blockInfo.message,
-    };
+    }, current);
   }
 
   if ((await isTuesdayMatchBlockedByAdmin(current.memberId, weekKey, current)).banned) {
@@ -886,7 +999,7 @@ async function resolveMemberWeekStatus(member, opts = {}) {
       {
         pendingDateFeedback: true,
         pendingForWeekKey: pendingDateFeedback.weekKey,
-        message: '请先完成约会反馈，再继续使用周二匹配',
+        message: '请先完成派对反馈，再继续使用煤球派对',
       },
     );
   }
@@ -903,7 +1016,7 @@ async function resolveMemberWeekStatus(member, opts = {}) {
       {
         pendingDateFeedback: true,
         pendingForWeekKey: pendingGate.weekKey,
-        message: `请先提交 ${pendingGate.weekKey} 周的约会反馈，再查看新的匹配结果`,
+        message: `请先提交 ${pendingGate.weekKey} 周的派对反馈，再查看新的专场结果`,
       },
     );
   }
@@ -945,7 +1058,8 @@ async function resolveMemberWeekStatus(member, opts = {}) {
     const feedbackRow = await db.getTuesdayMatchFeedback(current.memberId, weekKey);
     const access = tuesdaySchedule.canMemberViewMatchResult(weekKey, feedbackRow);
     if (!access.allowed && !opts.adminPreview) {
-      return {
+      // 结果未到可查看窗：仍返回报名管理标记，否则小程序端取消/报名按钮会消失
+      return withEnrollmentManageFlags({
         ok: true,
         status: 'waiting',
         weekKey,
@@ -955,14 +1069,43 @@ async function resolveMemberWeekStatus(member, opts = {}) {
         phase: access.phase,
         phaseHint: access.phaseHint,
         message: access.message,
-      };
+      }, weekKey, refreshed);
     }
-    return tuesdayFeedback.buildMatchedStatusResponse(current, weekKey, result);
+    return withEnrollmentManageFlags(
+      tuesdayFeedback.buildMatchedStatusResponse(current, weekKey, result),
+      weekKey,
+      refreshed,
+    );
   }
 
   if (enrolled) {
     const phaseInfo = tuesdaySchedule.getWeekPhase(weekKey);
     const weekLabel = formatEnrollmentWeekLabel(weekKey);
+    if (phaseInfo.phase === 'results') {
+      const nextEnrollWeek = resolveEnrollmentWeekKey();
+      return withEnrollmentManageFlags({
+        ok: true,
+        status: 'unmatched',
+        weekKey,
+        weekLabel,
+        memberId: current.memberId,
+        enrolled: true,
+        autoEnroll: auto,
+        phase: 'results',
+        phaseSchedule: tuesdaySchedule.formatScheduleHint(weekKey),
+        nextEnrollWindow: '每周五 21:00 – 下周一 22:00',
+        nextWeekLabel: formatEnrollmentWeekLabel(nextEnrollWeek),
+        message: '本期未留座成功：这一桌刚好没拼齐，下轮再来，煤球会继续帮你留意',
+      }, weekKey, refreshed);
+    }
+    let waitingMessage = `已报名，等待 ${weekLabel} 9:00 公布结果`;
+    if (phaseInfo.phase === 'compute') {
+      waitingMessage = '报名已截止，系统正在自动匹配，周二 9:00 公布结果';
+    } else if (phaseInfo.phase === 'meeting') {
+      waitingMessage = '本期见面进行中（周五 18:00 – 20:00）';
+    } else if (phaseInfo.phase === 'idle' || phaseInfo.phase === 'registration') {
+      waitingMessage = `已报名本期专场，结果于 ${weekLabel} 9:00 公布`;
+    }
     return withEnrollmentManageFlags({
       ok: true,
       status: 'waiting',
@@ -972,20 +1115,48 @@ async function resolveMemberWeekStatus(member, opts = {}) {
       enrolled: true,
       autoEnroll: auto,
       phase: phaseInfo.phase,
-      message: phaseInfo.phase === 'compute'
-        ? '报名已截止，系统正在计算匹配，周二 9:00 公布结果'
-        : `已报名，等待 ${weekLabel} 9:00 公布配对结果`,
+      phaseSchedule: tuesdaySchedule.formatScheduleHint(weekKey),
+      message: waitingMessage,
     }, weekKey, refreshed);
   }
 
   const enrollTargetWeek = resolveEnrollmentWeekKey();
+  const statusPhaseInfo = tuesdaySchedule.getWeekPhase(weekKey);
+  if (
+    statusPhaseInfo.phase === 'compute' ||
+    statusPhaseInfo.phase === 'results' ||
+    statusPhaseInfo.phase === 'meeting'
+  ) {
+    const weekLabel = formatEnrollmentWeekLabel(weekKey);
+    const nextEnrollWeek = resolveEnrollmentWeekKey();
+    return withEnrollmentManageFlags({
+      ok: true,
+      status: 'missed_enrollment',
+      weekKey,
+      weekLabel,
+      memberId: current.memberId,
+      enrolled: false,
+      autoEnroll: auto,
+      phase: statusPhaseInfo.phase,
+      canEnroll: false,
+      phaseSchedule: tuesdaySchedule.formatScheduleHint(weekKey),
+      nextEnrollWindow: '每周五 21:00 – 下周一 22:00',
+      nextWeekLabel: formatEnrollmentWeekLabel(nextEnrollWeek),
+      message: statusPhaseInfo.phase === 'compute'
+        ? '未报名本次活动，报名已于周一 22:00 截止'
+        : statusPhaseInfo.phase === 'meeting'
+          ? '未报名本次活动，本期见面进行中，可参与下次活动'
+          : '未报名本次活动，可参与下次活动',
+    }, weekKey, refreshed);
+  }
+
   const enrollPhase = tuesdaySchedule.getWeekPhase(enrollTargetWeek);
   const canEnroll = enrollPhase.canEnroll;
   const weekLabel = formatEnrollmentWeekLabel(enrollTargetWeek);
   const effectiveFrom = refreshed.meta?.tuesdayMatchAutoEnrollFromWeekKey;
   const autoMessage = effectiveFrom && effectiveFrom > enrollTargetWeek
     ? `已开启自动报名，不影响本期操作；${formatEnrollmentWeekLabel(effectiveFrom)} 起报名时段自动续报`
-    : '已开启自动报名，不影响本期操作；下次报名时段（周三 9:00 – 下周一 23:00）自动续报';
+    : '已开启自动报名，不影响本期操作；下次报名时段（周五 21:00 – 下周一 22:00）自动续报';
   return withEnrollmentManageFlags({
     ok: true,
     status: 'not_enrolled',
@@ -1000,7 +1171,7 @@ async function resolveMemberWeekStatus(member, opts = {}) {
       ? autoMessage
       : canEnroll
         ? `报名开放中，本期结果将于 ${weekLabel} 9:00 公布`
-        : '当前不在报名时段，开放时间为每周三 9:00 – 下周一 23:00',
+        : '当前不在报名时段，开放时间为每周五 21:00 – 下周一 22:00',
   }, enrollTargetWeek, refreshed);
 }
 
@@ -1021,13 +1192,17 @@ function withEnrollmentManageFlags(payload, weekKey, member = null, now = new Da
     manualCancelThisWeek: member.meta?.tuesdayMatchManualCancelWeekKey === enrollWk,
     autoEnrollEffectiveWeekKey: member.meta?.tuesdayMatchAutoEnrollFromWeekKey || null,
   } : {};
-  return {
+  const meetingWeekKey = tuesdaySchedule.normalizeWeekKeyToTuesday(weekKey);
+  const base = {
     ...payload,
     ...extras,
+    weekKey: payload.weekKey ? tuesdaySchedule.normalizeWeekKeyToTuesday(payload.weekKey) : payload.weekKey,
     canEnroll: phaseInfo.canEnroll,
     canManageEnrollment: canManageEnrollmentForWeek(weekKey, now),
-    phaseWindow: '每周三 9:00 – 下周一 23:00',
+    phaseWindow: '每周五 21:00 – 下周一 22:00',
+    meetingLabel: tuesdaySchedule.formatMeetingWindowLabel(meetingWeekKey),
   };
+  return member ? attachProfileReviewFields(base, member) : base;
 }
 
 function validateWeeklyMoodText(text) {
@@ -1043,7 +1218,7 @@ function validateWeeklyMoodText(text) {
 }
 
 async function enrollByPhone(phone, opts = {}) {
-  // 周二匹配不校验资料完整度（客户资料已在登记页维护），仅要求完成测评问卷
+  // 煤球派对不校验资料完整度（客户资料已在登记页维护），仅要求完成测评问卷
   const digits = String(phone || '').replace(/\s/g, '').replace(/\D/g, '');
   if (!/^1\d{10}$/.test(digits)) {
     return { error: '请输入正确的 11 位手机号' };
@@ -1056,9 +1231,14 @@ async function enrollByPhone(phone, opts = {}) {
 
   const blockInfo = await getMemberMatchBlockInfo(member);
   if (blockInfo.blocked) {
+    const isProfileReview = String(blockInfo.blockedReason || '').startsWith('profile_review_');
     return {
-      error: blockInfo.message || '您的匹配资格已暂停，请联系主理人',
-      blocked: true,
+      error: blockInfo.message || '您的专场参与资格已暂停，请联系主理人',
+      blocked: !isProfileReview,
+      profileReviewPending: blockInfo.profileReviewStatus === 'pending',
+      profileReviewRejected: blockInfo.profileReviewStatus === 'rejected',
+      profileReviewStatus: blockInfo.profileReviewStatus || '',
+      profileReviewReason: blockInfo.profileReviewReason || blockInfo.message || '',
       blockedReason: blockInfo.blockedReason,
       complaintStatus: blockInfo.complaintStatus,
     };
@@ -1070,7 +1250,7 @@ async function enrollByPhone(phone, opts = {}) {
   );
   if (pendingGate.blocked) {
     return {
-      error: `请先提交 ${pendingGate.weekKey} 周的约会反馈后再报名`,
+      error: `请先提交 ${pendingGate.weekKey} 周的派对反馈后再报名`,
       pendingDateFeedback: true,
       pendingForWeekKey: pendingGate.weekKey,
     };
@@ -1088,7 +1268,7 @@ async function enrollByPhone(phone, opts = {}) {
   const enrollPhase = tuesdaySchedule.getWeekPhase(weekKey);
   if (!enrollPhase.canEnroll) {
     return {
-      error: `当前不在报名时段（${enrollPhase.label}）。报名开放：周三 9:00 – 下周一 23:00（北京时间）`,
+      error: `当前不在报名时段（${enrollPhase.label}）。报名开放：周五 21:00 – 下周一 22:00（北京时间）`,
       weekKey,
       phase: enrollPhase.phase,
     };
@@ -1185,7 +1365,7 @@ async function setAutoEnrollByPhone(phone, enabled) {
     const blockInfo = await getMemberMatchBlockInfo(member);
     if (blockInfo.blocked) {
       return {
-        error: blockInfo.message || '您的匹配资格已暂停，请联系主理人',
+        error: blockInfo.message || '您的专场参与资格已暂停，请联系主理人',
         blocked: true,
       };
     }
@@ -1235,7 +1415,7 @@ async function cancelEnrollmentByPhone(phone) {
   const enrollPhase = tuesdaySchedule.getWeekPhase(weekKey);
   if (!enrollPhase.canEnroll) {
     return {
-      error: '当前不在报名时段，请于每周三 9:00 – 下周一 23:00 操作',
+      error: '当前不在报名时段，请于每周五 21:00 – 下周一 22:00 操作',
       weekKey,
       phase: enrollPhase.phase,
       canManageEnrollment: false,
@@ -1265,7 +1445,8 @@ async function cancelEnrollmentByPhone(phone) {
     autoEnroll: !!member.meta?.tuesdayMatchAutoEnroll,
   });
 
-  return resolveMemberWeekStatus(member, { forceEnroll: false });
+  const refreshed = await db.findMemberById(member.memberId) || member;
+  return resolveMemberWeekStatus(refreshed, { forceEnroll: false });
 }
 
 function maskPhone(phone) {
@@ -1275,12 +1456,8 @@ function maskPhone(phone) {
 }
 
 function parseReasons(raw) {
-  if (Array.isArray(raw)) return raw;
-  try {
-    return JSON.parse(raw || '[]');
-  } catch {
-    return [];
-  }
+  const { parseReasonsPayload } = require('./tuesday-match-reasons');
+  return parseReasonsPayload(raw).all;
 }
 
 async function getAdminOverview(weekKey) {
@@ -1356,11 +1533,11 @@ async function getAdminOverview(weekKey) {
         : reviewBlock?.blocked
           ? reviewBlock.message
           : matchBlocked
-            ? '暂停匹配'
+            ? '暂停参与'
             : eligible
-              ? '可匹配'
+              ? '可参与'
               : baseEligible
-                ? '暂停匹配'
+                ? '暂停参与'
                 : '未完成问卷',
       matched: !!result,
       partnerId,
@@ -1385,26 +1562,59 @@ async function getAdminOverview(weekKey) {
     const fbB = feedbackByMember.get(row.member_b_id);
     const feedbackA = fbA ? tuesdayFeedback.formatFeedbackRow(fbA) : null;
     const feedbackB = fbB ? tuesdayFeedback.formatFeedbackRow(fbB) : null;
-    const reasons = parseReasons(row.reasons);
+    const { parseReasonsPayload, formatMeetNoLabel, reasonsForMember } = require('./tuesday-match-reasons');
+    const reasonPack = parseReasonsPayload(row.reasons);
+    const reasons = reasonPack.all;
     const matchKind = reasons.some((r) => String(r).includes('双向 TOP1')) ? 'mutual-top1' : 'score-greedy';
     const aAccepted = !!(feedbackA?.consentSubmitted && feedbackA.decision === 'accept');
     const bAccepted = !!(feedbackB?.consentSubmitted && feedbackB.decision === 'accept');
     const aRejected = !!(feedbackA?.consentSubmitted && feedbackA.decision === 'reject');
     const bRejected = !!(feedbackB?.consentSubmitted && feedbackB.decision === 'reject');
+    // meet_no = 序号列数字，与小程序煤球座位号同源
+    const pairRank = Number(row.meet_no);
+    const meetNo = Number.isFinite(pairRank) && pairRank >= 1
+      ? formatMeetNoLabel(pairRank)
+      : '';
+    // 表头为男方/女方：按性别摆列
+    const aIsMale = ma?.profile?.gender === '男';
+    const bIsMale = mb?.profile?.gender === '男';
+    const maleSide = aIsMale && !bIsMale ? 'a' : (!aIsMale && bIsMale ? 'b' : 'a');
+    const left = maleSide === 'a' ? ma : mb;
+    const right = maleSide === 'a' ? mb : ma;
+    const feedbackLeft = maleSide === 'a' ? feedbackA : feedbackB;
+    const feedbackRight = maleSide === 'a' ? feedbackB : feedbackA;
+    const reasonsLeft = reasonsForMember(
+      row.reasons,
+      left?.memberId,
+      row.member_a_id,
+      row.member_b_id,
+      left?.profile?.name,
+    );
+    const reasonsRight = reasonsForMember(
+      row.reasons,
+      right?.memberId,
+      row.member_a_id,
+      row.member_b_id,
+      right?.profile?.name,
+    );
     pairRows.push({
       id: row.id,
+      pairRank: Number.isFinite(pairRank) && pairRank >= 1 ? Math.floor(pairRank) : null,
+      meetNo,
       memberAId: row.member_a_id,
       memberBId: row.member_b_id,
-      nameA: ma?.profile?.name || '—',
-      nameB: mb?.profile?.name || '—',
-      genderA: ma?.profile?.gender || '—',
-      genderB: mb?.profile?.gender || '—',
-      wechatA: String(ma?.profile?.wechat || '').trim() || '—',
-      wechatB: String(mb?.profile?.wechat || '').trim() || '—',
-      meiqiuTypeA: ma?.assessment?.meiqiuType?.name || ma?.values?.meiqiuType?.name || '',
-      meiqiuTypeB: mb?.assessment?.meiqiuType?.name || mb?.values?.meiqiuType?.name || '',
+      nameA: left?.profile?.name || '—',
+      nameB: right?.profile?.name || '—',
+      genderA: left?.profile?.gender || '—',
+      genderB: right?.profile?.gender || '—',
+      wechatA: String(left?.profile?.wechat || '').trim() || '—',
+      wechatB: String(right?.profile?.wechat || '').trim() || '—',
+      meiqiuTypeA: left?.assessment?.meiqiuType?.name || left?.values?.meiqiuType?.name || '',
+      meiqiuTypeB: right?.assessment?.meiqiuType?.name || right?.values?.meiqiuType?.name || '',
       score: row.score,
       reasons,
+      reasonsA: reasonsLeft,
+      reasonsB: reasonsRight,
       matchKind,
       matchKindLabel: matchKind === 'mutual-top1' ? '双向 TOP1' : '综合补缺',
       mutualAccept: aAccepted && bAccepted,
@@ -1416,10 +1626,15 @@ async function getAdminOverview(weekKey) {
             ? '等待对方'
             : '待表态',
       createdAt: row.created_at,
-      feedbackA,
-      feedbackB,
+      feedbackA: feedbackLeft,
+      feedbackB: feedbackRight,
     });
   }
+  pairRows.sort((a, b) => {
+    const ra = a.pairRank == null ? Number.MAX_SAFE_INTEGER : a.pairRank;
+    const rb = b.pairRank == null ? Number.MAX_SAFE_INTEGER : b.pairRank;
+    return ra - rb;
+  });
 
   const complaintRows = [];
   for (const c of complaints) {
@@ -1437,7 +1652,7 @@ async function getAdminOverview(weekKey) {
       reporterId: c.member_id,
       reporterName: reporter?.profile?.name || '—',
       phase,
-      phaseLabel: phase === 'date' ? '约会反馈' : '意向确认',
+      phaseLabel: phase === 'date' ? '派对反馈' : '意向确认',
       reportReason: c.report_reason || '',
       adminNote: c.complaint_admin_note || '',
       complaintStatus: c.complaint_status,
@@ -1520,7 +1735,7 @@ async function adminEnrollMembers(weekKey, memberIds) {
     }
     const blockInfo = await getMemberMatchBlockInfo(m);
     if (blockInfo.blocked) {
-      skipped.push({ memberId: id, reason: blockInfo.message || '举报审核中，暂停匹配' });
+      skipped.push({ memberId: id, reason: blockInfo.message || '举报审核中，暂停参与' });
       continue;
     }
     const moodText = fallbackMoodForMember(m);
@@ -1616,8 +1831,8 @@ async function getAdminApplicationLogs(weekKey, limit) {
       outcome: row.outcome,
       outcomeLabel: {
         success: '报名成功',
-        matched: '已匹配',
-        waiting: '等待匹配',
+        matched: '已安排',
+        waiting: '等待专场安排',
         rejected: '已拒绝',
         cancelled: '已取消',
         pending: '待处理',
@@ -1732,7 +1947,7 @@ async function adminRestoreMemberNormal(weekKey, memberId, note) {
       weeklyMood: '',
       applySource: 'admin',
       outcome: 'complaint_review',
-      message: '审核成立已恢复为正常，可参与匹配',
+      message: '审核成立已恢复为正常，可参与煤球派对活动',
       adminNote: complaintNote,
     });
     return { ok: true, weekKey: wk, memberId: id, restored: true, restoreType: 'complaint_reviewed' };
@@ -1799,6 +2014,32 @@ async function adminRestoreMemberNormal(weekKey, memberId, note) {
   };
 }
 
+/**
+ * 清掉某期某些会员的意向/到场/反馈记录（仅测试模式）。
+ *
+ * 见 db.deleteTuesdayMatchFeedbacks 的说明：
+ * 线上「24 小时未处理自动拒绝」留下的 reject 行会让会员这一期
+ * 再也点不了「确认留座」。手动测试需要重置到干净起点。
+ *
+ * ⚠️ 只在 TUESDAY_MATCH_TEST_MODE=1 时允许调用。
+ */
+async function adminResetMatchFeedbacks(weekKey, memberIds) {
+  if (process.env.TUESDAY_MATCH_TEST_MODE !== '1') {
+    return { error: '仅测试模式可用' };
+  }
+  const wk = weekKey || resolveDefaultWeekKey();
+  const ids = normalizeMemberIds(memberIds);
+  if (!ids.length) return { error: '请选择要清理的会员' };
+
+  const result = await db.deleteTuesdayMatchFeedbacks(wk, ids);
+  return {
+    ok: true,
+    weekKey: wk,
+    removed: result.removed,
+    memberIds: result.memberIds,
+  };
+}
+
 async function adminSetComplaintStatus(weekKey, feedbackId, status, note) {
   const wk = weekKey || resolveDefaultWeekKey();
   const id = parseInt(feedbackId, 10);
@@ -1832,10 +2073,10 @@ async function adminSetComplaintStatus(weekKey, feedbackId, status, note) {
   }
 
   const outcomeMsg = status === 'cleared'
-    ? `已恢复为正常，${reported?.profile?.name || '被举报人'} 可参与匹配`
+    ? `已恢复为正常，${reported?.profile?.name || '被举报人'} 可参与煤球派对活动`
     : status === 'reviewed'
-      ? `审核成立，${reported?.profile?.name || '被举报人'} 暂停匹配`
-      : `举报不成立，${reported?.profile?.name || '被举报人'} 可参与匹配`;
+      ? `审核成立，${reported?.profile?.name || '被举报人'} 暂停参与`
+      : `举报不成立，${reported?.profile?.name || '被举报人'} 可参与煤球派对活动`;
 
   await logTuesdayApplication({
     memberId: updated.partner_id,
@@ -1906,7 +2147,7 @@ async function getAdminCandidates(weekKey, q) {
       statusLabel = '心情违规';
       status = 'abnormal';
     } else if (matchBlocked) {
-      statusLabel = complaintBlock?.statusLabel || '暂停匹配';
+      statusLabel = complaintBlock?.statusLabel || '暂停参与';
       status = 'abnormal';
     } else if (!baseEligible) {
       statusLabel = '未完成问卷';
@@ -1936,7 +2177,7 @@ async function getAdminCandidates(weekKey, q) {
       matchBlocked: !!matchBlocked,
       profileReviewStatus: getProfileReviewStatus(m),
       profileReviewBlocked: !!reviewBlock?.blocked,
-      profileReviewReason: reviewBlock?.message || '',
+      profileReviewReason: reviewBlock?.profileReviewReason || reviewBlock?.message || '',
     });
     if (candidates.length >= 100) break;
   }
@@ -1994,7 +2235,7 @@ async function listAdminAbnormalMembers(weekKey, opts = {}) {
       reason = reviewBlock.message;
     } else if (metaBlocked) {
       status = 'blocked';
-      statusLabel = '暂停匹配';
+      statusLabel = '暂停参与';
       reason = m.meta?.tuesdayMatchBlockedReason || '状态异常';
     } else if (moodBlocked) {
       status = 'mood_blocked';
@@ -2073,6 +2314,7 @@ module.exports = {
   adminDeletePairs,
   adminBanMemberFromWeek,
   adminRestoreMemberNormal,
+  adminResetMatchFeedbacks,
   adminSetEnrollmentMoodStatus,
   getAdminApplicationLogs,
   getAdminCandidates,

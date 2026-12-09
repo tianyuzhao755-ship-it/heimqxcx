@@ -1,0 +1,575 @@
+/* ---------- 活动玩法改版：回顾 / 现场投票 ---------- */
+
+.detail-tag.history {
+  background: rgba(92, 24, 24, 0.08);
+  color: #7a4a2c;
+  border-color: rgba(92, 24, 24, 0.16);
+}
+
+.detail-tag.live {
+  background: #c2452d;
+  color: #fff8f0;
+  border-color: #c2452d;
+}
+
+.detail-tag.method {
+  background: rgba(194, 69, 45, 0.08);
+  color: #a33c27;
+  border-color: rgba(194, 69, 45, 0.2);
+}
+
+.detail-tag.owner {
+  background: rgba(92, 24, 24, 0.08);
+  color: #5c1818;
+}
+
+.recap-stats {
+  display: flex;
+  gap: 12rpx;
+  margin: 20rpx 0 22rpx;
+}
+
+.recap-stat {
+  flex: 1;
+  min-width: 0;
+  padding: 18rpx 12rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(160deg, #fff 0%, #fff6ea 100%);
+  border: 1rpx solid rgba(92, 24, 24, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+  box-shadow: 0 6rpx 18rpx rgba(121, 80, 48, 0.06);
+}
+
+.recap-stat-num {
+  font-size: 38rpx;
+  font-weight: 900;
+  color: #5c1818;
+  line-height: 1.1;
+}
+
+.recap-stat-label {
+  font-size: 20rpx;
+  color: #9a8168;
+}
+
+.entry-code-card {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 18rpx 0;
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  background: #2a1c14;
+  box-shadow: 0 12rpx 28rpx rgba(42, 28, 20, 0.22);
+}
+
+.entry-code-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.entry-code-label {
+  font-size: 19rpx;
+  color: rgba(255, 248, 240, 0.62);
+}
+
+.entry-code-value {
+  font-size: 46rpx;
+  font-weight: 900;
+  letter-spacing: 10rpx;
+  color: #fff8f0;
+  line-height: 1.2;
+}
+
+.entry-code-copy {
+  flex-shrink: 0;
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 248, 240, 0.14);
+  color: #fff8f0;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.section-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 900;
+  color: #3d2a1f;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 14rpx;
+}
+
+.section-side {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: #9a8168;
+}
+
+.detail-desc-block {
+  margin-top: 24rpx;
+  padding-top: 22rpx;
+  border-top: 1rpx solid rgba(92, 24, 24, 0.08);
+}
+
+.detail-desc-block .detail-desc {
+  margin-top: 12rpx;
+}
+
+.recap-vote {
+  margin-top: 26rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: #fffdf9;
+  border: 1rpx solid rgba(92, 24, 24, 0.1);
+  box-shadow: 0 8rpx 22rpx rgba(121, 80, 48, 0.06);
+}
+
+.recap-vote-desc {
+  display: block;
+  margin-bottom: 16rpx;
+  color: #9a8168;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
+.recap-vote-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.recap-vote-option.selected .recap-vote-text {
+  color: #5c1818;
+}
+
+.recap-vote-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+/* 回顾选项标题：最多两行换行显示，不再单行省略 */
+.recap-vote-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 25rpx;
+  font-weight: 700;
+  color: #4a3527;
+  line-height: 1.4;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.recap-vote-count {
+  flex-shrink: 0;
+  min-width: 110rpx;
+  text-align: right;
+  font-size: 21rpx;
+  color: #9a8168;
+  white-space: nowrap;
+}
+
+.recap-vote-bar {
+  margin-top: 8rpx;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: rgba(92, 24, 24, 0.07);
+  overflow: hidden;
+}
+
+.recap-vote-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #e0a36c 0%, #c2452d 100%);
+}
+
+.live-vote-entry {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: linear-gradient(135deg, #fff4e6 0%, #ffe4cf 100%);
+  border: 1rpx solid rgba(194, 69, 45, 0.18);
+  box-shadow: 0 8rpx 20rpx rgba(194, 69, 45, 0.08);
+}
+
+.live-vote-entry-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.live-vote-kicker {
+  font-size: 19rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+  color: #c2452d;
+}
+
+.live-vote-title {
+  font-size: 30rpx;
+  font-weight: 900;
+  color: #3d2a1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-vote-sub {
+  font-size: 21rpx;
+  color: #9a8168;
+}
+
+.live-vote-arrow {
+  flex-shrink: 0;
+  font-size: 40rpx;
+  color: #c2452d;
+  font-weight: 300;
+}
+
+.recap-album {
+  margin-top: 28rpx;
+}
+
+.recap-album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8rpx;
+}
+
+.recap-album-photo {
+  width: 100%;
+  height: 200rpx;
+  border-radius: 14rpx;
+  background: #ffe9c8;
+}
+
+.vote-lock {
+  margin: 40rpx 0;
+  padding: 48rpx 32rpx;
+  border-radius: 26rpx;
+  background: #fffdf9;
+  border: 1rpx dashed rgba(194, 69, 45, 0.34);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  text-align: center;
+}
+
+.vote-lock-icon {
+  font-size: 52rpx;
+}
+
+.vote-lock-title {
+  font-size: 30rpx;
+  font-weight: 900;
+  color: #3d2a1f;
+}
+
+.vote-lock-sub {
+  font-size: 22rpx;
+  color: #9a8168;
+  line-height: 1.5;
+}
+
+.vote-lock-btn {
+  margin-top: 16rpx;
+  padding: 18rpx 56rpx;
+  border-radius: 999rpx;
+  background: #5c1818;
+  color: #fff8f0;
+  font-size: 26rpx;
+  font-weight: 800;
+  box-shadow: 0 10rpx 24rpx rgba(92, 24, 24, 0.24);
+}
+
+/* 投票主题：固定尺寸网格排列，避免标题被挤压丢样式 */
+.vote-topic-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14rpx;
+  margin-bottom: 18rpx;
+}
+
+.vote-topic-tab {
+  box-sizing: border-box;
+  min-height: 132rpx;
+  padding: 20rpx 22rpx;
+  border-radius: 20rpx;
+  background: rgba(92, 24, 24, 0.05);
+  border: 2rpx solid transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8rpx;
+  overflow: hidden;
+}
+
+.vote-topic-tab.active {
+  background: rgba(92, 24, 24, 0.1);
+  border-color: rgba(92, 24, 24, 0.28);
+}
+
+/* 主题标题：最多两行，不再用省略号截断 */
+.vote-topic-tab-title {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #2a1c14;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.vote-topic-tab-meta {
+  font-size: 20rpx;
+  color: #9a8168;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vote-card {
+  padding: 30rpx 26rpx;
+  border-radius: 26rpx;
+  background: #fffdf9;
+  border: 1rpx solid rgba(92, 24, 24, 0.1);
+  box-shadow: 0 10rpx 28rpx rgba(121, 80, 48, 0.07);
+}
+
+.vote-kicker {
+  display: block;
+  font-size: 19rpx;
+  font-weight: 900;
+  letter-spacing: 2rpx;
+  color: #c2452d;
+}
+
+.vote-title {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 36rpx;
+  font-weight: 900;
+  color: #2a1c14;
+  line-height: 1.35;
+}
+
+.vote-desc {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 23rpx;
+  color: #8d6a51;
+  line-height: 1.6;
+}
+
+.vote-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid rgba(92, 24, 24, 0.08);
+  font-size: 21rpx;
+  color: #9a8168;
+}
+
+/* 选项列表：固定最小高度，长标题换行不挤压票数 */
+.vote-options {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+
+.vote-option {
+  box-sizing: border-box;
+  min-height: 96rpx;
+  padding: 20rpx 18rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid rgba(92, 24, 24, 0.1);
+  background: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vote-option.selected {
+  border-color: #5c1818;
+  background: #fff4e6;
+}
+
+.vote-option.locked {
+  opacity: 0.92;
+}
+
+.vote-option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+}
+
+.vote-check {
+  flex-shrink: 0;
+  width: 38rpx;
+  height: 38rpx;
+  margin-top: 2rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(92, 24, 24, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff8f0;
+  font-size: 22rpx;
+  font-weight: 900;
+}
+
+.vote-check.on {
+  background: #5c1818;
+  border-color: #5c1818;
+}
+
+.vote-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+/* 选项标题：最多两行，超出省略，不再被票数挤掉 */
+.vote-option-text {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #3d2a1f;
+  line-height: 1.4;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.vote-option-desc {
+  font-size: 21rpx;
+  color: #9a8168;
+  line-height: 1.4;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.vote-option-count {
+  flex-shrink: 0;
+  min-width: 72rpx;
+  text-align: right;
+  font-size: 21rpx;
+  font-weight: 700;
+  color: #c2452d;
+  white-space: nowrap;
+}
+
+.vote-bar {
+  margin-top: 12rpx;
+  height: 10rpx;
+  border-radius: 999rpx;
+  background: rgba(92, 24, 24, 0.06);
+  overflow: hidden;
+}
+
+.vote-bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #e0a36c 0%, #c2452d 100%);
+  transition: width 0.3s ease;
+}
+
+.vote-submit {
+  margin-top: 22rpx;
+  height: 88rpx;
+  border-radius: 999rpx;
+  background: #5c1818;
+  color: #fff8f0;
+  font-size: 28rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 26rpx rgba(92, 24, 24, 0.22);
+}
+
+.vote-submit.disabled {
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+.vote-done {
+  margin-top: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: rgba(74, 160, 110, 0.1);
+  color: #2f8f5b;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.vote-done-icon {
+  font-weight: 900;
+}
+
+.vote-closed {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 23rpx;
+  color: #9a8168;
+}
+
+.vote-error {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: #c2452d;
+}
+
+.vote-howto {
+  margin-top: 26rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background: rgba(92, 24, 24, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.vote-howto-line {
+  font-size: 22rpx;
+  color: #8d6a51;
+  line-height: 1.6;
+}

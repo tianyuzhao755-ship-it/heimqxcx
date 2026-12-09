@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <title>无法访问 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <style>
+    body.mq-body { display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+    .gate { max-width: min(400px, 100%); width: 100%; text-align: center; margin: 0 12px; }
+    .gate .mq-logo { width: min(200px, 70vw); margin-bottom: 16px; }
+  </style>
+</head>
+<body class="mq-body">
+  <div class="mq-card gate">
+    <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo">
+    <div style="font-size:2.5rem;margin-bottom:12px">🔒</div>
+    <h1 style="font-size:1.25rem;font-weight:800;margin-bottom:12px">无法打开页面</h1>
+    <p style="font-size:0.9rem;color:var(--mq-muted);line-height:1.6">请使用带<strong>活动 ID</strong>的完整链接访问，例如活动现场二维码。</p>
+    <code style="display:block;margin-top:16px;padding:12px;background:var(--mq-yellow-soft);border:2px solid var(--mq-black);border-radius:8px;font-size:0.8rem">?event=你的活动编号</code>
+    <p style="margin-top:20px;font-size:0.8rem;color:var(--mq-muted)">如有疑问请联系活动主理人</p>
+  </div>
+  <script src="site-footer.js"></script>
+</body>
+</html>

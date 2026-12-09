@@ -12,7 +12,13 @@
 
   <block wx:else>
     <!-- 留座成功：待确认 / 已确认 / 已取消 -->
-    <view wx:if="{{orbitKey === 'result' && feedbackStep === 'consent'}}" class="match-success-wrap {{consentStatus === 'rejected' || consentStatus === 'partner_rejected' ? 'is-cancelled' : ''}} {{consentStatus === 'accepted' ? 'is-confirmed' : ''}}">
+    <!--
+      说明：结果页的四个阶段（consent / pairing / waiting_arrival / meeting / date）
+      共用同一个「座位卡」外壳，区别只在下面的操作区。
+      所以这里不能只判 feedbackStep === 'consent'，
+      否则「确认到场」「见面计时」「派对反馈」三步会连座位号都看不到。
+    -->
+    <view wx:if="{{orbitKey === 'result' && showSeatCard}}" class="match-success-wrap {{consentStatus === 'rejected' || consentStatus === 'partner_rejected' ? 'is-cancelled' : ''}} {{consentStatus === 'accepted' ? 'is-confirmed' : ''}}">
       <view class="match-success-aura" />
       <view class="match-success-header">
         <text class="match-success-kicker">FRIDAY SEAT</text>
@@ -41,18 +47,23 @@
         <text wx:if="{{consentRemaining && showConsentActions}}" class="match-success-deadline">请在 {{consentRemaining}} 内确认是否留座</text>
       </view>
 
-      <!-- 取消后隐藏捧杯动效；确认后再播一次 -->
+      <!--
+        ⚠️ 碰杯画面：改用「碰杯.gif」（透明底墨线插画）。
+        该图本身就是「两人举杯相碰」的一整幅画，所以不再叠加左右两个煤球 / 杯子图层，
+        只保留底部的柔光与闪光点缀，避免与插画内容打架。
+        ⚠️ 2026-12-08 清晰度修复：mode 用 aspectFit（保持比例不裁切），
+        且 CSS 已去掉 drop-shadow 与 scale 缩放，避免小程序二次栅格化导致发虚。
+      -->
       <view wx:if="{{showCheers !== false}}" class="match-success-hero">
         <view class="match-cheers-stage {{trioPlay ? 'cheers-play' : ''}}">
           <view class="match-cheers-glow" />
+          <image
+            class="match-cheers-gif"
+            src="{{matchCheersToast}}"
+            mode="aspectFit"
+            lazy-load="{{false}}"
+          />
           <view class="match-cheers-flash" />
-          <view class="match-cheers-spark a" />
-          <view class="match-cheers-spark b" />
-          <view class="match-cheers-spark c" />
-          <image class="match-cheers-ball left" src="{{matchTrioLeft}}" mode="aspectFit" lazy-load="{{false}}" />
-          <image class="match-cheers-ball right" src="{{matchTrioRight}}" mode="aspectFit" lazy-load="{{false}}" />
-          <image class="match-cheers-cup left" src="{{matchCupLeft}}" mode="aspectFit" lazy-load="{{false}}" />
-          <image class="match-cheers-cup right" src="{{matchCupRight}}" mode="aspectFit" lazy-load="{{false}}" />
         </view>
       </view>
 
@@ -76,6 +87,37 @@
           <text class="match-onsite-entry-arrow">›</text>
         </view>
         <text wx:if="{{onsiteStatusText}}" class="match-onsite-entry-hint">{{onsiteStatusText}}</text>
+      </view>
+
+      <!--
+        ⚠️ 各阶段的操作区（原「本期配对」框已删除，操作按钮挪到这里）。
+        ⚠️ 2026-12-08 需求：删掉「到场 / 未到场」模块。
+          到场与否改由「线下现场」页的落座动作表达（更贴合真实线下场景），
+          这里不再展示 pairing（确认到场 / 未到场）按钮，
+          只保留 meeting（见面计时）、waiting_arrival（等待对方）与 done（结束）提示。
+      -->
+      <view wx:if="{{view === 'matched' && feedbackStep !== 'date' && feedbackStep !== 'pairing'}}" class="match-stage-actions">
+        <text wx:if="{{pendingBanner}}" class="banner-warn">{{pendingBanner}}</text>
+        <text wx:if="{{feedbackTitle}}" class="panel-kicker">{{feedbackTitle}}</text>
+        <text wx:if="{{feedbackMessage}}" class="text-muted text-small">{{feedbackMessage}}</text>
+
+        <view wx:if="{{feedbackStep === 'meeting'}}" class="match-meeting-timer">
+          <text class="match-meeting-label">双方已到场 · 见面计时</text>
+          <text class="match-meeting-time">{{meetingTimerLabel}}</text>
+          <text class="match-meeting-hint text-muted text-small">时间结束后可填写反馈</text>
+        </view>
+
+        <view wx:elif="{{feedbackStep === 'waiting_arrival'}}" class="match-wait-arrival">
+          <text class="match-wait-arrival-title">{{feedbackTitle || '等待对方确认到场'}}</text>
+          <text class="text-muted text-small">{{feedbackMessage}}</text>
+          <view class="btn-row match-wait-arrival-actions">
+            <view class="btn-secondary flex1" bindtap="loadResult">刷新</view>
+          </view>
+        </view>
+
+        <view wx:elif="{{feedbackStep === 'done'}}" class="btn-row">
+          <view class="btn-primary flex1" bindtap="goMatches">查看更多</view>
+        </view>
       </view>
     </view>
 
@@ -261,7 +303,7 @@
       </view>
 
       <view
-        wx:if="{{orbitShowAuto && !profileGateActive}}"
+        wx:if="{{orbitShowAuto && (!profileGateActive || autoEnrollUnderGate)}}"
         class="match-auto-card {{autoEnroll ? 'is-on' : ''}} {{!canToggleAuto || submitting ? 'is-disabled' : ''}}"
         bindtap="toggleAutoEnroll"
       >
@@ -280,12 +322,19 @@
           disabled="{{!canToggleAuto || submitting}}"
           color="{{customColor}}"
           catchchange="onAutoSwitchChange"
+          catchtap="noop"
         />
       </view>
     </view>
     </block>
 
-    <view wx:if="{{view === 'matched' && feedbackStep === 'date'}}" class="match-feedback card match-feedback-compact">
+    <!--
+      ⚠️ 原「本期配对」信息卡（.match-extra）已按需求删除。
+      该框只有「本期配对 · X月X日」「你的同频指数」「座位号」三行信息，
+      与上方座位卡内容重复。各阶段操作按钮已挪进座位卡内的 .match-stage-actions。
+    -->
+
+    <view wx:if="{{view === 'matched' && feedbackStep === 'date' && activityEnded}}" class="match-feedback card match-feedback-compact">
       <text class="section-title">派对反馈</text>
       <text class="text-muted text-small feedback-form-hint">见面感受如何？你的反馈帮助系统更懂你</text>
 
@@ -340,56 +389,6 @@
       />
 
       <view class="btn-primary match-action-btn {{submitting ? 'disabled' : ''}}" bindtap="submitDateFeedback">提交反馈</view>
-    </view>
-
-    <view wx:elif="{{view === 'matched' && feedbackStep !== 'consent' && feedbackStep !== 'date'}}" class="match-extra card">
-      <text class="panel-kicker text-accent">{{matchWeekLabel}}</text>
-      <text wx:if="{{pendingBanner}}" class="banner-warn">{{pendingBanner}}</text>
-      <view wx:if="{{matchScore !== ''}}" class="match-extra-score">
-        <text class="match-extra-score-label">你的同频指数</text>
-        <text class="match-extra-score-num">{{matchScore}}</text>
-      </view>
-      <text class="reveal-line strong">{{revealLines.objectLine}}</text>
-      <view wx:if="{{partnerPersonalityTags.length}}" class="match-persona-tags match-extra-tags">
-        <text
-          wx:for="{{partnerPersonalityTags}}"
-          wx:key="*this"
-          class="match-persona-tag"
-        >{{item}}</text>
-      </view>
-      <text wx:if="{{revealLines.moodLine}}" class="reveal-line mood">{{revealLines.moodLine}}</text>
-      <text wx:if="{{partnerRejectBadge}}" class="banner-warn">{{partnerRejectBadge}}</text>
-      <text wx:if="{{feedbackTitle}}" class="panel-kicker">{{feedbackTitle}}</text>
-      <text wx:if="{{feedbackMessage}}" class="text-muted text-small">{{feedbackMessage}}</text>
-
-      <view wx:if="{{feedbackStep === 'meeting'}}" class="match-meeting-timer">
-        <text class="match-meeting-label">双方已到场 · 见面计时</text>
-        <text class="match-meeting-time">{{meetingTimerLabel}}</text>
-        <text class="match-meeting-hint text-muted text-small">时间结束后可填写反馈</text>
-      </view>
-
-      <view wx:elif="{{feedbackStep === 'waiting_arrival'}}" class="match-wait-arrival">
-        <text class="match-wait-arrival-title">{{feedbackTitle || '等待对方确认到场'}}</text>
-        <text class="text-muted text-small">{{feedbackMessage}}</text>
-        <view class="btn-row match-wait-arrival-actions">
-          <view class="btn-secondary flex1" bindtap="loadResult">刷新</view>
-        </view>
-      </view>
-
-      <view wx:elif="{{feedbackStep === 'pairing'}}" class="btn-row">
-        <view
-          class="btn-secondary flex1 {{submitting ? 'disabled' : ''}}"
-          bindtap="openNoShowModal"
-        >未到场</view>
-        <view
-          class="btn-primary flex1 {{submitting ? 'disabled' : ''}}"
-          bindtap="confirmArrival"
-        >确认到场</view>
-      </view>
-
-      <view wx:elif="{{feedbackStep === 'done'}}" class="btn-row">
-        <view class="btn-primary flex1" bindtap="goMatches">查看更多</view>
-      </view>
     </view>
   </block>
 
@@ -491,3 +490,6 @@
   </view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+
+<!-- 煤球派对 · 本地测试面板（仅开发者工具 + 本地 API 时渲染，其余环境完全不出现） -->
+<friday-dev-panel wx:if="{{devPanelEnabled}}" bind:refresh="onDevRefresh" bind:switchaccount="onDevSwitchAccount" />

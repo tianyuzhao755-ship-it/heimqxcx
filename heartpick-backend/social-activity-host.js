@@ -96,6 +96,17 @@ async function getHostProfile(hostMemberId, hostPhone, req) {
 
   const profile = member?.profile || {};
   const values = member?.values || {};
+  let allowlisted = false;
+  try {
+    const hosts = require('./social-activity-hosts');
+    const access = await hosts.canCreateActivity({
+      memberId: hostId || member?.memberId,
+      phone: phone || normalizePhone(member?.profile?.phone),
+    });
+    allowlisted = !!access.canCreate;
+  } catch (_) {
+    /* ignore */
+  }
 
   return {
     host: {
@@ -105,10 +116,11 @@ async function getHostProfile(hostMemberId, hostPhone, req) {
       bio: String(values.personalityDesc || '').slice(0, 120),
       activityCount: stats.activityCount,
       totalParticipants: stats.totalParticipants,
+      isHost: allowlisted || stats.activityCount > 0,
       hostTag:
         stats.activityCount >= 5
           ? '资深主理人'
-          : stats.activityCount >= 1
+          : allowlisted || stats.activityCount >= 1
             ? '活动主理人'
             : '新主理人',
     },

@@ -1,6 +1,6 @@
 /**
  * 微信开发者工具自动化（DOM 断言）：线下现场独立页
- * 进入现场 → 换座 → 揭晓 → 解读弹框 → 返回
+ * 落座 → 等待对方 → 双方到齐出关键词 → 揭晓 → 解读弹框 → 离座 → 返回
  *
  * 用法：node scripts/devtools-onsite.cjs
  */
@@ -11,7 +11,35 @@ const automator = require("miniprogram-automator");
 const PROJECT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(PROJECT, "artifacts");
 
+const MY_PHONE = "18636832486";
+const PARTNER_PHONE = "13900000692";
+const API_BASE = "http://127.0.0.1:8080";
+const WEEK_KEY = "2026-12-04";
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 让同伴也落座（模拟另一台手机点「落座」） */
+async function seatPartner(seatNo) {
+  try {
+    await fetch(
+      `${API_BASE}/api/tuesday-match/onsite/seat?phone=${PARTNER_PHONE}&weekKey=${WEEK_KEY}&seatNo=${seatNo}&action=sit`,
+      { method: "POST" }
+    );
+  } catch (e) {
+    console.log("  （同伴落座请求失败:", e.message, "）");
+  }
+}
+
+async function unseatAll() {
+  for (const p of [MY_PHONE, PARTNER_PHONE]) {
+    try {
+      await fetch(
+        `${API_BASE}/api/tuesday-match/onsite/seat?phone=${p}&weekKey=${WEEK_KEY}&seatNo=1&action=leave`,
+        { method: "POST" }
+      );
+    } catch (e) {}
+  }
+}
 
 let failed = 0;
 function check(cond, label, extra) {
@@ -25,16 +53,17 @@ function check(cond, label, extra) {
 
 (async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  await unseatAll();
 
   const miniProgram = await automator.connect({ wsEndpoint: "ws://127.0.0.1:9420" });
   console.log("已连接开发者工具");
 
-  await miniProgram.evaluate(() => {
+  await miniProgram.evaluate((info) => {
     try {
-      wx.setStorageSync("coal_app_phone", "13900000519");
-      wx.setStorageSync("meiqiu_member_id", "MQ20261203MF010157");
+      wx.setStorageSync("coal_app_phone", info.phone);
+      wx.setStorageSync("meiqiu_member_id", info.memberId);
     } catch (e) {}
-  });
+  }, { phone: MY_PHONE, memberId: "MQ20261203MF010157" });
 
   /* ---------- 1. 匹配页：进入现场按钮应跳转 ---------- */
   const matchPage = await miniProgram.reLaunch("/packageFriday/pages/matching/matching?weekKey=2026-12-04");
@@ -58,7 +87,6 @@ function check(cond, label, extra) {
   const entryBtn = await matchPage.$(".match-onsite-entry-btn");
   check(!!entryBtn, "DOM：匹配页存在「进入现场」按钮");
 
-  // 点击按钮，验证是「跳转新页面」而不是内嵌展开
   if (entryBtn) {
     await entryBtn.tap();
   } else {
@@ -83,99 +111,109 @@ function check(cond, label, extra) {
     await miniProgram.screenshot({ path: path.join(OUT_DIR, `${name}.png`) });
   };
 
-  /* ---------- 2. 现场页内容 ---------- */
+  /* ---------- 2. 顶部导航与其它页面对齐 ---------- */
+  const header = await page.$(".onsite-header");
+  check(!!header, "DOM：顶部导航存在");
   let d = await page.data();
-  check(d.loading === false, "现场页：加载结束");
-  check(!d.error, "现场页：无错误", d.error);
-  check(!!d.seatLabel, "现场页：背景常驻座位号", d.seatLabel);
   check(
-    Array.isArray(d.seatOptions) && d.seatOptions.length > 0,
-    "现场页：落座座位号选择器有选项",
-    (d.seatOptions || []).length
+    typeof d.navStyle === "string" && d.navStyle.includes("padding-top"),
+    "顶部：使用 navStyle 对齐状态栏",
+    d.navStyle
   );
-  check(
-    Array.isArray(d.keywords) && d.keywords.length > 0,
-    "现场页：展示了关键词",
-    (d.keywords || []).map((k) => k.word)
-  );
-  check((d.keywords || []).every((k) => !k.ownerName), "现场页：关键词归属未泄露");
-  await shot("onsite-1-venue");
+  const backBtn = await page.$(".onsite-back");
+  check(!!backBtn, "DOM：返回按钮存在");
 
-  const backdrop = await page.$(".match-onsite-backdrop-no");
-  check(!!backdrop, "DOM：背景座位号元素存在");
-  if (backdrop) {
-    const txt = await backdrop.text();
-    check(/^#\d+$/.test((txt || "").trim()), "DOM：背景座位号文案形如 #01", txt);
+  /* ---------- 3. 座位主视觉 ---------- */
+  const heroNo = await page.$(".onsite-hero-no");
+  check(!!heroNo, "DOM：座位号主视觉存在");
+  if (heroNo) {
+    const t = await heroNo.text();
+    check(!!t, "DOM：主视觉有文案", t);
   }
 
-  const navBack = await page.$(".onsite-nav-back");
-  check(!!navBack, "DOM：顶部返回按钮存在");
-
-  const kwEls = await page.$$(".match-onsite-kw");
-  check(kwEls.length > 0, "DOM：关键词卡片已渲染", kwEls.length);
-
-  const seatEls = await page.$$(".match-onsite-seat");
+  const seatEls = await page.$$(".onsite-seat");
   check(seatEls.length > 0, "DOM：座位按钮已渲染", seatEls.length);
 
-  const interpEl = await page.$(".match-onsite-interpretation");
+  /* ---------- 4. 落座 ---------- */
+  if (seatEls.length) {
+    await seatEls[0].tap();
+    await sleep(2500);
+    d = await page.data();
+    check(d.currentSeat > 0, "落座：当前座位已设置", d.currentSeat);
+    check(d.seated === true, "落座：状态 = 已落座");
+    check(d.waiting === true, "落座：对方未到，仍在等待");
+
+    const statusEl = await page.$(".onsite-hero-status-text");
+    if (statusEl) {
+      const t = await statusEl.text();
+      check(/已落座/.test(t || ""), "DOM：主视觉显示已落座", t);
+    }
+
+    const waitingEl = await page.$(".onsite-waiting");
+    check(!!waitingEl, "DOM：等待动画存在");
+    const waitingTitle = await page.$(".onsite-waiting-title");
+    if (waitingTitle) {
+      const t = await waitingTitle.text();
+      check(/落座/.test(t || ""), "DOM：等待文案提到落座", t);
+    }
+    await shot("onsite-1-seated");
+  }
+
+  /* ---------- 5. 双方到齐 → 关键词 ---------- */
+  // 让同伴也落座（模拟另一台手机点「落座」）
+  await seatPartner(1);
+  await sleep(600);
+  await page.callMethod("refresh", 1).catch(() => {});
+  await sleep(1800);
+  d = await page.data();
+  const allSeated = d.allSeated === true;
+  console.log("  对方是否已落座:", allSeated);
+
+  check(allSeated, "到齐：男女双方都已落座");
+  check(d.waiting === false, "到齐：不再等待");
+  check(!!d.keyword, "到齐：展示随机关键词", d.keyword);
+
+  const kwEl = await page.$(".onsite-keyword-word");
+  check(!!kwEl, "DOM：关键词元素存在");
+  if (kwEl) {
+    const t = await kwEl.text();
+    check(!!t, "DOM：关键词有文案", t);
+  }
+
+  const interpEl = await page.$(".onsite-interpretation");
   check(!!interpEl, "DOM：解读入口（隐藏态）存在");
   if (interpEl) {
     const t = await interpEl.text();
     check(/解读已隐藏/.test(t || ""), "DOM：解读默认是隐藏的", t);
   }
 
-  const revealEl = await page.$(".match-onsite-reveal");
-  check(!!revealEl, "DOM：「揭晓这是谁的关键词」按钮存在");
-  if (revealEl) {
-    const t = await revealEl.text();
-    check(/揭晓/.test(t || ""), "DOM：揭晓按钮文案", t);
-  }
+  const revealBtn = await page.$(".onsite-reveal");
+  check(!!revealBtn, "DOM：「揭晓这是谁的关键词」按钮存在");
 
-  /* ---------- 3. 换座 ---------- */
-  if (seatEls.length > 1) {
-    const before = d.seatLabel;
-    await seatEls[1].tap();
-    await sleep(2000);
-    d = await page.data();
-    check(d.seatLabel !== before, "换座后背景座位号变化", { before, after: d.seatLabel });
-    check((d.keywords || []).length > 0, "换座后重新加载关键词", (d.keywords || []).length);
-    await shot("onsite-2-seat2");
-  }
-
-  /* ---------- 4. 揭晓 ---------- */
-  const revealBtn = await page.$(".match-onsite-reveal");
+  /* ---------- 6. 揭晓 ---------- */
   if (revealBtn) {
     await revealBtn.tap();
-    await sleep(2200);
+    await sleep(2500);
     d = await page.data();
     check(d.revealed === true, "揭晓：revealed = true");
-    check(
-      Array.isArray(d.owners) && d.owners.length > 0,
-      "揭晓：返回归属列表",
-      (d.owners || []).map((o) => o.sideLabel + "·" + o.name + " " + o.keywordsText)
-    );
-    const revealedKw = await page.$$(".match-onsite-kw.is-revealed");
-    check(revealedKw.length > 0, "DOM：关键词卡片显示归属角标", revealedKw.length);
-    await shot("onsite-3-reveal");
+    check(!!d.keywordOwnerName, "揭晓：显示姓名", d.keywordOwnerName);
+    const ownerEl = await page.$(".onsite-owner-name");
+    check(!!ownerEl, "DOM：归属姓名元素存在");
+    await shot("onsite-2-reveal");
   }
 
-  /* ---------- 5. 解读弹框 ---------- */
-  const interp = await page.$(".match-onsite-interpretation");
+  /* ---------- 7. 解读弹框 ---------- */
+  const interp = await page.$(".onsite-interpretation");
   if (interp) {
     await interp.tap();
-    await sleep(2200);
+    await sleep(2500);
     d = await page.data();
     check(d.showInterpretationModal === true, "解读：弹框已打开");
-    check(
-      !!(d.interpretationModal && d.interpretationModal.interpretation),
-      "解读：弹框有解读正文",
-      d.interpretationModal && d.interpretationModal.interpretation
-    );
-    const card = await page.$(".match-onsite-interp-card");
+    const card = await page.$(".onsite-interp-card");
     check(!!card, "DOM：解读弹框卡片存在");
-    await shot("onsite-4-interpretation");
+    await shot("onsite-3-interpretation");
 
-    const closeBtn = await page.$(".match-onsite-interp-card .btn-primary");
+    const closeBtn = await page.$(".onsite-interp-card .btn-primary");
     if (closeBtn) {
       await closeBtn.tap();
       await sleep(800);
@@ -184,8 +222,23 @@ function check(cond, label, extra) {
     }
   }
 
-  /* ---------- 6. 返回匹配页 ---------- */
-  const back = await page.$(".onsite-nav-back");
+  /* ---------- 8. 离座 ---------- */
+  const leaveBtn = await page.$(".onsite-btn-ghost");
+  if (leaveBtn) {
+    await leaveBtn.tap();
+    await sleep(2500);
+    d = await page.data();
+    check(d.currentSeat === 0, "离座：当前座位清空", d.currentSeat);
+    check(d.seated === false, "离座：状态 = 未落座");
+    check(d.keyword === "", "离座：关键词已清空", d.keyword);
+    check(d.waiting === true, "离座：回到等待状态");
+    await shot("onsite-4-left");
+  } else {
+    check(false, "离座：离座按钮存在");
+  }
+
+  /* ---------- 9. 返回匹配页 ---------- */
+  const back = await page.$(".onsite-back");
   if (back) {
     await back.tap();
     await sleep(1500);

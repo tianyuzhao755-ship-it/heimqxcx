@@ -11,6 +11,10 @@
         "type": "suffix"
       },
       {
+        "value": ".unused",
+        "type": "suffix"
+      },
+      {
         "value": ".md",
         "type": "suffix"
       },
@@ -64,10 +68,12 @@
     "disableSWC": true
   },
   "compileType": "miniprogram",
-  "libVersion": "3.3.4",
+  "libVersion": "3.7.1",
   "appid": "wx8cecb2f4e44ac8a0",
   "projectname": "heimeiqiu",
   "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "cloudbaseRoot": "./",
   "simulatorPluginLibVersion": {},
   "editorSetting": {}
 }

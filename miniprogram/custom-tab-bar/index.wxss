@@ -12,9 +12,9 @@
 .tab-bar-panel {
   position: relative;
   height: 120rpx;
-  background: var(--tab-bar-bg, #0f0f11);
-  border-top: 1rpx solid var(--tab-bar-border, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 -6rpx 24rpx rgba(0, 0, 0, 0.08);
+  background: var(--tab-bar-bg, #FFFBF5);
+  border-top: 1rpx solid var(--tab-bar-border, rgba(92, 24, 24, 0.06));
+  box-shadow: 0 -4rpx 20rpx var(--shadow-soft, rgba(180, 120, 60, 0.08));
   pointer-events: auto;
 }
 
@@ -35,7 +35,7 @@
   justify-content: flex-end;
   gap: 6rpx;
   padding: 0 8rpx;
-  color: var(--tab-muted, #8a8a8a);
+  color: var(--tab-muted, #B39A82);
   box-sizing: border-box;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .tab-slot.active {
-  color: var(--accent-color, #d9ff00);
+  color: var(--accent-color, #5C1818);
 }
 
 .tab-icon-box {
@@ -71,6 +71,37 @@
 }
 
 /* 与「我的」同粗细的线框图标 */
+.tab-glyph-heart {
+  width: 32rpx;
+  height: 28rpx;
+}
+
+.tab-glyph-heart::before,
+.tab-glyph-heart::after {
+  content: "";
+  position: absolute;
+  top: 4rpx;
+  width: 12rpx;
+  height: 20rpx;
+  border: 3rpx solid currentColor;
+  border-bottom: none;
+  border-radius: 12rpx 12rpx 0 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.tab-glyph-heart::before {
+  left: 6rpx;
+  transform: rotate(-45deg);
+  transform-origin: 0 100%;
+}
+
+.tab-glyph-heart::after {
+  right: 6rpx;
+  transform: rotate(45deg);
+  transform-origin: 100% 100%;
+}
+
 .tab-glyph-events {
   width: 34rpx;
   height: 30rpx;
@@ -121,7 +152,7 @@
 .tab-slot.active .tab-label,
 .tab-center-label.active {
   font-weight: 800;
-  color: var(--accent-color, #d9ff00);
+  color: var(--accent-color, #5C1818);
 }
 
 .tab-center-stack {
@@ -141,9 +172,9 @@
   height: 100rpx;
   margin-bottom: 6rpx;
   border-radius: 50%;
-  background: var(--accent-color, #d9ff00);
-  border: 5rpx solid var(--tab-center-ring, #0a0a0a);
-  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.35);
+  background: var(--accent-color, #5C1818);
+  border: 5rpx solid var(--tab-center-ring, #FFF6E8);
+  box-shadow: 0 8rpx 20rpx var(--shadow-soft, rgba(180, 120, 60, 0.16));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,8 +183,8 @@
 
 .tab-center.active {
   box-shadow:
-    0 8rpx 22rpx rgba(0, 0, 0, 0.38),
-    0 0 20rpx rgba(217, 255, 0, 0.2);
+    0 8rpx 22rpx var(--shadow-soft, rgba(180, 120, 60, 0.18)),
+    0 0 18rpx var(--accent-glow-soft, rgba(92, 24, 24, 0.18));
 }
 
 .tab-center-img {
@@ -163,7 +194,7 @@
 }
 
 .tab-center-label {
-  color: var(--tab-muted, #8a8a8a);
+  color: var(--tab-muted, #B39A82);
 }
 
 .tab-hint {
@@ -171,16 +202,16 @@
   bottom: calc(100% + 12rpx);
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(24, 24, 28, 0.96);
-  color: var(--accent-color, #d9ff00);
+  background: var(--sheet-bg, #FFFCFA);
+  color: var(--accent-color, #5C1818);
   font-size: 22rpx;
   font-weight: 700;
   padding: 10rpx 16rpx;
-  border-radius: 12rpx;
-  border: 1rpx solid rgba(217, 255, 0, 0.22);
+  border-radius: 14rpx;
+  border: 1rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.16));
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.28);
+  box-shadow: 0 6rpx 20rpx var(--shadow-soft, rgba(180, 120, 60, 0.16));
 }
 
 .tab-hint.fade-in {
@@ -198,9 +229,9 @@
   transform: translateX(-50%) rotate(45deg);
   width: 14rpx;
   height: 14rpx;
-  background: rgba(24, 24, 28, 0.96);
-  border-right: 1rpx solid rgba(217, 255, 0, 0.22);
-  border-bottom: 1rpx solid rgba(217, 255, 0, 0.22);
+  background: var(--sheet-bg, #FFFCFA);
+  border-right: 1rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.16));
+  border-bottom: 1rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.16));
 }
 
 @keyframes hint-in {
@@ -211,4 +242,38 @@
 @keyframes hint-out {
   from { opacity: 1; transform: translateX(-50%) translateY(0); }
   to { opacity: 0; transform: translateX(-50%) translateY(6rpx); }
+}
+
+/* 黑主题兜底：与黄主题默认值分离，避免串色 */
+.tab-bar-shell.theme-dark .tab-bar-panel {
+  background: var(--tab-bar-bg, #0f0f11);
+  border-top-color: var(--tab-bar-border, rgba(255, 255, 255, 0.08));
+}
+
+.tab-bar-shell.theme-dark .tab-slot,
+.tab-bar-shell.theme-dark .tab-center-label {
+  color: var(--tab-muted, #8a8a8a);
+}
+
+.tab-bar-shell.theme-dark .tab-slot.active,
+.tab-bar-shell.theme-dark .tab-slot.active .tab-label,
+.tab-bar-shell.theme-dark .tab-center-label.active {
+  color: var(--accent-color, #d9ff00);
+}
+
+.tab-bar-shell.theme-dark .tab-center {
+  background: var(--accent-color, #d9ff00);
+  border-color: var(--tab-center-ring, #0a0a0a);
+}
+
+.tab-bar-shell.theme-dark .tab-hint {
+  background: var(--sheet-bg, rgba(24, 24, 28, 0.96));
+  color: var(--accent-color, #d9ff00);
+  border-color: var(--accent-border-soft, rgba(217, 255, 0, 0.22));
+}
+
+.tab-bar-shell.theme-dark .tab-hint-arrow {
+  background: var(--sheet-bg, rgba(24, 24, 28, 0.96));
+  border-right-color: var(--accent-border-soft, rgba(217, 255, 0, 0.22));
+  border-bottom-color: var(--accent-border-soft, rgba(217, 255, 0, 0.22));
 }

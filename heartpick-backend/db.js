@@ -110,6 +110,10 @@ async function initSchema() {
     ADD COLUMN IF NOT EXISTS registration_enabled BOOLEAN NOT NULL DEFAULT true
   `);
   await query(`
+    ALTER TABLE member_config
+    ADD COLUMN IF NOT EXISTS ui_theme TEXT NOT NULL DEFAULT 'yellow'
+  `);
+  await query(`
     ALTER TABLE dates
     ADD COLUMN IF NOT EXISTS created_by TEXT DEFAULT ''
   `);
@@ -205,6 +209,35 @@ async function initSchema() {
   `);
   await query(`
     CREATE INDEX IF NOT EXISTS idx_members_meta_plan_type ON members ((meta->>'planType'))
+  `);
+  await query(`
+    ALTER TABLE members
+    ADD COLUMN IF NOT EXISTS member_no BIGINT
+  `);
+  await query(`
+    CREATE SEQUENCE IF NOT EXISTS members_member_no_seq
+  `);
+  await query(`
+    WITH numbered AS (
+      SELECT member_id,
+        COALESCE((SELECT MAX(member_no) FROM members), 0)
+          + ROW_NUMBER() OVER (ORDER BY registered_at ASC NULLS LAST, member_id ASC) AS rn
+      FROM members
+      WHERE member_no IS NULL
+    )
+    UPDATE members m
+    SET member_no = n.rn
+    FROM numbered n
+    WHERE m.member_id = n.member_id
+  `);
+  await query(`
+    SELECT setval(
+      'members_member_no_seq',
+      GREATEST(COALESCE((SELECT MAX(member_no) FROM members), 1), 1)
+    )
+  `);
+  await query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_members_member_no ON members (member_no)
   `);
   await query(`
     UPDATE members
@@ -361,6 +394,55 @@ async function initSchema() {
     ALTER TABLE tuesday_match_feedback
     ADD COLUMN IF NOT EXISTS complaint_admin_note TEXT NOT NULL DEFAULT '';
   `);
+  // 兼容旧表（曾用 member_phone / submitted_at，缺 id / updated_at / decision）
+  await query(`
+    ALTER TABLE tuesday_match_feedback
+      ADD COLUMN IF NOT EXISTS decision TEXT NOT NULL DEFAULT 'pending',
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+  `);
+  await query(`
+    DO $$ BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'tuesday_match_feedback' AND column_name = 'id'
+      ) THEN
+        ALTER TABLE tuesday_match_feedback ADD COLUMN id SERIAL;
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.table_constraints
+          WHERE table_schema = 'public' AND table_name = 'tuesday_match_feedback' AND constraint_type = 'PRIMARY KEY'
+        ) THEN
+          ALTER TABLE tuesday_match_feedback ADD PRIMARY KEY (id);
+        END IF;
+      END IF;
+    END $$;
+  `);
+  await query(`
+    DO $$ BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'tuesday_match_feedback' AND column_name = 'submitted_at'
+      ) THEN
+        UPDATE tuesday_match_feedback
+        SET updated_at = COALESCE(updated_at, submitted_at, NOW())
+        WHERE updated_at IS NULL;
+      END IF;
+    END $$;
+  `);
+  await query(`
+    DO $$ BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'tuesday_match_feedback_week_member_uidx'
+      ) THEN
+        BEGIN
+          ALTER TABLE tuesday_match_feedback
+            ADD CONSTRAINT tuesday_match_feedback_week_member_uidx UNIQUE (week_key, member_id);
+        EXCEPTION WHEN others THEN
+          RAISE NOTICE 'skip tuesday_match_feedback unique(week_key, member_id): %', SQLERRM;
+        END;
+      END IF;
+    END $$;
+  `);
   await query(`
     CREATE TABLE IF NOT EXISTS coal_app_users (
       id SERIAL PRIMARY KEY,
@@ -379,6 +461,101 @@ async function initSchema() {
     );
     CREATE INDEX IF NOT EXISTS idx_coal_app_users_phone ON coal_app_users (phone);
     CREATE INDEX IF NOT EXISTS idx_coal_app_users_member ON coal_app_users (member_id);
+  `);
+  await query(`
+    ALTER TABLE coal_app_users ADD COLUMN IF NOT EXISTS user_id TEXT;
+    ALTER TABLE coal_app_users ADD COLUMN IF NOT EXISTS wechat_openid TEXT;
+    ALTER TABLE coal_app_users ADD COLUMN IF NOT EXISTS wechat_unionid TEXT;
+    ALTER TABLE coal_app_users ADD COLUMN IF NOT EXISTS nickname TEXT;
+    ALTER TABLE coal_app_users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+  `);
+  await query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_coal_app_users_user_id
+      ON coal_app_users (user_id) WHERE user_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_coal_app_users_wechat_openid
+      ON coal_app_users (wechat_openid) WHERE wechat_openid IS NOT NULL;
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS member_chat_insights (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(member_id) ON DELETE CASCADE,
+      session_id TEXT,
+      source TEXT NOT NULL DEFAULT 'coal_chat',
+      summary TEXT NOT NULL DEFAULT '',
+      tags JSONB NOT NULL DEFAULT '[]',
+      mood_themes JSONB NOT NULL DEFAULT '[]',
+      mood_sentiment REAL,
+      partner_hints JSONB NOT NULL DEFAULT '[]',
+      social_prefs JSONB NOT NULL DEFAULT '[]',
+      raw_excerpt TEXT NOT NULL DEFAULT '',
+      confidence REAL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_mci_member ON member_chat_insights (member_id, created_at DESC);
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS app_suggestions (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT REFERENCES members(member_id) ON DELETE SET NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      content TEXT NOT NULL,
+      ai_response TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_app_suggestions_status ON app_suggestions (status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_app_suggestions_member ON app_suggestions (member_id, created_at DESC);
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS coal_chat_messages (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT REFERENCES members(member_id) ON DELETE CASCADE,
+      phone TEXT NOT NULL DEFAULT '',
+      role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_coal_chat_msg_member ON coal_chat_messages (member_id, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_coal_chat_msg_phone ON coal_chat_messages (phone, created_at ASC);
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS coal_chat_prompt_usage (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT REFERENCES members(member_id) ON DELETE CASCADE,
+      phone TEXT NOT NULL DEFAULT '',
+      day_key TEXT NOT NULL,
+      used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_ccpu_member_day ON coal_chat_prompt_usage (member_id, day_key);
+    CREATE INDEX IF NOT EXISTS idx_ccpu_phone_day ON coal_chat_prompt_usage (phone, day_key);
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS coal_xp_logs (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT,
+      phone TEXT NOT NULL DEFAULT '',
+      event_type TEXT NOT NULL,
+      ref_id TEXT NOT NULL DEFAULT '',
+      xp INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_cxl_member_event ON coal_xp_logs (member_id, event_type, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_cxl_phone_event ON coal_xp_logs (phone, event_type, created_at DESC);
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS member_fortune_logs (
+      id SERIAL PRIMARY KEY,
+      member_id TEXT REFERENCES members(member_id) ON DELETE CASCADE,
+      phone TEXT NOT NULL DEFAULT '',
+      mood TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL DEFAULT '',
+      luck_rate INTEGER NOT NULL DEFAULT 0,
+      description TEXT NOT NULL DEFAULT '',
+      suggestion TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_mfl_member ON member_fortune_logs (member_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_mfl_phone ON member_fortune_logs (phone, created_at DESC);
   `);
   await query(`
     INSERT INTO coal_app_users (id, name, city, mbti, bio, age_group, custom_color, coal_level, coal_xp)
@@ -420,6 +597,31 @@ async function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_sar_activity ON social_activity_registrations (activity_id);
     CREATE INDEX IF NOT EXISTS idx_sar_phone ON social_activity_registrations (member_phone);
   `);
+  await query(`
+    ALTER TABLE social_activities
+      ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT '饭搭子',
+      ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS cover_mime TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS registration_groups JSONB NOT NULL DEFAULT '[]';
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS group_id TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT '';
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS social_activity_images (
+      id SERIAL PRIMARY KEY,
+      activity_id TEXT NOT NULL REFERENCES social_activities(activity_id) ON DELETE CASCADE,
+      image_index INT NOT NULL,
+      file_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(activity_id, image_index)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sai_activity ON social_activity_images (activity_id);
+  `);
 }
 
 async function listMemberPhotos(memberId) {
@@ -438,6 +640,20 @@ async function listFirstMemberPhotos() {
     FROM member_photos
     ORDER BY member_id, sort_order, created_at
   `);
+  return rows;
+}
+
+/** First photo per member for a subset of member IDs (list view). */
+async function listFirstMemberPhotosForIds(memberIds) {
+  const ids = [...new Set((memberIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
+  if (!ids.length) return [];
+  const { rows } = await query(`
+    SELECT DISTINCT ON (member_id)
+      photo_id, member_id, mime_type, face_verified, verify_score, appearance_type, verify_note
+    FROM member_photos
+    WHERE member_id = ANY($1::text[])
+    ORDER BY member_id, sort_order, created_at
+  `, [ids]);
   return rows;
 }
 
@@ -680,8 +896,14 @@ function stripRemovedValueFields(values) {
 }
 
 function rowToMember(row) {
+  const memberNoRaw = row.member_no;
+  const memberNo =
+    memberNoRaw == null || memberNoRaw === ''
+      ? null
+      : Number(memberNoRaw);
   return {
     memberId: row.member_id,
+    memberNo: Number.isFinite(memberNo) && memberNo > 0 ? memberNo : null,
     token: row.token,
     tier: row.tier,
     status: row.status,
@@ -695,6 +917,20 @@ function rowToMember(row) {
   };
 }
 
+async function allocateMemberNo() {
+  const { rows } = await query(
+    `SELECT nextval('members_member_no_seq')::bigint AS n`
+  );
+  const n = Number(rows[0]?.n);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function normalizeUiTheme(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'dark' || s === 'black') return 'dark';
+  return 'yellow';
+}
+
 async function getMemberConfig() {
   const { rows } = await query('SELECT * FROM member_config WHERE id = 1');
   if (!rows[0]) return null;
@@ -704,6 +940,7 @@ async function getMemberConfig() {
     defaultTier: r.default_tier,
     adminPin: r.admin_pin,
     registrationEnabled: r.registration_enabled !== false,
+    uiTheme: normalizeUiTheme(r.ui_theme),
     updatedAt: r.updated_at?.toISOString?.() || r.updated_at,
   };
 }
@@ -716,16 +953,20 @@ async function upsertMemberConfig(config) {
   const registrationEnabled = config.registrationEnabled !== undefined
     ? !!config.registrationEnabled
     : (existing?.registrationEnabled !== false);
+  const uiTheme = config.uiTheme !== undefined
+    ? normalizeUiTheme(config.uiTheme)
+    : normalizeUiTheme(existing?.uiTheme);
   await query(
-    `INSERT INTO member_config (id, membership_days, default_tier, admin_pin, registration_enabled, updated_at)
-     VALUES (1, $1, $2, $3, $4, NOW())
+    `INSERT INTO member_config (id, membership_days, default_tier, admin_pin, registration_enabled, ui_theme, updated_at)
+     VALUES (1, $1, $2, $3, $4, $5, NOW())
      ON CONFLICT (id) DO UPDATE SET
        membership_days = EXCLUDED.membership_days,
        default_tier = EXCLUDED.default_tier,
        admin_pin = EXCLUDED.admin_pin,
        registration_enabled = EXCLUDED.registration_enabled,
+       ui_theme = EXCLUDED.ui_theme,
        updated_at = NOW()`,
-    [membershipDays, defaultTier, adminPin, registrationEnabled]
+    [membershipDays, defaultTier, adminPin, registrationEnabled, uiTheme]
   );
   return getMemberConfig();
 }
@@ -769,6 +1010,136 @@ async function findMemberByPhone(phone) {
   return rows[0] ? rowToMember(rows[0]) : null;
 }
 
+async function findMemberByWechatOpenid(openid) {
+  const o = String(openid || '').trim();
+  if (!o) return null;
+  const { rows } = await query(
+    `SELECT * FROM members WHERE meta->>'wechatOpenid' = $1 ORDER BY registered_at DESC LIMIT 1`,
+    [o]
+  );
+  return rows[0] ? rowToMember(rows[0]) : null;
+}
+
+function mapAppUserRow(row) {
+  if (!row) return null;
+  return {
+    userId: row.user_id || (row.id != null ? String(row.id) : ''),
+    dbId: row.id,
+    memberId: row.member_id || '',
+    phone: row.phone || '',
+    openid: row.wechat_openid || '',
+    unionid: row.wechat_unionid || '',
+    nickname: row.nickname || row.name || '',
+    createdAt: row.created_at,
+    lastLoginAt: row.last_login_at || row.updated_at,
+  };
+}
+
+async function findAppUserByUserId(userId) {
+  const uid = String(userId || '').trim();
+  if (!uid) return null;
+  const { rows } = await query(
+    `SELECT * FROM coal_app_users WHERE user_id = $1 LIMIT 1`,
+    [uid]
+  );
+  return mapAppUserRow(rows[0]);
+}
+
+async function findAppUserByMemberId(memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return null;
+  const { rows } = await query(
+    `SELECT * FROM coal_app_users WHERE member_id = $1 ORDER BY updated_at DESC LIMIT 1`,
+    [id]
+  );
+  return mapAppUserRow(rows[0]);
+}
+
+async function findAppUserByOpenid(openid) {
+  const o = String(openid || '').trim();
+  if (!o) return null;
+  const { rows } = await query(
+    `SELECT * FROM coal_app_users WHERE wechat_openid = $1 LIMIT 1`,
+    [o]
+  );
+  return mapAppUserRow(rows[0]);
+}
+
+async function findAppUserByPhone(phone) {
+  const s = String(phone || '').trim();
+  if (!/^1\d{10}$/.test(s)) return null;
+  const { rows } = await query(
+    `SELECT * FROM coal_app_users WHERE phone = $1 ORDER BY updated_at DESC LIMIT 1`,
+    [s]
+  );
+  return mapAppUserRow(rows[0]);
+}
+
+async function upsertAppUser(appUser) {
+  const now = new Date();
+  const userId = String(appUser?.userId || '').trim();
+  const memberId = String(appUser?.memberId || '').trim() || null;
+  const phone = String(appUser?.phone || '').trim() || null;
+  const openid = String(appUser?.openid || '').trim() || null;
+  const unionid = String(appUser?.unionid || '').trim() || null;
+  const nickname = String(appUser?.nickname || '').trim() || '嘿！煤球君';
+  const lastLogin = appUser?.lastLoginAt ? new Date(appUser.lastLoginAt) : now;
+
+  let existing = null;
+  if (userId) existing = await findAppUserByUserId(userId);
+  if (!existing && openid) existing = await findAppUserByOpenid(openid);
+  if (!existing && phone) existing = await findAppUserByPhone(phone);
+  if (!existing && memberId) existing = await findAppUserByMemberId(memberId);
+
+  if (existing && existing.dbId) {
+    const nick = String(nickname || existing.nickname || '嘿！煤球君').trim() || '嘿！煤球君';
+    const { rows } = await query(
+      `UPDATE coal_app_users SET
+        user_id = COALESCE($1::text, user_id),
+        member_id = COALESCE($2::text, member_id),
+        phone = COALESCE($3::text, phone),
+        wechat_openid = COALESCE($4::text, wechat_openid),
+        wechat_unionid = COALESCE($5::text, wechat_unionid),
+        nickname = COALESCE($6::text, nickname),
+        last_login_at = $7::timestamptz,
+        updated_at = NOW()
+      WHERE id = $8 RETURNING *`,
+      [
+        userId || existing.userId || null,
+        memberId || existing.memberId || null,
+        phone || existing.phone || null,
+        openid || existing.openid || null,
+        unionid || existing.unionid || null,
+        nick,
+        lastLogin,
+        existing.dbId,
+      ]
+    );
+    return mapAppUserRow(rows[0]);
+  }
+
+  const { rows } = await query(
+    `INSERT INTO coal_app_users
+      (user_id, member_id, phone, wechat_openid, wechat_unionid, nickname, last_login_at, name)
+     VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::timestamptz, $6::text)
+     RETURNING *`,
+    [userId || null, memberId, phone, openid, unionid, nickname, lastLogin]
+  );
+  return mapAppUserRow(rows[0]);
+}
+
+async function touchAppUserLogin(userId) {
+  const uid = String(userId || '').trim();
+  if (!uid) return null;
+  const byUser = await findAppUserByUserId(uid);
+  if (!byUser?.dbId) return null;
+  await query(
+    `UPDATE coal_app_users SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1`,
+    [byUser.dbId]
+  );
+  return findAppUserByUserId(uid);
+}
+
 async function findMembersByIdSuffix(suffix) {
   const s = String(suffix || '').trim();
   if (s.length !== 5) return [];
@@ -794,9 +1165,13 @@ async function findMembersByPhoneSuffix(suffix) {
 
 async function upsertMember(member) {
   if (member?.values) member.values = stripRemovedValueFields(member.values);
+  const memberNo =
+    member.memberNo == null || member.memberNo === ''
+      ? null
+      : Number(member.memberNo);
   await query(
-    `INSERT INTO members (member_id, token, tier, status, registered_at, expires_at, profile, values, match, meta, assessment)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    `INSERT INTO members (member_id, token, tier, status, registered_at, expires_at, profile, values, match, meta, assessment, member_no)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, COALESCE($12, nextval('members_member_no_seq')))
      ON CONFLICT (member_id) DO UPDATE SET
        token = EXCLUDED.token,
        tier = EXCLUDED.tier,
@@ -807,7 +1182,8 @@ async function upsertMember(member) {
        values = EXCLUDED.values,
        match = EXCLUDED.match,
        meta = EXCLUDED.meta,
-       assessment = EXCLUDED.assessment`,
+       assessment = EXCLUDED.assessment,
+       member_no = COALESCE(members.member_no, EXCLUDED.member_no)`,
     [
       member.memberId,
       member.token,
@@ -820,6 +1196,7 @@ async function upsertMember(member) {
       JSON.stringify(member.match || {}),
       JSON.stringify(member.meta || {}),
       member.assessment ? JSON.stringify(member.assessment) : null,
+      Number.isFinite(memberNo) && memberNo > 0 ? memberNo : null,
     ]
   );
 }
@@ -987,12 +1364,29 @@ function normalizeEventConfig(row) {
 }
 
 async function getEventConfig(eventId) {
-  const { rows } = await query('SELECT * FROM events WHERE event_id = $1', [eventId]);
+  const id = String(eventId || '').trim();
+  if (!id) return null;
+  let { rows } = await query('SELECT * FROM events WHERE event_id = $1', [id]);
+  if (!rows[0]) {
+    // 小程序曾强制转大写，历史活动 ID 可能大小写不一致
+    ({ rows } = await query(
+      'SELECT * FROM events WHERE LOWER(event_id) = LOWER($1) ORDER BY updated_at DESC NULLS LAST LIMIT 1',
+      [id]
+    ));
+  }
   return normalizeEventConfig(rows[0]);
 }
 
 async function hasEventConfig(eventId) {
-  const { rows } = await query('SELECT 1 FROM events WHERE event_id = $1', [eventId]);
+  const id = String(eventId || '').trim();
+  if (!id) return false;
+  let { rows } = await query('SELECT 1 FROM events WHERE event_id = $1', [id]);
+  if (!rows.length) {
+    ({ rows } = await query(
+      'SELECT 1 FROM events WHERE LOWER(event_id) = LOWER($1) LIMIT 1',
+      [id]
+    ));
+  }
   return rows.length > 0;
 }
 
@@ -1103,7 +1497,7 @@ async function linkSubmissionMember(eventId, fromNum, member) {
   const list = await listSubmissions(eventId);
   const sub = list.find((s) => s.from === num);
   if (!sub) {
-    return { error: `编号 ${num} 尚未提交互选，请先完成心动互选` };
+    return { error: `编号 ${num} 尚未提交选择，请先完成煤球伙伴选择` };
   }
   const profile = member?.profile || {};
   if (sub.gender && profile.gender && sub.gender !== profile.gender) {
@@ -1135,7 +1529,7 @@ async function linkSubmissionPhoneOnly(eventId, fromNum, phone) {
   const list = await listSubmissions(eventId);
   const sub = list.find((s) => s.from === num);
   if (!sub) {
-    return { error: `编号 ${num} 尚未提交互选，请先完成心动互选` };
+    return { error: `编号 ${num} 尚未提交选择，请先完成煤球伙伴选择` };
   }
   const memberLink = {
     name: '',
@@ -1764,10 +2158,21 @@ async function insertTuesdayMatchResult({ weekKey, memberAId, memberBId, score, 
   return rows[0];
 }
 
+/** 煤球同频编号窗口：分数高→低，同分按创建时间、id（后台与小程序必须同一套） */
+const TUESDAY_MATCH_MEET_NO_WINDOW =
+  'ORDER BY score DESC, created_at ASC NULLS LAST, id ASC';
+
 async function findTuesdayMatchResultForMember(memberId, weekKey) {
   const { rows } = await query(
-    `SELECT * FROM tuesday_match_results
-     WHERE week_key = $1 AND (member_a_id = $2 OR member_b_id = $2)
+    `SELECT r.*, ranked.meet_no::int AS meet_no
+     FROM tuesday_match_results r
+     INNER JOIN (
+       SELECT id,
+              ROW_NUMBER() OVER (${TUESDAY_MATCH_MEET_NO_WINDOW}) AS meet_no
+       FROM tuesday_match_results
+       WHERE week_key = $1
+     ) ranked ON ranked.id = r.id
+     WHERE r.week_key = $1 AND (r.member_a_id = $2 OR r.member_b_id = $2)
      LIMIT 1`,
     [weekKey, memberId]
   );
@@ -1799,10 +2204,37 @@ async function hasTuesdayMatchResults(weekKey) {
 
 async function listTuesdayMatchResults(weekKey) {
   const { rows } = await query(
-    'SELECT * FROM tuesday_match_results WHERE week_key = $1 ORDER BY score DESC, created_at',
+    `SELECT r.*, ranked.meet_no::int AS meet_no
+     FROM tuesday_match_results r
+     INNER JOIN (
+       SELECT id,
+              ROW_NUMBER() OVER (${TUESDAY_MATCH_MEET_NO_WINDOW}) AS meet_no
+       FROM tuesday_match_results
+       WHERE week_key = $1
+     ) ranked ON ranked.id = r.id
+     WHERE r.week_key = $1
+     ORDER BY ranked.meet_no ASC`,
     [weekKey]
   );
   return rows;
+}
+
+/** 本周煤球同频编号（1 起，与后台匹配记录编号一致） */
+async function getTuesdayMatchPairRank(weekKey, resultId) {
+  const id = Number(resultId);
+  if (!weekKey || !Number.isFinite(id) || id < 1) return null;
+  const { rows } = await query(
+    `SELECT meet_no FROM (
+       SELECT id,
+              ROW_NUMBER() OVER (${TUESDAY_MATCH_MEET_NO_WINDOW}) AS meet_no
+       FROM tuesday_match_results
+       WHERE week_key = $1
+     ) ranked
+     WHERE id = $2`,
+    [weekKey, id]
+  );
+  const rank = Number(rows[0]?.meet_no);
+  return Number.isFinite(rank) && rank >= 1 ? rank : null;
 }
 
 function tuesdayMatchPairKey(memberAId, memberBId) {
@@ -1888,6 +2320,33 @@ async function getTuesdayMatchFeedback(memberId, weekKey) {
     [memberId, weekKey]
   );
   return rows[0] || null;
+}
+
+/**
+ * 清掉某期某些会员的意向/到场/反馈记录（仅测试模式使用）。
+ *
+ * 背景：tuesday_match_feedback 上有 UNIQUE(week_key, member_id)。
+ * 线上「24 小时未处理自动拒绝」会留下一行 decision='reject'，
+ * 导致该会员这一期再也点不了「确认留座」（后台返回「您已提交意向，不可重复操作」）。
+ * 手动测试需要重置到干净起点，所以提供一个受限的清理接口。
+ *
+ * ⚠️ 仅在 TUESDAY_MATCH_TEST_MODE=1 时才应被路由暴露。
+ *
+ * @param {string} weekKey
+ * @param {string[]} memberIds
+ * @returns {Promise<{removed:number, memberIds:string[]}>}
+ */
+async function deleteTuesdayMatchFeedbacks(weekKey, memberIds) {
+  const wk = String(weekKey || '').trim();
+  const ids = (Array.isArray(memberIds) ? memberIds : [memberIds])
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+  if (!wk || !ids.length) return { removed: 0, memberIds: [] };
+  const result = await query(
+    'DELETE FROM tuesday_match_feedback WHERE week_key = $1 AND member_id = ANY($2::text[])',
+    [wk, ids]
+  );
+  return { removed: result.rowCount || 0, memberIds: ids };
 }
 
 async function upsertTuesdayMatchFeedback(entry) {
@@ -2088,6 +2547,8 @@ function mapSocialActivityRow(row, registrationCount) {
     title: row.title,
     description: row.description || '',
     location: row.location || '',
+    category: row.category || '饭搭子',
+    coverImage: row.cover_image || '',
     startAt: row.start_at,
     endAt: row.end_at || null,
     maxParticipants: row.max_participants || 0,
@@ -2096,6 +2557,7 @@ function mapSocialActivityRow(row, registrationCount) {
     creatorName: row.creator_name || '',
     creatorPhone: row.creator_phone || '',
     contactInfo: row.contact_info || '',
+    registrationGroups: row.registration_groups || [],
     registrationCount: count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -2104,6 +2566,7 @@ function mapSocialActivityRow(row, registrationCount) {
 
 function mapSocialRegistrationRow(row) {
   if (!row) return null;
+  const feeFen = row.fee_fen != null ? parseInt(row.fee_fen, 10) : 0;
   return {
     id: row.id,
     activityId: row.activity_id,
@@ -2111,13 +2574,122 @@ function mapSocialRegistrationRow(row) {
     memberName: row.member_name || '',
     memberPhone: row.member_phone || '',
     note: row.note || '',
+    groupId: row.group_id || '',
+    groupName: row.group_name || '',
     status: row.status || 'registered',
+    feeFen: Number.isFinite(feeFen) ? feeFen : 0,
+    feeYuan: Number.isFinite(feeFen) ? feeFen / 100 : 0,
+    paymentStatus: row.payment_status || (feeFen > 0 ? 'pending' : 'none'),
+    paymentNote: row.payment_note || '',
+    paidAt: row.paid_at || null,
     registeredAt: row.registered_at,
+    checkedInAt: row.checked_in_at || null,
+    checkedIn: !!row.checked_in_at,
   };
 }
 
+async function ensureSocialRegistrationColumns() {
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS group_id TEXT NOT NULL DEFAULT '';
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT '';
+  `);
+  await query(`
+    ALTER TABLE social_activities
+      ADD COLUMN IF NOT EXISTS registration_groups JSONB NOT NULL DEFAULT '[]';
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS fee_fen INTEGER NOT NULL DEFAULT 0;
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'none';
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+  `);
+  await query(`
+    ALTER TABLE social_activity_registrations
+      ADD COLUMN IF NOT EXISTS payment_note TEXT NOT NULL DEFAULT '';
+  `);
+}
+
+async function countRegistrationsByGroup(activityId) {
+  await ensureSocialRegistrationColumns();
+  const { rows } = await query(
+    `SELECT COALESCE(NULLIF(group_id, ''), 'default') AS gid, COUNT(*)::int AS cnt
+     FROM social_activity_registrations
+     WHERE activity_id = $1 AND status IN ('registered', 'pending_payment')
+     GROUP BY gid`,
+    [activityId]
+  );
+  const map = {};
+  rows.forEach((row) => {
+    map[String(row.gid)] = row.cnt || 0;
+  });
+  return map;
+}
+
+async function listRegistrationMembersByGroup(activityId, limitPerGroup = 20) {
+  await ensureSocialRegistrationColumns();
+  const { rows } = await query(
+    `SELECT r.*,
+            m.profile AS member_profile,
+            m.match AS member_match,
+            m.values AS member_values,
+            m.meta AS member_meta
+     FROM social_activity_registrations r
+     LEFT JOIN members m ON m.member_id = r.member_id
+     WHERE r.activity_id = $1 AND r.status IN ('registered', 'pending_payment')
+     ORDER BY r.registered_at ASC`,
+    [activityId]
+  );
+  const map = {};
+  const cap = Math.min(30, Math.max(1, limitPerGroup));
+  rows.forEach((row) => {
+    const reg = mapSocialRegistrationRow(row);
+    if (!reg) return;
+    const profile = row.member_profile || {};
+    const match = row.member_match || {};
+    const values = row.member_values || {};
+    const meta = row.member_meta || {};
+    const gid = String(reg.groupId || '').trim() || 'default';
+    if (!map[gid]) map[gid] = [];
+    if (map[gid].length >= cap) return;
+    const avatarColor = String(
+      match.customColor || values.customColor || profile.customColor || profile.themeColor || ''
+    ).trim();
+    const displayName = String(reg.memberName || profile.name || profile.nickname || profile.realName || '').trim()
+      || '煤球会员';
+    const avatarUrl = [profile.avatarUrl, profile.avatar_url, profile.photoUrl, values.avatarUrl, meta.avatarUrl]
+      .map((v) => String(v || '').trim())
+      .find((v) => v) || '';
+    map[gid].push({
+      memberId: String(reg.memberId || ''),
+      memberName: displayName,
+      avatarColor,
+      avatarUrl,
+      groupId: gid,
+      groupName: String(reg.groupName || ''),
+      checkedIn: !!reg.checkedIn,
+    });
+  });
+  return map;
+}
+
 async function countSocialActivityRegistrations(activityId, activeOnly = true) {
-  const statusClause = activeOnly ? " AND status = 'registered'" : '';
+  const statusClause = activeOnly
+    ? " AND status IN ('registered', 'pending_payment')"
+    : '';
   const { rows } = await query(
     `SELECT COUNT(*)::int AS cnt FROM social_activity_registrations
      WHERE activity_id = $1${statusClause}`,
@@ -2143,9 +2715,27 @@ async function getSocialActivity(activityId) {
 async function listSocialActivities(opts = {}) {
   const params = [];
   const where = [];
-  if (opts.status) {
-    params.push(opts.status);
+  const status = opts.status ? String(opts.status) : '';
+  if (status === 'upcoming') {
+    where.push(`a.start_at > NOW()`);
+    where.push(`a.status NOT IN ('draft', 'cancelled', 'pending_review')`);
+  } else if (status === 'ongoing') {
+    where.push(`a.start_at <= NOW()`);
+    where.push(`(a.end_at IS NULL OR a.end_at > NOW())`);
+    where.push(`a.status NOT IN ('draft', 'cancelled', 'pending_review')`);
+  } else if (status === 'ended') {
+    where.push(`a.end_at IS NOT NULL AND a.end_at <= NOW()`);
+    where.push(`a.status NOT IN ('cancelled', 'draft', 'pending_review')`);
+  } else if (status) {
+    params.push(status);
     where.push(`a.status = $${params.length}`);
+  }
+  if (opts.category) {
+    params.push(opts.category);
+    where.push(`a.category = $${params.length}`);
+  }
+  if (opts.excludeDraftCancelled) {
+    where.push(`a.status NOT IN ('draft', 'cancelled', 'pending_review')`);
   }
   if (opts.q) {
     params.push(`%${String(opts.q).trim()}%`);
@@ -2154,6 +2744,18 @@ async function listSocialActivities(opts = {}) {
   if (opts.upcomingOnly) {
     where.push(`a.start_at >= NOW()`);
   }
+  if (opts.excludeEnded) {
+    where.push(`(a.end_at IS NULL OR a.end_at > NOW())`);
+  }
+  if (opts.overlapAfter) {
+    params.push(opts.overlapAfter);
+    where.push(`(a.end_at IS NULL OR a.end_at > $${params.length})`);
+  }
+  if (opts.overlapBefore) {
+    params.push(opts.overlapBefore);
+    where.push(`a.start_at < $${params.length}`);
+  }
+  const orderBy = opts.sort === 'latest' ? 'a.created_at DESC' : 'a.start_at ASC';
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const limit = Math.min(100, Math.max(1, parseInt(opts.limit, 10) || 50));
   const offset = Math.max(0, parseInt(opts.offset, 10) || 0);
@@ -2161,10 +2763,10 @@ async function listSocialActivities(opts = {}) {
   const { rows } = await query(
     `SELECT a.*,
             (SELECT COUNT(*)::int FROM social_activity_registrations r
-             WHERE r.activity_id = a.activity_id AND r.status = 'registered') AS registration_count
+             WHERE r.activity_id = a.activity_id AND r.status IN ('registered', 'pending_payment')) AS registration_count
      FROM social_activities a
      ${whereSql}
-     ORDER BY a.start_at DESC
+     ORDER BY ${orderBy}
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
   );
@@ -2180,11 +2782,14 @@ async function listSocialActivities(opts = {}) {
 }
 
 async function insertSocialActivity(activity) {
+  await ensureSocialRegistrationColumns();
+  const groupsJson = JSON.stringify(activity.registration_groups || activity.registrationGroups || []);
   await query(
     `INSERT INTO social_activities
       (activity_id, title, description, location, start_at, end_at, max_participants,
-       status, creator_member_id, creator_name, creator_phone, contact_info, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())`,
+       status, creator_member_id, creator_name, creator_phone, contact_info,
+       category, registration_groups, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, NOW(), NOW())`,
     [
       activity.activity_id,
       activity.title,
@@ -2198,6 +2803,8 @@ async function insertSocialActivity(activity) {
       activity.creator_name || '',
       activity.creator_phone || '',
       activity.contact_info || '',
+      activity.category || '饭搭子',
+      groupsJson,
     ]
   );
   return getSocialActivity(activity.activity_id);
@@ -2218,6 +2825,9 @@ async function updateSocialActivity(activityId, patch) {
     creator_name: 'creator_name',
     creator_phone: 'creator_phone',
     contact_info: 'contact_info',
+    cover_image: 'cover_image',
+    cover_mime: 'cover_mime',
+    category: 'category',
   };
   Object.entries(map).forEach(([key, col]) => {
     if (patch[key] !== undefined) {
@@ -2225,6 +2835,11 @@ async function updateSocialActivity(activityId, patch) {
       fields.push(`${col} = $${params.length}`);
     }
   });
+  if (patch.registration_groups !== undefined || patch.registrationGroups !== undefined) {
+    const groups = patch.registration_groups ?? patch.registrationGroups;
+    params.push(JSON.stringify(groups || []));
+    fields.push(`registration_groups = $${params.length}::jsonb`);
+  }
   if (!fields.length) return getSocialActivity(activityId);
   params.push(activityId);
   await query(
@@ -2241,6 +2856,78 @@ async function deleteSocialActivity(activityId) {
     [activityId]
   );
   return rowCount > 0;
+}
+
+async function ensureSocialImagesTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS social_activity_images (
+      id SERIAL PRIMARY KEY,
+      activity_id TEXT NOT NULL REFERENCES social_activities(activity_id) ON DELETE CASCADE,
+      image_index INT NOT NULL,
+      file_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(activity_id, image_index)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sai_activity ON social_activity_images (activity_id);
+  `);
+}
+
+function mapSocialActivityImageRow(row) {
+  if (!row) return null;
+  return {
+    id: parseInt(row.id, 10),
+    activityId: row.activity_id,
+    imageIndex: parseInt(row.image_index, 10),
+    fileName: row.file_name || '',
+    mimeType: row.mime_type || 'image/jpeg',
+    createdAt: row.created_at,
+  };
+}
+
+async function listSocialActivityImages(activityId) {
+  await ensureSocialImagesTable();
+  const id = String(activityId || '').trim();
+  if (!id) return [];
+  const { rows } = await query(
+    `SELECT * FROM social_activity_images
+     WHERE activity_id = $1
+     ORDER BY image_index ASC`,
+    [id]
+  );
+  return rows.map(mapSocialActivityImageRow);
+}
+
+async function reorderSocialActivityImages(activityId, orderedIndices) {
+  await ensureSocialImagesTable();
+  const id = String(activityId || '').trim();
+  if (!id) throw new Error('活动无效');
+  const indices = (orderedIndices || [])
+    .map((n) => parseInt(String(n), 10))
+    .filter((n) => Number.isFinite(n) && n >= 1);
+  const existing = await listSocialActivityImages(id);
+  if (!indices.length || indices.length !== existing.length) {
+    throw new Error('图片顺序无效');
+  }
+  const existingSet = new Set(existing.map((img) => img.imageIndex));
+  for (const idx of indices) {
+    if (!existingSet.has(idx)) throw new Error('图片顺序无效');
+  }
+  const tempBase = 100000;
+  for (let i = 0; i < indices.length; i++) {
+    await query(
+      `UPDATE social_activity_images SET image_index = $1
+       WHERE activity_id = $2 AND image_index = $3`,
+      [tempBase + i, id, indices[i]]
+    );
+  }
+  for (let i = 0; i < indices.length; i++) {
+    await query(
+      `UPDATE social_activity_images SET image_index = $1
+       WHERE activity_id = $2 AND image_index = $3`,
+      [i + 1, id, tempBase + i]
+    );
+  }
 }
 
 async function listSocialActivityRegistrations(activityId, opts = {}) {
@@ -2269,16 +2956,31 @@ async function getSocialActivityRegistration(activityId, memberPhone) {
 }
 
 async function upsertSocialActivityRegistration(entry) {
+  await ensureSocialRegistrationColumns();
+  const feeFen = Math.max(0, parseInt(entry.fee_fen ?? entry.feeFen ?? 0, 10) || 0);
+  const paymentStatus = String(entry.payment_status ?? entry.paymentStatus ?? (feeFen > 0 ? 'pending' : 'none')).slice(0, 24);
+  const regStatus = String(entry.status ?? (feeFen > 0 && paymentStatus === 'pending' ? 'pending_payment' : 'registered')).slice(0, 24);
   const { rows } = await query(
     `INSERT INTO social_activity_registrations
-      (activity_id, member_id, member_name, member_phone, note, status, registered_at)
-     VALUES ($1, $2, $3, $4, $5, 'registered', NOW())
+      (activity_id, member_id, member_name, member_phone, note, group_id, group_name,
+       fee_fen, payment_status, payment_note, status, registered_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
      ON CONFLICT (activity_id, member_phone)
      DO UPDATE SET
        member_id = EXCLUDED.member_id,
        member_name = EXCLUDED.member_name,
        note = EXCLUDED.note,
-       status = 'registered',
+       group_id = EXCLUDED.group_id,
+       group_name = EXCLUDED.group_name,
+       fee_fen = EXCLUDED.fee_fen,
+       payment_status = CASE
+         WHEN social_activity_registrations.payment_status = 'paid' THEN social_activity_registrations.payment_status
+         ELSE EXCLUDED.payment_status
+       END,
+       status = CASE
+         WHEN social_activity_registrations.payment_status = 'paid' THEN 'registered'
+         ELSE EXCLUDED.status
+       END,
        registered_at = NOW()
      RETURNING *`,
     [
@@ -2287,20 +2989,514 @@ async function upsertSocialActivityRegistration(entry) {
       entry.member_name || '',
       entry.member_phone,
       entry.note || '',
+      entry.group_id || entry.groupId || '',
+      entry.group_name || entry.groupName || '',
+      feeFen,
+      paymentStatus,
+      entry.payment_note || entry.paymentNote || '',
+      regStatus,
     ]
   );
   return mapSocialRegistrationRow(rows[0]);
+}
+
+async function markSocialRegistrationPaid(activityId, registrationId, note = '') {
+  await ensureSocialRegistrationColumns();
+  const { rows } = await query(
+    `UPDATE social_activity_registrations
+     SET status = 'registered',
+         payment_status = 'paid',
+         paid_at = NOW(),
+         payment_note = COALESCE(NULLIF($3, ''), payment_note)
+     WHERE activity_id = $1 AND id = $2
+       AND status IN ('pending_payment', 'registered')
+     RETURNING *`,
+    [activityId, registrationId, String(note || '').slice(0, 200)]
+  );
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function getSocialActivityRegistrationById(registrationId) {
+  const id = parseInt(registrationId, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  await ensureSocialRegistrationColumns();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_registrations WHERE id = $1`,
+    [id]
+  );
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function ensureSocialActivityPayOrdersTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS social_activity_pay_orders (
+      out_trade_no TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL REFERENCES social_activities(activity_id) ON DELETE CASCADE,
+      registration_id INTEGER NOT NULL REFERENCES social_activity_registrations(id) ON DELETE CASCADE,
+      member_id TEXT,
+      member_phone TEXT NOT NULL DEFAULT '',
+      openid TEXT NOT NULL DEFAULT '',
+      fee_fen INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'created',
+      prepay_id TEXT NOT NULL DEFAULT '',
+      transaction_id TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      raw_notify JSONB,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      paid_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS idx_sapo_registration ON social_activity_pay_orders (registration_id);
+    CREATE INDEX IF NOT EXISTS idx_sapo_activity ON social_activity_pay_orders (activity_id);
+    CREATE INDEX IF NOT EXISTS idx_sapo_status ON social_activity_pay_orders (status);
+  `);
+  await query(`
+    ALTER TABLE social_activity_pay_orders
+      ADD COLUMN IF NOT EXISTS out_refund_no TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS refund_id TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS refund_fen INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS platform_fen INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS host_fen INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS settlement_status TEXT NOT NULL DEFAULT 'none',
+      ADD COLUMN IF NOT EXISTS profit_sharing_no TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS profit_sharing_id TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS settled_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS host_openid TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS profit_sharing BOOLEAN NOT NULL DEFAULT FALSE;
+  `);
+}
+
+function mapPayOrderRow(row) {
+  if (!row) return null;
+  return {
+    outTradeNo: row.out_trade_no,
+    activityId: row.activity_id,
+    registrationId: row.registration_id,
+    memberId: row.member_id || null,
+    memberPhone: row.member_phone || '',
+    openid: row.openid || '',
+    feeFen: row.fee_fen != null ? parseInt(row.fee_fen, 10) || 0 : 0,
+    status: row.status || 'created',
+    prepayId: row.prepay_id || '',
+    transactionId: row.transaction_id || '',
+    description: row.description || '',
+    rawNotify: row.raw_notify || null,
+    createdAt: row.created_at,
+    paidAt: row.paid_at || null,
+    outRefundNo: row.out_refund_no || '',
+    refundId: row.refund_id || '',
+    refundFen: row.refund_fen != null ? parseInt(row.refund_fen, 10) || 0 : 0,
+    refundedAt: row.refunded_at || null,
+    platformFen: row.platform_fen != null ? parseInt(row.platform_fen, 10) || 0 : 0,
+    hostFen: row.host_fen != null ? parseInt(row.host_fen, 10) || 0 : 0,
+    settlementStatus: row.settlement_status || 'none',
+    profitSharingNo: row.profit_sharing_no || '',
+    profitSharingId: row.profit_sharing_id || '',
+    settledAt: row.settled_at || null,
+    hostOpenid: row.host_openid || '',
+    profitSharing: !!row.profit_sharing,
+  };
+}
+
+async function createSocialActivityPayOrder(entry) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `INSERT INTO social_activity_pay_orders
+      (out_trade_no, activity_id, registration_id, member_id, member_phone, openid,
+       fee_fen, status, description, platform_fen, host_fen, profit_sharing, host_openid, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'created', $8, $9, $10, $11, $12, NOW())
+     RETURNING *`,
+    [
+      entry.outTradeNo || entry.out_trade_no,
+      entry.activityId || entry.activity_id,
+      entry.registrationId || entry.registration_id,
+      entry.memberId || entry.member_id || null,
+      entry.memberPhone || entry.member_phone || '',
+      entry.openid || '',
+      Math.max(0, parseInt(entry.feeFen ?? entry.fee_fen ?? 0, 10) || 0),
+      String(entry.description || '').slice(0, 120),
+      Math.max(0, parseInt(entry.platformFen ?? entry.platform_fen ?? 0, 10) || 0),
+      Math.max(0, parseInt(entry.hostFen ?? entry.host_fen ?? 0, 10) || 0),
+      !!(entry.profitSharing ?? entry.profit_sharing),
+      entry.hostOpenid || entry.host_openid || '',
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function updateSocialActivityPayOrder(outTradeNo, patch = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const fields = [];
+  const params = [];
+  const map = {
+    prepayId: 'prepay_id',
+    prepay_id: 'prepay_id',
+    status: 'status',
+    openid: 'openid',
+    transactionId: 'transaction_id',
+    transaction_id: 'transaction_id',
+  };
+  Object.entries(map).forEach(([key, col]) => {
+    if (patch[key] !== undefined) {
+      params.push(patch[key]);
+      fields.push(`${col} = $${params.length}`);
+    }
+  });
+  if (!fields.length) return getSocialActivityPayOrder(outTradeNo);
+  params.push(outTradeNo);
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders SET ${fields.join(', ')}
+     WHERE out_trade_no = $${params.length}
+     RETURNING *`,
+    params
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function getSocialActivityPayOrder(outTradeNo) {
+  const no = String(outTradeNo || '').trim();
+  if (!no) return null;
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders WHERE out_trade_no = $1`,
+    [no]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function findOpenPayOrderForRegistration(registrationId) {
+  const id = parseInt(registrationId, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders
+     WHERE registration_id = $1 AND status IN ('created', 'paying')
+     ORDER BY created_at DESC LIMIT 1`,
+    [id]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialActivityPayOrderPaid(outTradeNo, extras = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET status = 'paid',
+         paid_at = COALESCE(paid_at, NOW()),
+         transaction_id = COALESCE(NULLIF($2, ''), transaction_id),
+         raw_notify = COALESCE($3::jsonb, raw_notify),
+         settlement_status = CASE
+           WHEN settlement_status = 'none' AND host_fen > 0 THEN 'pending'
+           ELSE settlement_status
+         END
+     WHERE out_trade_no = $1
+     RETURNING *`,
+    [
+      outTradeNo,
+      String(extras.transactionId || extras.transaction_id || ''),
+      extras.rawNotify ? JSON.stringify(extras.rawNotify) : null,
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function findPaidPayOrderForRegistration(registrationId) {
+  const id = parseInt(registrationId, 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders
+     WHERE registration_id = $1 AND status = 'paid'
+     ORDER BY paid_at DESC NULLS LAST, created_at DESC
+     LIMIT 1`,
+    [id]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialActivityPayOrderRefunding(outTradeNo, patch = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET status = 'refunding',
+         out_refund_no = COALESCE(NULLIF($2, ''), out_refund_no),
+         refund_fen = COALESCE($3, refund_fen),
+         settlement_status = CASE
+           WHEN settlement_status IN ('pending', 'processing') THEN 'cancelled'
+           ELSE settlement_status
+         END
+     WHERE out_trade_no = $1 AND status IN ('paid', 'refunding')
+     RETURNING *`,
+    [
+      outTradeNo,
+      String(patch.outRefundNo || patch.out_refund_no || ''),
+      patch.refundFen != null ? parseInt(patch.refundFen, 10) || 0 : null,
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialActivityPayOrderRefunded(outTradeNo, extras = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET status = 'refunded',
+         refunded_at = COALESCE(refunded_at, NOW()),
+         refund_id = COALESCE(NULLIF($2, ''), refund_id),
+         out_refund_no = COALESCE(NULLIF($3, ''), out_refund_no),
+         refund_fen = COALESCE($4, refund_fen),
+         settlement_status = 'cancelled'
+     WHERE out_trade_no = $1
+     RETURNING *`,
+    [
+      outTradeNo,
+      String(extras.refundId || extras.refund_id || ''),
+      String(extras.outRefundNo || extras.out_refund_no || ''),
+      extras.refundFen != null ? parseInt(extras.refundFen, 10) || 0 : null,
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function closeSocialActivityPayOrder(outTradeNo) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET status = 'closed'
+     WHERE out_trade_no = $1 AND status IN ('created', 'paying')
+     RETURNING *`,
+    [outTradeNo]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function getSocialActivityPayOrderByRefundNo(outRefundNo) {
+  const no = String(outRefundNo || '').trim();
+  if (!no) return null;
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders WHERE out_refund_no = $1 LIMIT 1`,
+    [no]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function listPaidPayOrdersForSettlement(activityId) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders
+     WHERE activity_id = $1
+       AND status = 'paid'
+       AND settlement_status IN ('pending', 'failed')
+       AND host_fen > 0
+     ORDER BY paid_at ASC NULLS LAST, created_at ASC`,
+    [activityId]
+  );
+  return rows.map(mapPayOrderRow);
+}
+
+async function listPayOrdersByActivity(activityId) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT * FROM social_activity_pay_orders
+     WHERE activity_id = $1
+     ORDER BY created_at DESC`,
+    [activityId]
+  );
+  return rows.map(mapPayOrderRow);
+}
+
+async function markSocialActivityPayOrderSettling(outTradeNo, patch = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET settlement_status = 'processing',
+         profit_sharing_no = COALESCE(NULLIF($2, ''), profit_sharing_no),
+         host_openid = COALESCE(NULLIF($3, ''), host_openid)
+     WHERE out_trade_no = $1 AND status = 'paid'
+     RETURNING *`,
+    [
+      outTradeNo,
+      String(patch.profitSharingNo || patch.profit_sharing_no || ''),
+      String(patch.hostOpenid || patch.host_openid || ''),
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialActivityPayOrderSettled(outTradeNo, extras = {}) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET settlement_status = 'settled',
+         settled_at = COALESCE(settled_at, NOW()),
+         profit_sharing_id = COALESCE(NULLIF($2, ''), profit_sharing_id),
+         profit_sharing_no = COALESCE(NULLIF($3, ''), profit_sharing_no)
+     WHERE out_trade_no = $1
+     RETURNING *`,
+    [
+      outTradeNo,
+      String(extras.profitSharingId || extras.profit_sharing_id || ''),
+      String(extras.profitSharingNo || extras.profit_sharing_no || ''),
+    ]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialActivityPayOrderSettleFailed(outTradeNo, note = '') {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `UPDATE social_activity_pay_orders
+     SET settlement_status = 'failed',
+         description = CASE
+           WHEN $2 <> '' THEN LEFT(description || ' |结算失败:' || $2, 200)
+           ELSE description
+         END
+     WHERE out_trade_no = $1
+     RETURNING *`,
+    [outTradeNo, String(note || '').slice(0, 80)]
+  );
+  return mapPayOrderRow(rows[0]);
+}
+
+async function markSocialRegistrationRefunded(activityId, registrationId, note = '') {
+  await ensureSocialRegistrationColumns();
+  const { rows } = await query(
+    `UPDATE social_activity_registrations
+     SET status = 'cancelled',
+         payment_status = 'refunded',
+         payment_note = COALESCE(NULLIF($3, ''), payment_note)
+     WHERE activity_id = $1 AND id = $2
+     RETURNING *`,
+    [activityId, registrationId, String(note || '').slice(0, 200)]
+  );
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function getActivitySettlementSummary(activityId) {
+  await ensureSocialActivityPayOrdersTable();
+  const { rows } = await query(
+    `SELECT
+       COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_count,
+       COALESCE(SUM(fee_fen) FILTER (WHERE status = 'paid'), 0)::int AS paid_fen,
+       COALESCE(SUM(host_fen) FILTER (WHERE status = 'paid' AND settlement_status IN ('pending','failed')), 0)::int AS pending_host_fen,
+       COALESCE(SUM(host_fen) FILTER (WHERE settlement_status = 'settled'), 0)::int AS settled_host_fen,
+       COALESCE(SUM(platform_fen) FILTER (WHERE status = 'paid'), 0)::int AS platform_fen,
+       COALESCE(SUM(refund_fen) FILTER (WHERE status = 'refunded'), 0)::int AS refunded_fen,
+       COUNT(*) FILTER (WHERE settlement_status = 'pending')::int AS pending_count
+     FROM social_activity_pay_orders
+     WHERE activity_id = $1`,
+    [activityId]
+  );
+  const row = rows[0] || {};
+  return {
+    paidCount: row.paid_count || 0,
+    paidFen: row.paid_fen || 0,
+    pendingHostFen: row.pending_host_fen || 0,
+    settledHostFen: row.settled_host_fen || 0,
+    platformFen: row.platform_fen || 0,
+    refundedFen: row.refunded_fen || 0,
+    pendingCount: row.pending_count || 0,
+  };
 }
 
 async function cancelSocialActivityRegistration(activityId, memberPhone) {
   const { rows } = await query(
     `UPDATE social_activity_registrations
      SET status = 'cancelled'
-     WHERE activity_id = $1 AND member_phone = $2 AND status = 'registered'
+     WHERE activity_id = $1 AND member_phone = $2 AND status IN ('registered', 'pending_payment')
      RETURNING *`,
     [activityId, memberPhone]
   );
   return mapSocialRegistrationRow(rows[0]);
+}
+
+async function getSocialActivityRegistrationByMemberId(activityId, memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return null;
+  const { rows } = await query(
+    `SELECT * FROM social_activity_registrations
+     WHERE activity_id = $1 AND member_id = $2 AND status IN ('registered', 'pending_payment')
+     ORDER BY registered_at DESC LIMIT 1`,
+    [activityId, id]
+  );
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function cancelSocialActivityRegistrationByMemberId(activityId, memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return null;
+  const { rows } = await query(
+    `UPDATE social_activity_registrations
+     SET status = 'cancelled'
+     WHERE activity_id = $1 AND member_id = $2 AND status IN ('registered', 'pending_payment')
+     RETURNING *`,
+    [activityId, id]
+  );
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function confirmSocialActivityCheckIn(activityId, { memberId, memberPhone } = {}) {
+  const id = String(memberId || '').trim();
+  const phone = String(memberPhone || '').trim();
+  let rows;
+  if (id) {
+    ({ rows } = await query(
+      `UPDATE social_activity_registrations
+       SET checked_in_at = COALESCE(checked_in_at, NOW())
+       WHERE activity_id = $1 AND member_id = $2 AND status = 'registered'
+       RETURNING *`,
+      [activityId, id]
+    ));
+  } else if (phone) {
+    ({ rows } = await query(
+      `UPDATE social_activity_registrations
+       SET checked_in_at = COALESCE(checked_in_at, NOW())
+       WHERE activity_id = $1 AND member_phone = $2 AND status = 'registered'
+       RETURNING *`,
+      [activityId, phone]
+    ));
+  } else {
+    return null;
+  }
+  return mapSocialRegistrationRow(rows[0]);
+}
+
+async function listSocialActivityRegistrationsByMemberId(memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return [];
+  const { rows } = await query(
+    `SELECT r.*,
+            a.title,
+            a.start_at,
+            a.end_at,
+            a.location,
+            a.category,
+            a.description,
+            a.cover_image,
+            a.max_participants,
+            a.status AS activity_status,
+            (SELECT COUNT(*)::int FROM social_activity_registrations r2
+             WHERE r2.activity_id = a.activity_id AND r2.status IN ('registered', 'pending_payment')) AS registration_count
+     FROM social_activity_registrations r
+     JOIN social_activities a ON a.activity_id = r.activity_id
+     WHERE r.member_id = $1 AND r.status IN ('registered', 'pending_payment')
+     ORDER BY a.start_at DESC`,
+    [id]
+  );
+  return rows.map((row) => ({
+    ...mapSocialRegistrationRow(row),
+    activityTitle: row.title,
+    activityStartAt: row.start_at,
+    activityEndAt: row.end_at || null,
+    activityLocation: row.location || '',
+    activityCategory: row.category || '',
+    activityDescription: row.description || '',
+    activityCoverImage: row.cover_image || '',
+    activityMaxParticipants: row.max_participants || 0,
+    activityStatus: row.activity_status || '',
+    registrationCount: row.registration_count || 0,
+  }));
 }
 
 async function listSocialActivitiesByCreatorPhone(phone) {
@@ -2333,10 +3529,21 @@ async function listSocialActivitiesByCreatorMemberId(memberId) {
 
 async function listSocialActivityRegistrationsByPhone(phone) {
   const { rows } = await query(
-    `SELECT r.*, a.title, a.start_at, a.location, a.status AS activity_status
+    `SELECT r.*,
+            a.title,
+            a.start_at,
+            a.end_at,
+            a.location,
+            a.category,
+            a.description,
+            a.cover_image,
+            a.max_participants,
+            a.status AS activity_status,
+            (SELECT COUNT(*)::int FROM social_activity_registrations r2
+             WHERE r2.activity_id = a.activity_id AND r2.status IN ('registered', 'pending_payment')) AS registration_count
      FROM social_activity_registrations r
      JOIN social_activities a ON a.activity_id = r.activity_id
-     WHERE r.member_phone = $1 AND r.status = 'registered'
+     WHERE r.member_phone = $1 AND r.status IN ('registered', 'pending_payment')
      ORDER BY a.start_at DESC`,
     [phone]
   );
@@ -2344,9 +3551,537 @@ async function listSocialActivityRegistrationsByPhone(phone) {
     ...mapSocialRegistrationRow(row),
     activityTitle: row.title,
     activityStartAt: row.start_at,
+    activityEndAt: row.end_at || null,
     activityLocation: row.location || '',
-    activityStatus: row.activity_status,
+    activityCategory: row.category || '',
+    activityDescription: row.description || '',
+    activityCoverImage: row.cover_image || '',
+    activityMaxParticipants: row.max_participants || 0,
+    activityStatus: row.activity_status || '',
+    registrationCount: row.registration_count || 0,
   }));
+}
+
+async function insertMemberChatInsight(row) {
+  const {
+    memberId,
+    sessionId,
+    source,
+    summary,
+    tags,
+    moodThemes,
+    moodSentiment,
+    partnerHints,
+    socialPrefs,
+    rawExcerpt,
+    confidence,
+  } = row || {};
+
+  const { rows } = await query(
+    `INSERT INTO member_chat_insights (
+      member_id, session_id, source, summary, tags, mood_themes, mood_sentiment,
+      partner_hints, social_prefs, raw_excerpt, confidence
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    RETURNING *`,
+    [
+      memberId,
+      sessionId || null,
+      source || 'coal_chat',
+      summary || '',
+      JSON.stringify(tags || []),
+      JSON.stringify(moodThemes || []),
+      moodSentiment == null ? null : Number(moodSentiment),
+      JSON.stringify(partnerHints || []),
+      JSON.stringify(socialPrefs || []),
+      rawExcerpt || '',
+      confidence == null ? null : Number(confidence),
+    ]
+  );
+  return mapChatInsightRow(rows[0]);
+}
+
+function mapChatInsightRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    sessionId: row.session_id,
+    source: row.source,
+    summary: row.summary,
+    tags: row.tags || [],
+    moodThemes: row.mood_themes || [],
+    moodSentiment: row.mood_sentiment,
+    partnerHints: row.partner_hints || [],
+    socialPrefs: row.social_prefs || [],
+    rawExcerpt: row.raw_excerpt,
+    confidence: row.confidence,
+    createdAt: row.created_at,
+  };
+}
+
+async function listRecentChatInsights(memberId, limit = 3) {
+  const lim = Math.min(10, Math.max(1, parseInt(limit, 10) || 3));
+  const { rows } = await query(
+    `SELECT * FROM member_chat_insights
+     WHERE member_id = $1
+     ORDER BY created_at DESC
+     LIMIT $2`,
+    [memberId, lim]
+  );
+  return rows.map(mapChatInsightRow);
+}
+
+async function listMemberChatInsights(memberId, limit = 20) {
+  return listRecentChatInsights(memberId, limit);
+}
+
+function mapCoalChatMessageRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    phone: row.phone || '',
+    role: row.role,
+    content: row.content,
+    createdAt: row.created_at,
+  };
+}
+
+async function insertCoalChatMessage(row) {
+  const { memberId, phone, role, content } = row || {};
+  const normalizedRole = role === 'user' ? 'user' : 'assistant';
+  const { rows } = await query(
+    `INSERT INTO coal_chat_messages (member_id, phone, role, content)
+     VALUES ($1,$2,$3,$4)
+     RETURNING *`,
+    [memberId || null, phone || '', normalizedRole, String(content || '').trim()]
+  );
+  return mapCoalChatMessageRow(rows[0]);
+}
+
+async function listCoalChatMessages(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const limit = Math.min(300, Math.max(1, parseInt(opts.limit, 10) || 80));
+  const since = opts.since ? new Date(opts.since) : null;
+  if (!memberId && !phone) return [];
+
+  let where = '';
+  const params = [];
+  if (memberId) {
+    params.push(memberId);
+    where += `(member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      where += ` OR phone = $${params.length}`;
+    }
+    where += ')';
+  } else {
+    params.push(phone);
+    where += `phone = $${params.length}`;
+  }
+  if (since && !Number.isNaN(since.getTime())) {
+    params.push(since);
+    where += ` AND created_at >= $${params.length}`;
+  }
+
+  params.push(limit);
+  const sql = `
+    SELECT * FROM (
+      SELECT * FROM coal_chat_messages
+      WHERE ${where}
+      ORDER BY created_at DESC
+      LIMIT $${params.length}
+    ) recent
+    ORDER BY created_at ASC`;
+
+  const { rows } = await query(sql, params);
+  return rows.map(mapCoalChatMessageRow);
+}
+
+async function countCoalChatUserMessagesSince(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const since = opts.since ? new Date(opts.since) : null;
+  if (!memberId && !phone) return 0;
+  if (!since || Number.isNaN(since.getTime())) return 0;
+
+  let sql = `SELECT COUNT(*)::int AS cnt FROM coal_chat_messages WHERE role = 'user' AND created_at >= $1 AND (`;
+  const params = [since];
+  if (memberId) {
+    params.push(memberId);
+    sql += `member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  sql += ')';
+
+  const { rows } = await query(sql, params);
+  return rows[0] && rows[0].cnt != null ? parseInt(rows[0].cnt, 10) : 0;
+}
+
+function mapChatPromptUsageRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    memberId: row.member_id || '',
+    phone: row.phone || '',
+    dayKey: row.day_key,
+    usedAt: row.used_at,
+  };
+}
+
+async function getChatPromptUsage(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const dayKey = opts.dayKey ? String(opts.dayKey).trim() : '';
+  if (!dayKey || (!memberId && !phone)) return null;
+
+  let sql = `SELECT * FROM coal_chat_prompt_usage WHERE day_key = $1 AND (`;
+  const params = [dayKey];
+  if (memberId) {
+    params.push(memberId);
+    sql += `member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  sql += ') ORDER BY used_at DESC LIMIT 1';
+
+  const { rows } = await query(sql, params);
+  return mapChatPromptUsageRow(rows[0]);
+}
+
+async function markChatPromptUsed(opts = {}) {
+  const memberIdRaw = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const dayKey = opts.dayKey ? String(opts.dayKey).trim() : '';
+  if (!dayKey || (!memberIdRaw && !phone)) {
+    return { error: '缺少用户身份或周期标识' };
+  }
+
+  let memberId = memberIdRaw || '';
+  if (memberId) {
+    const member = await findMemberById(memberId);
+    if (!member) memberId = '';
+  }
+  if (!memberId && !phone) {
+    return { error: '缺少有效用户身份' };
+  }
+
+  const existing = await getChatPromptUsage({ memberId, phone, dayKey });
+  if (existing) {
+    return { ok: true, used: true, alreadyUsed: true, usage: existing };
+  }
+
+  const { rows } = await query(
+    `INSERT INTO coal_chat_prompt_usage (member_id, phone, day_key)
+     VALUES ($1,$2,$3)
+     RETURNING *`,
+    [memberId || null, phone || '', dayKey]
+  );
+  return { ok: true, used: true, alreadyUsed: false, usage: mapChatPromptUsageRow(rows[0]) };
+}
+
+async function findCoalAppUserRow(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  if (!memberId && !phone) return null;
+  if (memberId) {
+    const { rows } = await query(
+      `SELECT * FROM coal_app_users WHERE member_id = $1 ORDER BY updated_at DESC LIMIT 1`,
+      [memberId]
+    );
+    if (rows[0]) return rows[0];
+  }
+  if (phone) {
+    const { rows } = await query(
+      `SELECT * FROM coal_app_users WHERE phone = $1 ORDER BY updated_at DESC LIMIT 1`,
+      [phone]
+    );
+    return rows[0] || null;
+  }
+  return null;
+}
+
+async function linkCoalAppUserMember(userId, memberId) {
+  const id = parseInt(userId, 10);
+  const mid = String(memberId || '').trim();
+  if (!id || !mid) return null;
+  const { rows } = await query(
+    `UPDATE coal_app_users SET member_id = $2, updated_at = NOW() WHERE id = $1 RETURNING *`,
+    [id, mid]
+  );
+  return rows[0] || null;
+}
+
+async function updateCoalAppUserGrowth(userId, coalLevel, coalXp) {
+  const id = parseInt(userId, 10);
+  if (!id) return null;
+  const level = Math.max(1, parseInt(coalLevel, 10) || 1);
+  const xp = Math.max(0, Math.min(99, parseInt(coalXp, 10) || 0));
+  const { rows } = await query(
+    `UPDATE coal_app_users SET coal_level = $2, coal_xp = $3, updated_at = NOW() WHERE id = $1 RETURNING *`,
+    [id, level, xp]
+  );
+  return rows[0] || null;
+}
+
+async function insertCoalXpLog(row) {
+  const memberId = row?.memberId ? String(row.memberId).trim() : '';
+  const phone = row?.phone ? String(row.phone).trim() : '';
+  const eventType = String(row?.eventType || '').trim();
+  const refId = String(row?.refId || '').trim() || 'default';
+  const xp = Math.max(0, parseInt(row?.xp, 10) || 0);
+  if (!eventType) return null;
+  const { rows } = await query(
+    `INSERT INTO coal_xp_logs (member_id, phone, event_type, ref_id, xp)
+     VALUES ($1,$2,$3,$4,$5)
+     RETURNING *`,
+    [memberId || null, phone || '', eventType, refId, xp]
+  );
+  return rows[0] || null;
+}
+
+async function findCoalXpLog(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const eventType = String(opts.eventType || '').trim();
+  const refId = String(opts.refId || '').trim();
+  if (!eventType || !refId || (!memberId && !phone)) return null;
+
+  let sql = `SELECT * FROM coal_xp_logs WHERE event_type = $1 AND ref_id = $2 AND (`;
+  const params = [eventType, refId];
+  if (memberId) {
+    params.push(memberId);
+    sql += `member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  sql += ') ORDER BY created_at DESC LIMIT 1';
+  const { rows } = await query(sql, params);
+  return rows[0] || null;
+}
+
+async function sumCoalXpSince(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const eventType = String(opts.eventType || '').trim();
+  const since = opts.since ? new Date(opts.since) : null;
+  if (!eventType || (!memberId && !phone) || !since || Number.isNaN(since.getTime())) return 0;
+
+  let sql = `SELECT COALESCE(SUM(xp), 0)::int AS total FROM coal_xp_logs
+    WHERE event_type = $1 AND created_at >= $2 AND (`;
+  const params = [eventType, since];
+  if (memberId) {
+    params.push(memberId);
+    sql += `member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  sql += ')';
+  const { rows } = await query(sql, params);
+  return rows[0]?.total ?? 0;
+}
+
+function mapFortuneLogRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    phone: row.phone || '',
+    mood: row.mood || '',
+    title: row.title || '',
+    luckRate: row.luck_rate,
+    description: row.description || '',
+    suggestion: row.suggestion || '',
+    createdAt: row.created_at,
+  };
+}
+
+async function insertFortuneLog(row) {
+  const { memberId, phone, mood, title, luckRate, description, suggestion } = row || {};
+  const { rows } = await query(
+    `INSERT INTO member_fortune_logs
+      (member_id, phone, mood, title, luck_rate, description, suggestion)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     RETURNING *`,
+    [
+      memberId || null,
+      phone || '',
+      mood || '',
+      title || '',
+      Math.max(0, Math.min(100, parseInt(luckRate, 10) || 0)),
+      description || '',
+      suggestion || '',
+    ]
+  );
+  return mapFortuneLogRow(rows[0]);
+}
+
+async function getFortuneLogSince(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const since = opts.since ? new Date(opts.since) : null;
+  if (!memberId && !phone) return null;
+  if (!since || Number.isNaN(since.getTime())) return null;
+
+  let sql = `SELECT * FROM member_fortune_logs WHERE created_at >= $1 AND (`;
+  const params = [since];
+  if (memberId) {
+    params.push(memberId);
+    sql += `member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  sql += ') ORDER BY created_at DESC LIMIT 1';
+
+  const { rows } = await query(sql, params);
+  return mapFortuneLogRow(rows[0]);
+}
+
+async function listMemberFortuneLogs(opts = {}) {
+  const memberId = opts.memberId ? String(opts.memberId).trim() : '';
+  const phone = opts.phone ? String(opts.phone).trim() : '';
+  const limit = Math.min(100, Math.max(1, parseInt(opts.limit, 10) || 30));
+  if (!memberId && !phone) return [];
+
+  let sql = `SELECT * FROM member_fortune_logs WHERE `;
+  const params = [];
+  if (memberId) {
+    params.push(memberId);
+    sql += `(member_id = $${params.length}`;
+    if (phone) {
+      params.push(phone);
+      sql += ` OR phone = $${params.length}`;
+    }
+    sql += ')';
+  } else {
+    params.push(phone);
+    sql += `phone = $${params.length}`;
+  }
+  params.push(limit);
+  sql += ` ORDER BY created_at DESC LIMIT $${params.length}`;
+
+  const { rows } = await query(sql, params);
+  return rows.map(mapFortuneLogRow);
+}
+
+function mapAppSuggestionRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    memberName: row.member_name || '',
+    phone: row.phone || '',
+    content: row.content,
+    aiResponse: row.ai_response,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+async function insertAppSuggestion(row) {
+  const { memberId, phone, content, aiResponse, status } = row || {};
+  const { rows } = await query(
+    `INSERT INTO app_suggestions (member_id, phone, content, ai_response, status)
+     VALUES ($1,$2,$3,$4,$5)
+     RETURNING *`,
+    [
+      memberId || null,
+      phone || '',
+      content,
+      aiResponse || '',
+      status || 'new',
+    ]
+  );
+  return mapAppSuggestionRow(rows[0]);
+}
+
+async function listAppSuggestions(opts = {}) {
+  const { memberId, status, since, limit = 20, offset = 0 } = opts;
+  const params = [];
+  const conds = [];
+  if (memberId) {
+    params.push(memberId);
+    conds.push(`s.member_id = $${params.length}`);
+  }
+  if (status) {
+    params.push(status);
+    conds.push(`s.status = $${params.length}`);
+  }
+  if (since) {
+    params.push(since);
+    conds.push(`s.created_at >= $${params.length}::timestamptz`);
+  }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const lim = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+  const off = Math.max(0, parseInt(offset, 10) || 0);
+
+  const countSql = `SELECT COUNT(*)::int AS c FROM app_suggestions s ${where}`;
+  const { rows: countRows } = await query(countSql, params);
+  const total = countRows[0]?.c ?? 0;
+
+  params.push(lim, off);
+  const { rows } = await query(
+    `SELECT s.*, m.profile->>'name' AS member_name
+     FROM app_suggestions s
+     LEFT JOIN members m ON m.member_id = s.member_id
+     ${where}
+     ORDER BY s.created_at DESC
+     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+    params
+  );
+  return { items: rows.map(mapAppSuggestionRow), total };
+}
+
+async function countAppSuggestions(opts = {}) {
+  const { status, since } = opts;
+  const params = [];
+  const conds = [];
+  if (status) {
+    params.push(status);
+    conds.push(`status = $${params.length}`);
+  }
+  if (since) {
+    params.push(since);
+    conds.push(`created_at >= $${params.length}::timestamptz`);
+  }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const { rows } = await query(`SELECT COUNT(*)::int AS c FROM app_suggestions ${where}`, params);
+  return rows[0]?.c ?? 0;
+}
+
+async function updateAppSuggestionStatus(id, status) {
+  const { rows } = await query(
+    `UPDATE app_suggestions SET status = $2 WHERE id = $1 RETURNING *`,
+    [id, status]
+  );
+  return mapAppSuggestionRow(rows[0]);
 }
 
 module.exports = {
@@ -2362,9 +4097,17 @@ module.exports = {
   listMembersRaw,
   findMemberById,
   findMemberByPhone,
+  findMemberByWechatOpenid,
+  findAppUserByUserId,
+  findAppUserByMemberId,
+  findAppUserByOpenid,
+  findAppUserByPhone,
+  upsertAppUser,
+  touchAppUserLogin,
   findMembersByPhoneSuffix,
   findMembersByIdSuffix,
   upsertMember,
+  allocateMemberNo,
   replaceAllMembers,
   deleteMemberById,
   listDatesRaw,
@@ -2395,6 +4138,7 @@ module.exports = {
   verifyEventNumberPhone,
   listMemberPhotos,
   listFirstMemberPhotos,
+  listFirstMemberPhotosForIds,
   insertMemberVerification,
   hasMemberVerificationToday,
   listMemberVerifications,
@@ -2430,12 +4174,14 @@ module.exports = {
   listTuesdayMatchResultsForMember,
   hasTuesdayMatchResults,
   listTuesdayMatchResults,
+  getTuesdayMatchPairRank,
   listTuesdayMatchHistoricalPairKeys,
   listTuesdayMatchBlockedPairKeys,
   upsertTuesdayMatchPairExclusion,
   tuesdayMatchPairKey,
   getTuesdayMatchFeedback,
   getTuesdayMatchFeedbackById,
+  deleteTuesdayMatchFeedbacks,
   upsertTuesdayMatchFeedback,
   listTuesdayMatchFeedbacks,
   listTuesdayMatchComplaints,
@@ -2462,4 +4208,54 @@ module.exports = {
   listSocialActivitiesByCreatorMemberId,
   listSocialActivityRegistrationsByPhone,
   countSocialActivityRegistrations,
+  ensureSocialRegistrationColumns,
+  countRegistrationsByGroup,
+  listRegistrationMembersByGroup,
+  markSocialRegistrationPaid,
+  getSocialActivityRegistrationById,
+  ensureSocialActivityPayOrdersTable,
+  createSocialActivityPayOrder,
+  updateSocialActivityPayOrder,
+  getSocialActivityPayOrder,
+  findOpenPayOrderForRegistration,
+  markSocialActivityPayOrderPaid,
+  findPaidPayOrderForRegistration,
+  markSocialActivityPayOrderRefunding,
+  markSocialActivityPayOrderRefunded,
+  closeSocialActivityPayOrder,
+  getSocialActivityPayOrderByRefundNo,
+  listPaidPayOrdersForSettlement,
+  listPayOrdersByActivity,
+  markSocialActivityPayOrderSettling,
+  markSocialActivityPayOrderSettled,
+  markSocialActivityPayOrderSettleFailed,
+  markSocialRegistrationRefunded,
+  getActivitySettlementSummary,
+  getSocialActivityRegistrationByMemberId,
+  cancelSocialActivityRegistrationByMemberId,
+  confirmSocialActivityCheckIn,
+  listSocialActivityRegistrationsByMemberId,
+  listSocialActivityImages,
+  reorderSocialActivityImages,
+  insertMemberChatInsight,
+  listRecentChatInsights,
+  listMemberChatInsights,
+  insertCoalChatMessage,
+  listCoalChatMessages,
+  countCoalChatUserMessagesSince,
+  getChatPromptUsage,
+  markChatPromptUsed,
+  findCoalAppUserRow,
+  linkCoalAppUserMember,
+  updateCoalAppUserGrowth,
+  insertCoalXpLog,
+  findCoalXpLog,
+  sumCoalXpSince,
+  insertFortuneLog,
+  getFortuneLogSince,
+  listMemberFortuneLogs,
+  insertAppSuggestion,
+  listAppSuggestions,
+  countAppSuggestions,
+  updateAppSuggestionStatus,
 };

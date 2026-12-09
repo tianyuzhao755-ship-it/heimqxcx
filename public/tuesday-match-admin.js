@@ -1,5 +1,5 @@
 (function () {
-  const TDM_ADMIN_ASSET_V = 18;
+  const TDM_ADMIN_ASSET_V = 20;
   const assetKey = 'tdmAdminAssetV';
   if (window.AdminEmbed?.isEmbed?.()) {
     const params = new URLSearchParams(location.search);
@@ -137,7 +137,7 @@
 
   function filteredPairs() {
     return filterByQuery(pairRows, filters.pairs, (p) => [
-      p.nameA, p.nameB, p.wechatA, p.wechatB, p.score, p.matchKindLabel,
+      p.meetNo, p.pairRank, p.nameA, p.nameB, p.wechatA, p.wechatB, p.score, p.matchKindLabel,
       p.mutualConsentLabel, ...(p.reasons || []),
     ].join(' '));
   }
@@ -379,7 +379,7 @@
       if (fb.interestedPoints) html += `<span class="hint">亮点：${esc(fb.interestedPoints)}</span>`;
       if (fb.concernPoints) html += `<span class="hint">顾虑：${esc(fb.concernPoints)}</span>`;
     } else {
-      html += '<span class="hint">待填写约会反馈</span>';
+      html += '<span class="hint">待填写派对反馈</span>';
     }
     return html;
   }
@@ -552,10 +552,16 @@
     if (empty) empty.hidden = true;
     body.innerHTML = info.slice.map((p) => {
       const reasons = (p.reasons || []).map((r) => `<li>${esc(r)}</li>`).join('');
+      const reasonsA = (p.reasonsA || []).map((r) => `<li>${esc(r)}</li>`).join('');
+      const reasonsB = (p.reasonsB || []).map((r) => `<li>${esc(r)}</li>`).join('');
+      const aiCount = (p.reasonsA || []).length + (p.reasonsB || []).length;
       const pairId = String(p.id);
       const checked = pairSelected.has(pairId) ? ' checked' : '';
+      const meetNo = p.meetNo
+        || (p.pairRank != null ? `#${String(p.pairRank).padStart(2, '0')}` : '—');
       return `<tr>
         <td class="tdm-check-col"><input type="checkbox" class="pair-check" data-id="${esc(pairId)}" aria-label="选择 ${esc(p.nameA)} 与 ${esc(p.nameB)}"${checked}></td>
+        <td><span class="tdm-meet-no" title="煤球座位号（与小程序一致）">${esc(meetNo)}</span></td>
         <td>${kindBadge(p)}</td>
         <td>${esc(p.nameA)}</td>
         <td>${formatWechatCell(p.wechatA)}</td>
@@ -565,7 +571,17 @@
         <td>${mutualBadge(p)}</td>
         <td class="tdm-feedback-cell">${formatFeedbackCell(p.feedbackA)}</td>
         <td class="tdm-feedback-cell">${formatFeedbackCell(p.feedbackB)}</td>
-        <td><details class="tdm-reason-details"><summary>查看 ${(p.reasons || []).length} 条</summary><ul class="tdm-reason-list">${reasons}</ul></details></td>
+        <td class="tdm-fit-ai">
+          <details open>
+            <summary>AI ${aiCount || (p.reasons || []).length} 条</summary>
+            <div class="tdm-fit-person"><strong>${esc(p.nameA)}</strong><ul>${reasonsA || '<li class="hint">—</li>'}</ul></div>
+            <div class="tdm-fit-person"><strong>${esc(p.nameB)}</strong><ul>${reasonsB || '<li class="hint">—</li>'}</ul></div>
+          </details>
+          <details class="tdm-reason-details" style="margin-top:6px">
+            <summary>查看 ${(p.reasons || []).length} 条明细</summary>
+            <ul class="tdm-reason-list">${reasons}</ul>
+          </details>
+        </td>
       </tr>`;
     }).join('');
 
@@ -648,13 +664,13 @@
       if (mutualCount > 0) parts.push(`双方同意 ${mutualCount} 对`);
       const pendingComplaints = s.complaintsPending ?? (data.complaints || []).filter((c) => c.complaintStatus === 'pending_review').length;
       if (pendingComplaints > 0) parts.push(`举报待审 ${pendingComplaints}`);
-      if (data.canAutoRunMatch === false) parts.push('系统自动匹配：周一 23:00 – 周二 9:00');
+      if (data.canAutoRunMatch === false) parts.push('系统自动匹配：周一 23:00 – 周二 8:00');
       hint.textContent = parts.join(' · ');
     }
     if (btnRun) {
       btnRun.disabled = false;
       btnRun.title = data.canAutoRunMatch === false
-        ? '可随时手动匹配；系统自动匹配仅在周一 23:00 – 周二 9:00'
+        ? '可随时手动匹配；系统自动匹配仅在周一 23:00 – 周二 8:00'
         : '手动执行匹配（系统亦会在计算窗口自动匹配）';
     }
 
@@ -990,7 +1006,7 @@
     const rerun = $('kpiPairs')?.textContent !== '0';
     const msg = rerun
       ? `将按「灵魂同频评分 + TOP1 优先 + 综合分补缺（≥55）」规则重新匹配 ${wk}，现有配对会被覆盖。继续？`
-      : `确认为 ${wk} 执行周二匹配（硬性35+测评35+偏好15+心情15，硬条件柔性计分）？`;
+      : `确认为 ${wk} 执行周五专场（硬性35+测评35+偏好15+心情15，硬条件柔性计分）？`;
     if (!confirm(msg)) return;
 
     $('btnRunMatch').disabled = true;

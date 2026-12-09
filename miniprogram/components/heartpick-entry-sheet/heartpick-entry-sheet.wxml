@@ -1,0 +1,64 @@
+<view
+  wx:if="{{visible}}"
+  class="hp-entry-mask {{anim}} {{keyboardOpen ? 'keyboard-open' : ''}}"
+  style="{{sheetStyle}};{{maskPadStyle}}"
+  catchtap="onMaskTap"
+  catchtouchmove="noop"
+>
+  <view class="hp-entry-panel" catchtap="noop">
+    <view class="hp-entry-card">
+      <view class="hp-entry-header {{keyboardOpen ? 'compact' : ''}}">
+        <view class="hp-entry-kicker">COAL PARTNER</view>
+        <text class="hp-entry-title">煤球伙伴</text>
+        <text wx:if="{{!keyboardOpen}}" class="hp-entry-sub">输入线下活动 ID，或扫描现场二维码进入</text>
+        <view class="hp-entry-close" catchtap="onCloseTap" aria-role="button" aria-label="关闭">×</view>
+      </view>
+
+      <view class="hp-entry-body {{keyboardOpen ? 'compact' : ''}}">
+        <text class="hp-entry-label">本次线下活动 ID</text>
+        <view class="hp-entry-field">
+          <input
+            class="hp-entry-input"
+            type="text"
+            maxlength="32"
+            placeholder="请输入线下活动 ID"
+            value="{{draftEventId}}"
+            adjust-position="{{false}}"
+            hold-keyboard="{{true}}"
+            cursor-spacing="24"
+            bindinput="onDraftEventIdInput"
+            bindfocus="onInputFocus"
+            bindblur="onInputBlur"
+            confirm-type="done"
+            bindconfirm="onConfirmEventId"
+          />
+          <view
+            class="hp-entry-scan {{entryBusy ? 'disabled' : ''}}"
+            catchtap="onScanEventQr"
+            aria-role="button"
+            aria-label="扫码填入活动 ID"
+          >
+            <view class="scan-badge-icon" aria-hidden="true">
+              <view class="scan-corner tl" />
+              <view class="scan-corner tr" />
+              <view class="scan-corner bl" />
+              <view class="scan-corner br" />
+              <view class="scan-line" />
+            </view>
+          </view>
+        </view>
+        <text class="hp-entry-error" wx:if="{{eventIdError}}">{{eventIdError}}</text>
+
+        <view
+          class="btn-primary hp-entry-btn {{entryBusy ? 'disabled' : ''}}"
+          bindtap="onConfirmEventId"
+        >{{entryBusy ? '校验中…' : '进入选伙伴'}}</view>
+
+        <view wx:if="{{!keyboardOpen}}" class="hp-entry-tips">
+          <text class="hp-entry-tip text-muted">活动 ID 由主理人现场公布或二维码提供</text>
+          <text class="hp-entry-tip text-muted">ID 不正确或未开放将无法进入</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

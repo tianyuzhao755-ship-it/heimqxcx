@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js?v=20260708-132528" data-admin-page="member-manage"></script>
+  <title>相亲会员管理平台 · 嘿！煤球</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css?v=20260716-coal-chat-thread">
+  <link rel="stylesheet" href="member-features.css?v=20261106-auth2">
+  <link rel="stylesheet" href="meiqiu-social-report.css?v=20260708-132528">
+</head>
+<body class="mq-admin mq-manage" data-admin-page="member-manage">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+  <div class="container mq-manage-wrap">
+
+    <div class="mq-admin-intro">
+      <h1 class="mq-admin-title">相亲会员 · 管理平台</h1>
+      <p>资料管理 · 有效期 · 派对 · 智能匹配</p>
+      <div id="adminNavMount"></div>
+    </div>
+
+    <div id="manageMain" hidden>
+      <nav class="mq-tabs" id="tabNav">
+        <button type="button" class="mq-tab on" data-tab="dashboard">概览</button>
+        <button type="button" class="mq-tab" data-tab="members">会员库</button>
+        <button type="button" class="mq-tab" data-tab="live">现场录入</button>
+        <button type="button" class="mq-tab mq-tab-sub" data-tab="benefits">会员权益</button>
+        <button type="button" class="mq-tab" data-tab="dates">派对管理<span class="mq-tab-badge hidden" id="badgeTabDates" aria-hidden="true">0</span></button>
+        <button type="button" class="mq-tab" data-tab="match">匹配</button>
+      </nav>
+
+      <!-- 概览 -->
+      <section class="mq-tab-panel on" id="panel-dashboard">
+        <div class="mq-dash-sticky" id="dashSticky" hidden aria-live="polite">
+          <span class="mq-dash-sticky-dot" aria-hidden="true"></span>
+          <span id="dashStickyText">—</span>
+        </div>
+
+        <div class="mq-dash-hero">
+          <div class="mq-dash-hero-bg" aria-hidden="true"></div>
+          <div class="mq-dash-hero-inner">
+            <img src="assets/mascot-160.webp" srcset="assets/mascot-160.webp 160w, assets/mascot-320.webp 320w" sizes="72px" alt="" class="mq-dash-mascot" width="72" height="72">
+            <div class="mq-dash-hero-text">
+              <p class="mq-dash-hero-tag"><span class="mq-sparkle" aria-hidden="true">✦</span> 运营概览</p>
+              <h2 class="mq-dash-hero-title mq-dash-display">嘿！MeetU · 今日脉搏</h2>
+              <p class="mq-dash-hero-sub" id="dashHeroSub">加载数据中…</p>
+            </div>
+            <div class="mq-dash-hero-sparkles" aria-hidden="true">✦ ✦ ✦</div>
+          </div>
+        </div>
+
+        <div class="mq-dash-insights" id="dashInsights" role="list" aria-label="今日提醒"></div>
+
+        <div class="mq-dash-kpi-row">
+          <div class="mq-dash-kpi">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">👥</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n" id="kpiTotal">0</div>
+              <div class="l">会员总数</div>
+              <div class="sub" id="kpiActiveSub">有效 0 · 过期 0</div>
+            </div>
+          </div>
+          <div class="mq-dash-kpi mq-dash-kpi-alert" id="kpiInterestsCard">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">💫</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n" id="kpiPendingInterests">0</div>
+              <div class="l">待处理想了解</div>
+              <div class="sub" id="kpiNewInterestsSub">—</div>
+            </div>
+            <span class="mq-badge mq-dash-kpi-badge hidden mq-badge-pulse" id="badgeKpiInterests" aria-hidden="true">新</span>
+          </div>
+          <button type="button" class="mq-dash-kpi mq-dash-kpi-warn mq-dash-kpi-clickable" id="kpiProfileReviewCard" title="查看待审核资料">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">📝</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n" id="kpiPendingProfileReviews">0</div>
+              <div class="l">待审核资料</div>
+              <div class="sub">点击进入会员库</div>
+            </div>
+          </button>
+          <div class="mq-dash-kpi mq-dash-kpi-warn" id="kpiDatesCard">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">📅</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n" id="kpiUpcoming">0</div>
+              <div class="l">即将派对</div>
+              <div class="sub" id="kpiDatesSub">未来 7 天内</div>
+            </div>
+          </div>
+          <div class="mq-dash-kpi">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">✨</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n" id="kpiWeekNew">0</div>
+              <div class="l">本周新增会员</div>
+              <div class="sub" id="kpiTodaySub">今日 +0</div>
+            </div>
+          </div>
+          <button type="button" class="mq-dash-kpi mq-dash-kpi-clickable" id="kpiAssessmentCard" title="查看未完成测评的会员">
+            <div class="mq-dash-kpi-icon" aria-hidden="true">📋</div>
+            <div class="mq-dash-kpi-body">
+              <div class="n"><span id="kpiAssessmentPct">0</span><span class="mq-dash-pct">%</span></div>
+              <div class="l">已完成测评</div>
+              <div class="sub" id="kpiAssessedSub">0 人已测评</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="mq-dash-split">
+          <div class="mq-card mq-dash-panel mq-dash-panel-remind">
+            <div class="mq-dash-panel-chrome">
+              <div class="mq-list-head">
+                <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 派对提醒</h2>
+                <button type="button" class="mq-dash-head-btn" data-goto="dates">查看全部</button>
+              </div>
+              <p class="hint mq-dash-hint">未来 7 天内待进行 · 30 分钟内高亮 · 倒计时实时更新</p>
+            </div>
+            <div id="dashDateReminders" class="mq-dash-reminder-list"></div>
+          </div>
+          <div class="mq-card mq-dash-panel mq-dash-panel-brief">
+            <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 运营简报</h2>
+            <div class="mq-dash-brief-body">
+              <div class="mq-dash-ring-wrap" id="dashAssessRing" aria-hidden="true"></div>
+              <div class="mq-dash-bars" id="dashMemberBars"></div>
+              <div class="mq-dash-bars" id="dashAssessBar"></div>
+              <p class="hint mq-dash-foot" id="dashFootStats">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mq-dash-analytics-row">
+          <div class="mq-card mq-dash-panel mq-dash-chart-card">
+            <h3>会员增长</h3>
+            <div class="mq-dash-bars" id="dashGrowthBars"></div>
+          </div>
+          <div class="mq-card mq-dash-panel mq-dash-chart-card">
+            <h3>派对状态</h3>
+            <div class="mq-dash-bars" id="dashDateStatusBars"></div>
+          </div>
+          <div class="mq-card mq-dash-panel mq-dash-chart-card">
+            <h3>待办优先级</h3>
+            <ul class="mq-dash-todo-list" id="dashTodoList"></ul>
+          </div>
+        </div>
+
+        <div class="mq-card mq-dash-quick-card">
+          <h2><span class="mq-sparkle-sm" aria-hidden="true">✦</span> 快捷入口</h2>
+          <div class="mq-dash-quick-grid">
+            <button type="button" class="mq-dash-quick" data-goto="live">
+              <span class="ico" aria-hidden="true">⚡</span>
+              <span class="t">现场快速录入</span>
+              <span class="d">活动门店即时入会</span>
+            </button>
+            <button type="button" class="mq-dash-quick" data-goto="match">
+              <span class="ico" aria-hidden="true">✨</span>
+              <span class="t">智能匹配建议</span>
+              <span class="d">煤球测评综合评分</span>
+            </button>
+            <a class="mq-dash-quick mq-dash-quick-link" href="assessment-interests.html" id="quickAssessmentInterests">
+              <span class="ico" aria-hidden="true">💫</span>
+              <span class="t">测评后想了解</span>
+              <span class="d">跟进模糊匹配意向</span>
+              <span class="mq-badge mq-badge-pink mq-dash-quick-badge hidden" id="badgeQuickInterests" aria-hidden="true">0</span>
+            </a>
+            <button type="button" class="mq-dash-quick" data-goto="dates" id="quickDates">
+              <span class="ico" aria-hidden="true">💑</span>
+              <span class="t">安排派对</span>
+              <span class="d">创建与查看派对记录</span>
+              <span class="mq-badge mq-badge-pink mq-dash-quick-badge hidden" id="badgeQuickDates" aria-hidden="true">!</span>
+            </button>
+            <a class="mq-dash-quick mq-dash-quick-link" href="member-admin.html" target="_blank" rel="noopener">
+              <span class="ico" aria-hidden="true">🔍</span>
+              <span class="t">打开验证工具</span>
+              <span class="d">扫码验码 · 快速查询</span>
+            </a>
+            <button type="button" class="mq-dash-quick" data-goto="members">
+              <span class="ico" aria-hidden="true">📂</span>
+              <span class="t">会员库</span>
+              <span class="d">CRM 筛选与导出</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mq-card mq-dash-recent-card">
+          <div class="mq-list-head">
+            <h2>🆕 最新登记</h2>
+            <button type="button" class="mq-dash-head-btn mq-dash-head-btn--secondary" data-goto="members">会员库</button>
+          </div>
+          <div id="dashRecent" class="mq-dash-recent-feed"></div>
+        </div>
+      </section>
+
+      <!-- 会员库 · CRM 风格 -->
+      <section class="mq-tab-panel" id="panel-members">
+        <div class="mq-pool-filter-center">
+          <div class="mq-pool-filter-chips" id="poolFilterChips" role="group" aria-label="快捷筛选（可多选）">
+            <button type="button" class="mq-chip-filter on" data-filter="all">全部</button>
+            <span class="mq-pool-filter-label">审核</span>
+            <button type="button" class="mq-chip-filter mq-chip-filter--review mq-chip-filter--pending" data-filter="review:pending">待审核</button>
+            <button type="button" class="mq-chip-filter mq-chip-filter--review mq-chip-filter--approved" data-filter="review:approved">已通过</button>
+            <button type="button" class="mq-chip-filter mq-chip-filter--review mq-chip-filter--rejected" data-filter="review:rejected">未通过</button>
+            <button type="button" class="mq-chip-filter mq-chip-filter--archive" id="btnPoolArchiveView">归档库</button>
+            <span class="mq-pool-filter-label">会员</span>
+            <button type="button" class="mq-chip-filter" data-filter="member:active">有效会员</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:pending">待跟进</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:incomplete">资料不全</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:expiring">即将过期</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:today">今日新增</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:noAssessment">未测评</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:tier-trial">体验会员</button>
+            <button type="button" class="mq-chip-filter" data-filter="member:tier-vip">VIP会员</button>
+          </div>
+          <div class="mq-pool-filter-center">
+          <div class="mq-pool-search-row mq-pool-search-row--compact">
+            <input type="search" class="mq-input mq-pool-search-input" id="mSearch" placeholder="搜姓名 / 手机 / 微信 / ID…" autocomplete="off">
+            <button type="button" class="link-btn mq-adv-clear" id="btnClearPoolFilter">清除筛选</button>
+          </div>
+          <div class="mq-filter-builder" id="advFilterBuilder">
+            <div class="mq-filter-tags" id="advFilterTags" aria-live="polite"></div>
+            <div class="mq-filter-add-row">
+              <select id="advFilterField" class="mq-select mq-filter-field-select" aria-label="筛选字段">
+                <option value="">选择字段…</option>
+              </select>
+              <div class="mq-filter-value-wrap" id="advFilterValueWrap">
+                <span class="hint mq-filter-value-hint">请先选择字段</span>
+              </div>
+              <button type="button" class="btn-primary mq-filter-apply-btn" id="advFilterApply" title="添加筛选" aria-label="添加筛选">✓</button>
+            </div>
+          </div>
+          </div>
+          <div class="mq-pool-bar">
+            <div class="mq-pool-bar-actions">
+              <div class="mq-view-toggle">
+                <button type="button" class="on" data-view="table" title="表格">☰</button>
+                <button type="button" data-view="card" title="卡片">▦</button>
+              </div>
+              <div class="mq-col-picker-wrap">
+                <button type="button" class="btn-secondary mq-btn-sm" id="btnPoolColumns" aria-expanded="false" aria-controls="poolColumnPicker">显示字段</button>
+                <div class="mq-col-picker-panel hidden" id="poolColumnPicker" role="dialog" aria-label="选择列表显示字段">
+                  <div class="mq-col-picker-head">
+                    <p class="mq-col-picker-title">显示字段</p>
+                    <button type="button" class="link-btn mq-col-picker-reset" id="btnPoolColumnsReset">恢复默认</button>
+                  </div>
+                  <div class="mq-col-picker-list" id="poolColumnPickerList"></div>
+                </div>
+              </div>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnBatchArchive">批量归档</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnBatchRestore" hidden>批量恢复</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnExportSelected">导出选中</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnExportPage">导出当前页</button>
+              <button type="button" class="btn-primary mq-btn-sm" id="btnExportAll">导出全部</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnImportMembers">批量导入</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnRefreshMembers">刷新</button>
+            </div>
+          </div>
+        </div>
+        <div class="mq-pool-table-wrap" id="poolTableWrap">
+          <div class="table-scroll">
+            <table class="mq-pool-table" id="poolTable">
+              <thead>
+                <tr id="poolTableHeadRow"></tr>
+              </thead>
+              <tbody id="poolTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mq-pool-cards hidden" id="poolCardWrap"></div>
+        <div class="mq-pool-pagination-bar" id="poolPagination">
+          <div class="mq-pool-pagination-inner">
+            <span class="mq-page-summary" id="poolResultCount">共 0 条</span>
+            <div class="mq-page-size-wrap">
+              <label class="mq-page-size-label" for="poolPageSize">每页</label>
+              <select id="poolPageSize" class="mq-select mq-page-size-select" title="每页条数">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input type="number" id="poolPageSizeCustom" class="mq-page-size-custom" min="1" max="100" placeholder="条" title="自定义每页条数" hidden>
+              <span class="mq-page-size-suffix">条</span>
+            </div>
+            <div class="mq-page-nav" id="poolPageNav" aria-label="分页导航"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 现场录入 -->
+      <section class="mq-tab-panel" id="panel-live">
+        <div class="mq-card mq-register-gate-card">
+          <div class="mq-register-gate-head">
+            <div>
+              <h2>📱 客户扫码登记</h2>
+              <p class="hint">打印或展示二维码，客户手机填写完整登记表</p>
+            </div>
+            <div class="mq-register-gate-ctrl">
+              <span class="mq-reg-status-pill" id="regGateBadge">加载中…</span>
+              <div class="mq-reg-toggle-row">
+                <label class="mq-reg-switch" for="regGateToggle" title="开启/关闭您的专属客户登记链接">
+                  <input type="checkbox" id="regGateToggle" class="mq-reg-switch-input" aria-labelledby="regGateLabel">
+                  <span class="mq-reg-switch-track" aria-hidden="true"></span>
+                </label>
+                <span class="mq-reg-toggle-text" id="regGateLabel">启用登记</span>
+              </div>
+            </div>
+          </div>
+          <div class="mq-register-qr-row">
+            <div class="mq-live-qr-wrap">
+              <div class="mq-qr-wrap">
+                <canvas id="regQrCanvas" width="220" height="220" aria-label="客户登记二维码"></canvas>
+              </div>
+              <p class="hint mq-reg-url" id="regQrUrl">—</p>
+              <p class="hint" id="regQrAdminHint" hidden></p>
+            </div>
+            <div class="mq-register-qr-actions">
+              <p class="hint" id="regOnlineCount">今日线上登记：<strong>0</strong> 人</p>
+              <button type="button" class="btn-primary" id="btnDownloadRegQr">下载二维码 PNG</button>
+              <button type="button" class="btn-secondary" id="btnCopyRegUrl">复制登记链接</button>
+              <a class="btn-secondary" id="regPreviewLink" href="#" target="_blank" rel="noopener">预览登记页</a>
+              <div class="error" id="regGateMsg"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mq-card mq-membership-config-card">
+          <h2>⚙️ 新会员默认等级</h2>
+          <p class="hint">仅影响通过您的登记链接提交的新会员默认等级</p>
+          <div class="form-row">
+            <div>
+              <label for="cfgTier">默认登记等级</label>
+              <select id="cfgTier" class="mq-select"></select>
+            </div>
+            <div>
+              <label>该等级预设</label>
+              <p class="hint mq-tier-preset-readout" id="cfgTierPresetHint">—</p>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnSaveCfg">保存配置</button>
+          </div>
+          <div id="cfgMsg" class="hint"></div>
+        </div>
+        <div class="mq-card">
+          <h2>⚡ 现场快速录入</h2>
+          <p class="hint" id="quickEntryAdminHint" hidden></p>
+          <p class="hint">活动/门店现场帮客户登记，提交后右侧即时显示（不受扫码开关影响）</p>
+          <div class="mq-live-grid">
+            <form id="quickForm" class="mq-quick-form">
+              <div class="mq-field-row">
+                <div class="mq-field"><label>姓名 *</label><input type="text" id="qName" maxlength="32" required></div>
+                <div class="mq-field"><label>性别 *</label><select id="qGender" class="mq-select" required><option value="">选</option><option>男</option><option>女</option></select></div>
+              </div>
+              <div class="mq-field-row">
+                <div class="mq-field"><label>手机 *</label><input type="tel" id="qPhone" maxlength="11" inputmode="numeric" required></div>
+                <div class="mq-field"><label>微信</label><input type="text" id="qWechat" maxlength="64"></div>
+              </div>
+              <div class="mq-field-row">
+                <div class="mq-field"><label>城市</label><input type="text" id="qCity" maxlength="32"></div>
+                <div class="mq-field"><label>出生年</label><input type="number" id="qBirth" min="1960" max="2010"></div>
+              </div>
+              <div class="mq-field"><label>备注（现场观察）</label><textarea id="qNote" rows="2" placeholder="性格、穿搭、沟通印象…"></textarea></div>
+              <button type="submit" class="btn-primary" style="width:100%;min-height:48px">提交 · 自动入会</button>
+              <div class="error" id="quickMsg"></div>
+            </form>
+            <div class="mq-live-feed">
+              <div class="mq-live-feed-head">
+                <strong>实时登记流</strong>
+                <span class="mq-live-dot" id="liveDot">● 自动刷新</span>
+              </div>
+              <div class="mq-live-feed-stats" id="liveFeedStats" hidden>
+                <div class="mq-live-stat">
+                  <span class="mq-live-stat-n" id="liveStatTotal">0</span>
+                  <span class="mq-live-stat-l">总登记</span>
+                </div>
+                <div class="mq-live-stat mq-live-stat--m">
+                  <span class="mq-live-stat-n" id="liveStatMale">0</span>
+                  <span class="mq-live-stat-l">男</span>
+                </div>
+                <div class="mq-live-stat mq-live-stat--f">
+                  <span class="mq-live-stat-n" id="liveStatFemale">0</span>
+                  <span class="mq-live-stat-l">女</span>
+                </div>
+                <div class="mq-live-stat mq-live-stat--sub">
+                  <span class="mq-live-stat-n" id="liveStatScan">0</span>
+                  <span class="mq-live-stat-l">扫码</span>
+                </div>
+                <div class="mq-live-stat mq-live-stat--sub">
+                  <span class="mq-live-stat-n" id="liveStatOnsite">0</span>
+                  <span class="mq-live-stat-l">现场</span>
+                </div>
+              </div>
+              <div class="mq-live-feed-insight" id="liveFeedInsight" hidden></div>
+              <div class="mq-live-feed-ai" id="liveFeedAi" hidden></div>
+              <div id="liveFeed"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 会员权益 -->
+      <section class="mq-tab-panel" id="panel-benefits">
+        <div class="mq-benefits-panel-wrap">
+          <div class="mq-card mq-benefits-rel-card mq-benefits-compact">
+            <h2>登记与权益关系</h2>
+            <ul class="mq-benefits-rel-list">
+              <li><strong>新会员登记</strong> → 默认等级对应<strong>有效天数</strong>与<strong>派对次数</strong></li>
+              <li><strong>已登记会员</strong> → 在会员库详情中可单独调整</li>
+            </ul>
+            <div class="mq-field">
+              <label for="defaultTierSelect">默认登记等级</label>
+              <select id="defaultTierSelect" class="mq-select"></select>
+            </div>
+          </div>
+          <div class="mq-card mq-benefits-compact">
+            <div class="mq-benefits-toolbar">
+              <h2>等级列表</h2>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnAddTier">+ 新增</button>
+            </div>
+            <div class="table-scroll">
+              <table class="mq-pool-table mq-tier-def-table" id="tierDefTable">
+                <thead>
+                  <tr>
+                    <th>序</th><th>等级</th><th>天数</th><th>派对</th><th>说明</th><th>启用</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="tierDefBody"></tbody>
+              </table>
+            </div>
+            <div class="btn-row mq-benefits-save-row">
+              <button type="button" class="btn-primary" id="btnSaveTiers">保存配置</button>
+            </div>
+            <p class="hint" id="tierSaveMsg"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 派对管理 -->
+      <section class="mq-tab-panel" id="panel-dates">
+        <div class="mq-dates-hero">
+          <h2 class="mq-dates-pane-heading">📅 派对管理</h2>
+          <p class="hint mq-dates-hero-sub">创建派对、跟进状态、双人采访记录</p>
+        </div>
+
+        <div class="mq-dates-stats-strip">
+          <div class="mq-dates-stat"><div class="n" id="dateStatToday">0</div><div class="l">今日派对</div></div>
+          <div class="mq-dates-stat"><div class="n" id="dateStatWeek">0</div><div class="l">本周派对</div></div>
+          <div class="mq-dates-stat mq-dates-stat--warn"><div class="n" id="dateStatPending">0</div><div class="l">待进行</div></div>
+          <div class="mq-dates-stat mq-dates-stat--ok"><div class="n" id="dateStatCompleted">0</div><div class="l">已完成</div></div>
+        </div>
+
+        <details class="mq-card mq-dates-panel mq-dates-create-card">
+          <summary class="mq-dates-create-summary">
+            <span class="mq-dates-create-ico" aria-hidden="true">💑</span>
+            <span class="mq-dates-create-label">新建派对</span>
+            <span class="mq-dates-create-chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="mq-dates-create-body">
+            <div class="mq-field-row">
+              <div class="mq-field"><label>会员 A</label><select id="dateMemberA"></select></div>
+              <div class="mq-field"><label>会员 B</label><select id="dateMemberB"></select></div>
+            </div>
+            <div class="mq-field-row">
+              <div class="mq-field"><label>时间</label><input type="datetime-local" id="dateTime"></div>
+              <div class="mq-field"><label>地点</label><input type="text" id="dateLocation" placeholder="咖啡店 / 餐厅"></div>
+            </div>
+            <div class="mq-field"><label>备注</label><input type="text" id="dateNotes"></div>
+            <p class="hint" id="dateQuotaHint"></p>
+            <button type="button" class="btn-primary mq-dates-create-btn" id="btnCreateDate">创建派对</button>
+            <div class="error" id="dateCreateMsg"></div>
+          </div>
+        </details>
+
+        <div class="mq-card mq-dates-panel mq-dates-list-card">
+          <div class="mq-dates-list-shell">
+            <div class="mq-dates-list-head">
+              <div class="mq-dates-list-head-main">
+                <h3 class="mq-dates-section-title">全部派对安排</h3>
+                <span class="mq-dates-results-count" id="dateListCount">—</span>
+                <p class="hint mq-dates-list-hint">按时间由近到远 · 今天/明天/本周分组 · 30 分钟内高亮倒计时</p>
+              </div>
+              <div class="mq-dates-list-head-actions">
+                <label class="mq-page-size-label" for="datePageSize">每页</label>
+                <select id="datePageSize" class="mq-select mq-page-size-select" title="每页条数" aria-label="每页条数">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+                <div class="mq-match-view-toggle mq-dates-view-toggle" id="dateViewToggle" role="group" aria-label="派对列表视图">
+                  <button type="button" class="mq-match-view-btn on" data-date-view="table" title="列表视图">☰ 列表</button>
+                  <button type="button" class="mq-match-view-btn" data-date-view="card" title="卡牌视图">▦ 卡牌</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mq-dates-toolbar-sticky">
+              <div class="mq-dates-toolbar mq-dash-filter-panel">
+                <div class="mq-match-filter-row mq-dates-query-status">
+                  <span class="mq-match-filter-label">状态</span>
+                  <div class="mq-match-chips" id="dateStatusChips" role="group" aria-label="派对状态筛选">
+                    <button type="button" class="mq-chip-filter on" data-date-status="">全部</button>
+                    <button type="button" class="mq-chip-filter" data-date-status="planned">待确认</button>
+                    <button type="button" class="mq-chip-filter" data-date-status="confirmed">已确认</button>
+                    <button type="button" class="mq-chip-filter" data-date-status="completed">已完成</button>
+                    <button type="button" class="mq-chip-filter" data-date-status="cancelled">已取消</button>
+                  </div>
+                  <select id="dateFilterStatus" class="mq-dates-filter-status-hidden" title="状态" aria-hidden="true" tabindex="-1">
+                    <option value="">全部状态</option>
+                    <option value="planned">待确认</option>
+                    <option value="confirmed">已确认</option>
+                    <option value="completed">已完成</option>
+                    <option value="cancelled">已取消</option>
+                  </select>
+                </div>
+                <div class="mq-dates-query-grid">
+                  <div class="mq-dates-query-field mq-dates-query-search">
+                    <label class="mq-match-filter-label" for="dateFilterQ">搜索</label>
+                    <div class="mq-dates-search-wrap mq-match-search-wrap">
+                      <input type="search" id="dateFilterQ" class="mq-dates-filter-search" placeholder="搜索姓名、会员 ID…" aria-label="搜索派对">
+                    </div>
+                  </div>
+                  <div class="mq-dates-query-field mq-dates-query-range">
+                    <span class="mq-match-filter-label">日期</span>
+                    <div class="mq-dates-date-range">
+                      <input type="date" id="dateFilterFrom" class="mq-dates-toolbar-ctl" title="开始日期" aria-label="开始日期">
+                      <span class="mq-dates-filter-sep" aria-hidden="true">—</span>
+                      <input type="date" id="dateFilterTo" class="mq-dates-toolbar-ctl" title="结束日期" aria-label="结束日期">
+                    </div>
+                  </div>
+                  <div class="mq-dates-query-field mq-dates-query-city">
+                    <label class="mq-match-filter-label" for="dateFilterCity">城市</label>
+                    <input type="text" id="dateFilterCity" class="mq-dates-toolbar-ctl mq-dates-city-input" placeholder="如：太原" aria-label="城市筛选">
+                  </div>
+                  <div class="mq-dates-query-actions">
+                    <button type="button" class="btn-secondary mq-btn-sm" id="btnDateFilterApply">筛选</button>
+                    <button type="button" class="link-btn mq-btn-sm" id="btnDateFilterClear">清除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mq-dates-results-scroll">
+              <div id="dateUrgentStrip" class="mq-dates-urgent-strip hidden" aria-live="polite"></div>
+              <div class="mq-dates-table-wrap" id="dateTableWrap">
+                <div class="table-scroll">
+                  <table class="mq-dates-table" id="dateTable">
+                    <thead>
+                      <tr>
+                        <th>时间</th>
+                        <th>配对</th>
+                        <th>城市</th>
+                        <th>地点</th>
+                        <th>状态</th>
+                        <th>倒计时</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dateTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="mq-dates-cards hidden" id="dateCardWrap"></div>
+              <div class="mq-dates-empty hidden" id="dateEmpty"></div>
+              <div class="mq-dates-loading hidden" id="dateLoading"></div>
+            </div>
+            <nav class="mq-match-results-pagination mq-pagination mq-dates-pagination" id="datePagination" aria-label="派对列表分页"></nav>
+          </div>
+        </div>
+      </section>
+
+      <!-- 智能匹配 -->
+      <section class="mq-tab-panel" id="panel-match">
+        <nav class="mq-match-modes" id="matchModeNav" aria-label="匹配模式">
+          <button type="button" class="mq-match-mode on" data-match-mode="suggest">为 TA 找推荐</button>
+          <button type="button" class="mq-match-mode" data-match-mode="manual">手动配对</button>
+          <button type="button" class="mq-match-mode" data-match-mode="recent">最近查看</button>
+          <button type="button" class="mq-match-mode" data-match-mode="copilot">Copilot 运营</button>
+        </nav>
+
+        <div class="mq-match-policy-bar" id="matchPolicyCard" title="资料完整度门槛；另须填齐性别、年龄、城市、交往目标、择偶年龄">
+          <div class="mq-match-policy-bar-head">
+            <span class="mq-match-filter-label">资料门槛</span>
+            <span class="hint mq-match-policy-note">须填齐性别、年龄、城市、交往目标、择偶年龄</span>
+          </div>
+          <div class="mq-match-policy-fields">
+            <div class="mq-match-policy-field-group">
+              <label class="mq-match-filter-label" for="matchSeekerMin">主会员完整度</label>
+              <div class="mq-match-policy-num">
+                <input type="number" id="matchSeekerMin" class="mq-match-policy-input" min="0" max="100" step="1" value="55" aria-label="主会员完整度">
+                <span class="mq-match-policy-unit">%</span>
+              </div>
+            </div>
+            <div class="mq-match-policy-field-group">
+              <label class="mq-match-filter-label" for="matchCandidateMin">候选人完整度</label>
+              <div class="mq-match-policy-num">
+                <input type="number" id="matchCandidateMin" class="mq-match-policy-input" min="0" max="100" step="1" value="45" aria-label="候选人完整度">
+                <span class="mq-match-policy-unit">%</span>
+              </div>
+            </div>
+            <div class="mq-match-policy-field-group mq-match-policy-options">
+              <span class="mq-match-filter-label">附加条件</span>
+              <div class="mq-match-chips">
+                <label class="mq-policy-chip" title="须完成煤球测评才可匹配">
+                  <input type="checkbox" id="matchRequireAssessment" aria-label="须完成测评">
+                  <span>须完成测评</span>
+                </label>
+                <label class="mq-policy-chip" title="资料不足时允许红娘强制匹配">
+                  <input type="checkbox" id="matchAdminOverride" checked aria-label="允许强制匹配">
+                  <span>允许强制匹配</span>
+                </label>
+              </div>
+            </div>
+            <div class="mq-match-policy-field-group mq-match-policy-save">
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnSaveMatchPolicy">保存门槛</button>
+              <span class="mq-match-policy-msg" id="matchPolicyMsg" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mq-match-split">
+          <div class="mq-match-split-left">
+            <!-- 为 TA 找推荐 -->
+            <div class="mq-card mq-match-panel mq-match-mode-panel on" id="matchModeSuggest" data-mode-panel="suggest">
+              <h2>✨ 为 TA 找推荐</h2>
+              <p class="hint">基于煤球测评、三观标签、年龄期望、同城等维度综合评分（0～100）</p>
+
+              <div class="mq-match-picker">
+                <label class="mq-match-label" for="matchMemberSearch">选择会员</label>
+                <div class="mq-match-search-wrap">
+                  <input type="search" id="matchMemberSearch" placeholder="搜索姓名、手机、会员 ID…" autocomplete="off" aria-label="搜索会员">
+                  <div class="mq-match-dropdown hidden" id="matchMemberDropdown" role="listbox" aria-label="会员搜索结果"></div>
+                </div>
+
+                <div class="mq-match-filter-row">
+                  <span class="mq-match-filter-label">性别</span>
+                  <div class="mq-match-chips" id="matchGenderChips">
+                    <button type="button" class="mq-chip-filter on" data-match-gender="">全部</button>
+                    <button type="button" class="mq-chip-filter" data-match-gender="男">男</button>
+                    <button type="button" class="mq-chip-filter" data-match-gender="女">女</button>
+                  </div>
+                </div>
+
+                <div class="mq-match-filter-row">
+                  <span class="mq-match-filter-label">城市</span>
+                  <div class="mq-match-chips mq-match-city-chips" id="matchCityChips">
+                    <button type="button" class="mq-chip-filter on" data-match-city="">全部</button>
+                  </div>
+                  <input type="text" id="matchCityInput" class="mq-match-city-input" placeholder="或输入城市…" maxlength="32" aria-label="城市筛选">
+                </div>
+
+                <div class="mq-match-recent" id="matchRecentWrap" hidden>
+                  <span class="mq-match-filter-label">最近选择</span>
+                  <div class="mq-match-recent-list" id="matchRecentList"></div>
+                </div>
+
+                <div class="mq-match-selected hidden" id="matchSelectedCard" aria-live="polite"></div>
+                <input type="hidden" id="matchMemberSelect" value="">
+
+                <button type="button" class="btn-primary mq-match-run-btn" id="btnRunMatch">生成匹配建议</button>
+              </div>
+            </div>
+
+            <!-- 手动配对 -->
+            <div class="mq-card mq-match-panel mq-match-mode-panel hidden" id="matchModeManual" data-mode-panel="manual">
+              <h2>🤝 手动配对</h2>
+              <p class="hint">先核对两位会员的资料、择偶和测评状态，再计算双向契合度</p>
+
+              <div class="mq-pair-toolbar" aria-label="手动配对操作">
+                <button type="button" class="btn-secondary mq-btn-sm" id="btnSwapPairMembers">交换 A/B</button>
+                <button type="button" class="btn-secondary mq-btn-sm" id="btnClearPairMembers">清空</button>
+              </div>
+
+              <div class="mq-pair-workbench">
+                <div class="mq-pair-picker">
+                  <label class="mq-match-label" for="pairMemberSearchA">会员 A</label>
+                  <div class="mq-match-search-wrap">
+                    <input type="search" id="pairMemberSearchA" placeholder="搜索姓名、手机、会员 ID…" autocomplete="off" aria-label="搜索会员 A">
+                    <div class="mq-match-dropdown hidden" id="pairMemberDropdownA" role="listbox"></div>
+                  </div>
+                  <details class="mq-pair-advanced">
+                    <summary>高级筛选</summary>
+                    <div class="mq-pair-filter-grid" data-pair-filter-side="A">
+                      <select data-pair-filter="gender"><option value="">性别</option><option>男</option><option>女</option></select>
+                      <input type="text" data-pair-filter="city" placeholder="城市">
+                      <input type="number" data-pair-filter="ageMin" placeholder="最小年龄">
+                      <input type="number" data-pair-filter="ageMax" placeholder="最大年龄">
+                      <input type="number" data-pair-filter="heightMin" placeholder="最低身高">
+                      <input type="number" data-pair-filter="heightMax" placeholder="最高身高">
+                      <select data-pair-filter="education"><option value="">学历</option><option>高中/中专</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select>
+                      <select data-pair-filter="income"><option value="">收入</option><option>5千以下</option><option>5千-8千</option><option>8千-1.2万</option><option>1.2万-2万</option><option>2万-3万</option><option>3万以上</option></select>
+                      <select data-pair-filter="marital"><option value="">婚史</option><option>未婚</option><option>离异</option><option>丧偶</option></select>
+                      <select data-pair-filter="children"><option value="">子女</option><option>无</option><option>有，归自己</option><option>有，不归自己</option></select>
+                      <select data-pair-filter="assessed"><option value="">测评状态</option><option value="true">已测评</option><option value="false">未测评</option></select>
+                      <select data-pair-filter="appearanceType"><option value="">颜值类型</option><option>甜美</option><option>清秀</option><option>气质</option><option>御姐</option><option>可爱</option><option>阳光</option><option>硬朗</option><option>斯文</option><option>成熟稳重</option><option>运动型</option></select>
+                    </div>
+                    <div class="mq-pair-filter-actions">
+                      <button type="button" class="btn-secondary mq-btn-sm pair-filter-search" data-pair-filter-search="A">按条件查找</button>
+                      <button type="button" class="btn-secondary mq-btn-sm pair-filter-clear" data-pair-filter-clear="A">重置</button>
+                    </div>
+                  </details>
+                  <div class="mq-match-selected hidden" id="pairSelectedA" aria-live="polite"></div>
+                  <input type="hidden" id="pairMemberSelectA" value="">
+                </div>
+
+                <div class="mq-pair-vs" aria-hidden="true">↔</div>
+
+                <div class="mq-pair-picker">
+                  <label class="mq-match-label" for="pairMemberSearchB">会员 B</label>
+                  <div class="mq-match-search-wrap">
+                    <input type="search" id="pairMemberSearchB" placeholder="搜索姓名、手机、会员 ID…" autocomplete="off" aria-label="搜索会员 B">
+                    <div class="mq-match-dropdown hidden" id="pairMemberDropdownB" role="listbox"></div>
+                  </div>
+                  <details class="mq-pair-advanced">
+                    <summary>高级筛选</summary>
+                    <div class="mq-pair-filter-grid" data-pair-filter-side="B">
+                      <select data-pair-filter="gender"><option value="">性别</option><option>男</option><option>女</option></select>
+                      <input type="text" data-pair-filter="city" placeholder="城市">
+                      <input type="number" data-pair-filter="ageMin" placeholder="最小年龄">
+                      <input type="number" data-pair-filter="ageMax" placeholder="最大年龄">
+                      <input type="number" data-pair-filter="heightMin" placeholder="最低身高">
+                      <input type="number" data-pair-filter="heightMax" placeholder="最高身高">
+                      <select data-pair-filter="education"><option value="">学历</option><option>高中/中专</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select>
+                      <select data-pair-filter="income"><option value="">收入</option><option>5千以下</option><option>5千-8千</option><option>8千-1.2万</option><option>1.2万-2万</option><option>2万-3万</option><option>3万以上</option></select>
+                      <select data-pair-filter="marital"><option value="">婚史</option><option>未婚</option><option>离异</option><option>丧偶</option></select>
+                      <select data-pair-filter="children"><option value="">子女</option><option>无</option><option>有，归自己</option><option>有，不归自己</option></select>
+                      <select data-pair-filter="assessed"><option value="">测评状态</option><option value="true">已测评</option><option value="false">未测评</option></select>
+                      <select data-pair-filter="appearanceType"><option value="">颜值类型</option><option>甜美</option><option>清秀</option><option>气质</option><option>御姐</option><option>可爱</option><option>阳光</option><option>硬朗</option><option>斯文</option><option>成熟稳重</option><option>运动型</option></select>
+                    </div>
+                    <div class="mq-pair-filter-actions">
+                      <button type="button" class="btn-secondary mq-btn-sm pair-filter-search" data-pair-filter-search="B">按条件查找</button>
+                      <button type="button" class="btn-secondary mq-btn-sm pair-filter-clear" data-pair-filter-clear="B">重置</button>
+                    </div>
+                  </details>
+                  <div class="mq-match-selected hidden" id="pairSelectedB" aria-live="polite"></div>
+                  <input type="hidden" id="pairMemberSelectB" value="">
+                </div>
+              </div>
+
+              <button type="button" class="btn-primary mq-match-run-btn" id="btnRunPairMatch">计算契合度</button>
+            </div>
+
+            <!-- 最近查看 -->
+            <div class="mq-card mq-match-panel mq-match-mode-panel hidden" id="matchModeRecent" data-mode-panel="recent">
+              <h2>🕐 最近查看</h2>
+              <p class="hint">点击会员可快速查看其匹配建议</p>
+              <div class="mq-match-recent-full" id="matchRecentFull">
+                <div class="mq-match-empty mq-match-empty-compact" id="matchRecentEmpty">
+                  <span class="mq-match-empty-ico" aria-hidden="true">🕐</span>
+                  <p class="mq-match-empty-title">暂无最近查看</p>
+                  <p class="hint">在会员库或「为 TA 找推荐」中选择会员后会出现在这里</p>
+                </div>
+                <div class="mq-match-recent-list mq-match-recent-list-full hidden" id="matchRecentFullList"></div>
+              </div>
+            </div>
+
+            <div class="mq-card mq-match-panel mq-match-mode-panel hidden" id="matchModeCopilot" data-mode-panel="copilot">
+              <h2>📊 Copilot 运营看板</h2>
+              <p class="hint">采纳率、案例库、概率校准分桶与 Prompt A/B（不改配对算法）</p>
+              <div id="copilotAdminPanel" class="mq-copilot-admin-panel"></div>
+            </div>
+          </div>
+
+          <div class="mq-match-split-col">
+            <h3 class="mq-match-pane-heading" id="matchResultsHeading">推荐结果</h3>
+            <div class="mq-match-split-right mq-match-split-right--idle" id="matchResults" aria-live="polite">
+              <div class="mq-match-empty" id="matchEmptyState">
+                <span class="mq-match-empty-ico" aria-hidden="true">✨</span>
+                <p class="mq-match-empty-title">请先选择一位会员</p>
+                <p class="hint">左侧搜索或点选会员后，匹配建议将显示在此</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+  </main>
+
+  <!-- 会员详情 · 右侧滑出面板 + 透明遮罩（不挤压页面） -->
+  <div class="mq-member-modal-backdrop hidden" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="mq-member-modal hidden" id="memberDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerName">
+    <div class="mq-drawer-head">
+      <div>
+        <h2 id="drawerName">—</h2>
+        <p id="drawerSub">—</p>
+      </div>
+      <button type="button" class="mq-drawer-close" id="drawerClose">✕</button>
+    </div>
+    <div class="mq-drawer-badges" id="drawerBadges"></div>
+    <nav class="mq-drawer-tabs" id="drawerTabs">
+      <button type="button" class="on" data-dtab="profile" title="会员资料">资料</button>
+      <button type="button" data-dtab="match" title="择偶条件">择偶</button>
+      <button type="button" data-dtab="assessment" title="煤球测评">测评</button>
+      <button type="button" data-dtab="coal" title="煤球互动 · 聊天记录">煤球</button>
+      <button type="button" data-dtab="feedback" title="提个建议 · 用户反馈">建议</button>
+      <button type="button" data-dtab="suggestions" title="匹配建议">匹配</button>
+      <button type="button" data-dtab="photos" title="会员照片">照片</button>
+      <button type="button" data-dtab="materials" title="认证材料">材料</button>
+      <button type="button" data-dtab="dates" title="派对记录">派对</button>
+      <button type="button" data-dtab="follow" title="跟进记录">跟进</button>
+    </nav>
+    <div class="mq-drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- 派对详情抽屉 -->
+  <div class="mq-drawer-backdrop hidden" id="dateDrawerBackdrop"></div>
+  <aside class="mq-drawer hidden" id="dateDrawer">
+    <div class="mq-drawer-head">
+      <div>
+        <h2 id="dateDrawerTitle">派对详情</h2>
+        <p id="dateDrawerSub">—</p>
+      </div>
+      <button type="button" class="mq-drawer-close" id="dateDrawerClose">✕</button>
+    </div>
+    <div class="mq-drawer-body" id="dateDrawerBody"></div>
+    <div class="mq-drawer-foot">
+      <button type="button" class="btn-primary" id="dateDrawerSave">保存修改</button>
+      <button type="button" class="btn-secondary" id="dateDrawerComplete">标记完成</button>
+    </div>
+  </aside>
+
+  <!-- 批量导入 -->
+  <div class="mq-modal-backdrop hidden" id="importModalBackdrop"></div>
+  <div class="mq-modal hidden" id="importModal">
+    <div class="mq-modal-head">
+      <h2>📥 批量导入会员</h2>
+      <button type="button" class="mq-drawer-close" id="importModalClose">✕</button>
+    </div>
+    <p class="hint">支持 CSV（UTF-8）或 JSON。按手机号 upsert，重复手机将更新资料。可先下载模板填写。</p>
+    <div class="mq-import-file-row">
+      <input type="file" id="importFileInput" accept=".csv,.json,text/csv,application/json" class="mq-import-file-input" tabindex="-1" aria-hidden="true">
+      <button type="button" class="btn-secondary" id="btnImportPick">选择文件</button>
+      <span class="mq-import-filename" id="importFileName">未选择文件</span>
+    </div>
+    <div class="mq-import-actions">
+      <button type="button" class="btn-secondary" id="btnImportTemplate">下载模板</button>
+      <button type="button" class="btn-secondary" id="btnImportPreview">预览校验</button>
+      <button type="button" class="btn-primary" id="btnImportConfirm">确认导入</button>
+    </div>
+    <div id="importResult" class="mq-import-result"></div>
+  </div>
+
+  <!-- 会员照片预览 -->
+  <div class="mq-photo-lightbox-backdrop hidden" id="photoLightboxBackdrop"></div>
+  <div class="mq-photo-lightbox hidden" id="photoLightbox" role="dialog" aria-modal="true" aria-label="照片预览">
+    <div class="mq-photo-lightbox-toolbar">
+      <span class="mq-photo-lightbox-counter" id="photoLightboxCounter">1 / 1</span>
+      <div class="mq-photo-lightbox-zoom">
+        <button type="button" id="photoLightboxZoomOut" aria-label="缩小">−</button>
+        <button type="button" id="photoLightboxZoomIn" aria-label="放大">+</button>
+      </div>
+      <button type="button" class="mq-photo-lightbox-close" id="photoLightboxClose" aria-label="关闭">✕</button>
+    </div>
+    <button type="button" class="mq-photo-lightbox-nav mq-photo-lightbox-prev" id="photoLightboxPrev" aria-label="上一张">‹</button>
+    <div class="mq-photo-lightbox-stage" id="photoLightboxStage">
+      <img id="photoLightboxImg" alt="" draggable="false">
+    </div>
+    <button type="button" class="mq-photo-lightbox-nav mq-photo-lightbox-next" id="photoLightboxNext" aria-label="下一张">›</button>
+  </div>
+
+  <!-- 匹配候选人对比 -->
+  <div class="mq-compare-modal-backdrop hidden" id="matchCompareBackdrop"></div>
+  <div class="mq-compare-modal hidden" id="matchCompareModal" role="dialog" aria-labelledby="matchCompareTitle">
+    <div class="mq-compare-modal-head">
+      <h2 id="matchCompareTitle">候选人详细对比</h2>
+      <button type="button" class="mq-drawer-close" id="matchCompareClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="mq-compare-modal-body" id="matchCompareBody"></div>
+  </div>
+
+  <!-- 资料审核未通过原因 -->
+  <div class="mq-modal-backdrop mq-review-reject-backdrop hidden" id="reviewRejectBackdrop"></div>
+  <div class="mq-modal mq-review-reject-modal hidden" id="reviewRejectModal" role="dialog" aria-modal="true" aria-labelledby="reviewRejectTitle">
+    <div class="mq-modal-head">
+      <h2 id="reviewRejectTitle">资料审核未通过</h2>
+      <button type="button" class="mq-drawer-close" id="reviewRejectClose" aria-label="关闭">✕</button>
+    </div>
+    <p class="hint">请填写未通过原因，将记录到跟进时间轴。</p>
+    <div class="mq-field">
+      <label for="reviewRejectReason">未通过原因 <small>必填</small></label>
+      <textarea id="reviewRejectReason" rows="3" maxlength="200" placeholder="例如：照片不清晰、资料填写不完整…"></textarea>
+    </div>
+    <div class="mq-import-actions" style="margin-top:12px;margin-bottom:0">
+      <button type="button" class="btn-secondary" id="reviewRejectCancel">取消</button>
+      <button type="button" class="btn-primary" id="reviewRejectConfirm">确认未通过</button>
+    </div>
+  </div>
+
+  <script src="admin-nav.js" defer></script>
+  <script src="vendor/qrcode.min.js" defer></script>
+  <script src="admin-auth-session.js?v=20261106-auth2" defer></script>
+  <script src="admin-session-restore.js?v=20261106-auth2" defer></script>
+  <script src="member-api.js?v=20260710-perf-v2" defer></script>
+  <script src="photo-compress.js?v=20260710-perf" defer></script>
+  <script src="manage-api.js?v=20261106-auth2" defer></script>
+  <script src="admin-permissions.js?v=20260710-rbac-nav-strict2" defer></script>
+  <script src="assessment-view.js?v=20260708-132528" defer></script>
+  <script src="copilot-admin.js?v=20260710-copilot-admin-v2" defer></script>
+  <script src="match-copilot.js?v=20260726-open-pref" defer></script>
+  <script src="match-eligibility-ui.js?v=20260710-match-eligibility" defer></script>
+  <script src="member-pool.js?v=20260717-review-reject-modal2" defer></script>
+  <script src="member-benefits.js?v=20260709-benefits" defer></script>
+  <script src="member-manage.js?v=20261106-auth2" defer></script>
+</body>
+</html>

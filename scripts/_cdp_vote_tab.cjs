@@ -1,0 +1,20 @@
+﻿const fs=require('fs');
+const DEBUG='http://127.0.0.1:9333',URL='http://127.0.0.1:3460/social-activity-admin.html?standalone=1';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const targets=await fetch(DEBUG+'/json/list').then(r=>r.json()); const page=targets.find(t=>t.type==='page');
+ const ws=new WebSocket(page.webSocketDebuggerUrl); let id=0; const pending=new Map(); const errs=[];
+ ws.addEventListener('message',ev=>{const m=JSON.parse(ev.data); if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown'){errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);}});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const mid=++id;pending.set(mid,{resolve,reject});ws.send(JSON.stringify({id:mid,method,params}));});
+ await new Promise(r=>ws.addEventListener('open',r)); await send('Page.enable'); await send('Runtime.enable');
+ await send('Page.navigate',{url:URL}); await sleep(4000);
+ await send('Runtime.evaluate',{expression:`(function(){try{AdminPinSession.savePin('8089')}catch(e){};const i=document.getElementById('pinInput');if(i)i.value='8089';const b=document.getElementById('btnPinLogin');if(b)b.click();})()`});
+ await sleep(4500);
+ await send('Runtime.evaluate',{expression:`document.querySelectorAll('#activityTableBody tr.sa-row-clickable')[1].click()`});
+ await sleep(2500);
+ await send('Runtime.evaluate',{expression:`document.querySelector('.sa-drawer-tab[data-tab="vote"]').click()`});
+ await sleep(3000);
+ const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+ fs.writeFileSync('scripts/_admin-vote-tab.png',Buffer.from(shot.data,'base64'));
+ console.log('saved',errs.slice(0,5)); ws.close();
+})().catch(e=>{console.error('FAILED',e);process.exit(1)});

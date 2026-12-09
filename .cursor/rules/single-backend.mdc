@@ -1,0 +1,31 @@
+---
+description: 嘿煤球唯一后台地址，禁止多套 API 部署配置
+alwaysApply: true
+---
+
+# 唯一后台
+
+小程序与对外 API 统一入口：
+
+**https://heimq.cn**
+
+架构（生产服务器）：
+
+- **443/80**：Nginx（SSL + 静态页 + `/api/` 反代）
+- **3457**：Node backend（`heartpick-backend`，仅本机 `127.0.0.1`）
+- PostgreSQL：Docker `5433` 或本机 `5432`
+
+## 小程序
+
+- `miniprogram/utils/config.js` → `PROD_API_BASE = "https://heimq.cn"`
+- `DEVTOOLS_USE_LOCAL_API` 默认 **false**；仅本地联调时改为 true
+- 微信登录：`/api/auth/config`、`/api/auth/miniprogram/verify-phone`、`/api/auth/miniprogram/login`
+
+## 本地联调（可选）
+
+在「心动互选匹配」目录运行 `启动服务.bat`，并将 `DEVTOOLS_USE_LOCAL_API = true` 指向 `http://127.0.0.1:8080` 或局域网 IP。
+
+## 禁止
+
+- 不要在生产环境恢复 IP 直连、8787 反代、多套 API 切换
+- 本仓库 `npm run dev`（server.ts）仅作 Web 壳开发，**不是**小程序对外 API

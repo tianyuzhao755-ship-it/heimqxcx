@@ -1,6 +1,6 @@
 /**
  * 自动报名 API：开启开关不应即时写入本期报名
- * 默认 https://heimq.cn；本地 Docker 测试需 API_BASE=http://127.0.0.1:8080
+ * 默认 http://localhost:8080
  * 运行：node scripts/test-tuesday-match-auto-enroll-api.mjs [phone]
  */
 import { execSync } from "child_process";

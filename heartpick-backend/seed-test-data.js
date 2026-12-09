@@ -5,7 +5,7 @@
  * 用法：
  *   node backend/seed-test-data.js              # 若已有 seed 数据则跳过
  *   node backend/seed-test-data.js --force      # 清除旧 seed 后重新生成
- *   node backend/seed-test-data.js --reset --force  # 清空全部会员/照片/约会后生成
+ *   node backend/seed-test-data.js --reset --force  # 清空全部会员/照片/派对后生成
  *   node backend/reset-and-seed.js              # --reset --force + 导出 SQL
  *
  * Docker 内执行：
@@ -55,7 +55,7 @@ const SEEKING = ['认真恋爱', '以结婚为前提交往', '先交朋友，自
 const TAGS = ['慢热', '外向', '独立', '顾家', '事业心', '浪漫', '理性', '幽默', '细腻', '直球', '佛系', '行动派', '爱折腾', '宅系', '社交达人'];
 const SMOKING = ['不吸烟', '偶尔', '经常吸烟'];
 const DRINKING = ['不饮酒', '社交场合', '经常饮酒'];
-const FOLLOW = ['新登记', '已联系', '匹配中', '约会中', '已成功', '暂停'];
+const FOLLOW = ['新登记', '已联系', '匹配中', '派对中', '已成功', '暂停'];
 const SHANXI_SCHOOLS = ['山西大学', '太原理工大学', '中北大学', '山西财经大学', '山西医科大学', '太原师范学院'];
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }

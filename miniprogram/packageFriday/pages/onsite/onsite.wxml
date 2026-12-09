@@ -1,104 +1,154 @@
 <view class="onsite-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
-  <!-- 背景常驻：当前落座座位号 -->
-  <view class="match-onsite-backdrop">
-    <text class="match-onsite-backdrop-label">煤球座位号</text>
-    <text class="match-onsite-backdrop-no">{{seatLabel || '#待定'}}</text>
+  <!-- 顶部导航：与其它页面（page-header + navStyle）对齐 -->
+  <view class="onsite-header-wrap">
+    <view class="page-header onsite-header" style="{{navStyle}}">
+      <view class="icon-btn onsite-back" bindtap="goBack">←</view>
+      <view class="onsite-header-title-wrap">
+        <text class="onsite-header-title">{{scene.sceneEmoji}} 线下现场</text>
+      </view>
+      <view class="icon-btn onsite-header-placeholder" />
+    </view>
   </view>
 
-  <!-- 顶部导航 -->
-  <view class="onsite-nav">
-    <view class="onsite-nav-back" bindtap="goBack">
-      <text class="onsite-nav-back-icon">‹</text>
-      <text class="onsite-nav-back-text">返回</text>
+  <scroll-view scroll-y class="onsite-scroll">
+    <!-- 座位号主视觉 -->
+    <view class="onsite-hero">
+      <view class="onsite-hero-glow" />
+      <text class="onsite-hero-label">煤球座位号</text>
+      <text class="onsite-hero-no">{{seatLabel}}</text>
+      <view class="onsite-hero-status {{seated ? 'is-on' : 'is-off'}}">
+        <view class="onsite-hero-dot" />
+        <text class="onsite-hero-status-text">{{seated ? '已落座' : '未落座'}}</text>
+      </view>
+      <text wx:if="{{meetingText || scene.sceneName}}" class="onsite-hero-meta">
+        {{meetingText || scene.sceneName}}
+      </text>
     </view>
-    <view class="onsite-nav-title-wrap">
-      <text class="onsite-nav-kicker">LIVE VENUE</text>
-      <text class="onsite-nav-title">{{scene.sceneEmoji}} {{scene.sceneName || '线下现场'}}</text>
-    </view>
-    <view class="onsite-nav-space" />
-  </view>
 
-  <view class="onsite-body">
-    <view wx:if="{{scene.sceneTagline}}" class="match-onsite-tagline">{{scene.sceneTagline}}</view>
-
-    <!-- 落座座位号：线下轮换座位后可重新选择 -->
-    <view class="match-onsite-seat-block">
-      <text class="match-onsite-block-label">落座座位号</text>
-      <text class="match-onsite-block-hint">留座座位 {{mySeatLabel || '待定'}} · 现场轮换后可重新落座</text>
-      <scroll-view wx:if="{{seatOptions.length}}" scroll-x class="match-onsite-seat-scroll" enable-flex>
-        <view class="match-onsite-seat-row">
+    <!-- 落座座位号选择器 -->
+    <view class="onsite-card">
+      <view class="onsite-card-head">
+        <text class="onsite-card-title">落座座位号</text>
+        <text class="onsite-card-hint">留座座位 {{mySeatLabel}}</text>
+      </view>
+      <scroll-view wx:if="{{seatOptions.length}}" scroll-x class="onsite-seat-scroll" enable-flex>
+        <view class="onsite-seat-row">
           <view
             wx:for="{{seatOptions}}"
             wx:key="seatNo"
-            class="match-onsite-seat {{currentSeat === item.seatNo ? 'is-on' : ''}} {{item.hasKeywords ? '' : 'is-empty'}}"
+            class="onsite-seat {{item.occupiedByMe ? 'is-mine' : ''}} {{item.allSeated ? 'is-ready' : ''}} {{!item.hasKeywords ? 'is-empty' : ''}} {{activeSeat === item.seatNo ? 'is-active' : ''}}"
             data-seat="{{item.seatNo}}"
-            bindtap="onOnsiteSeatSelect"
+            bindtap="onSeatTap"
           >
-            <text class="match-onsite-seat-no">{{item.label}}</text>
-            <text wx:if="{{item.isMine}}" class="match-onsite-seat-tag">我的</text>
+            <text class="onsite-seat-no">{{item.label}}</text>
+            <text wx:if="{{item.occupiedByMe}}" class="onsite-seat-badge">我在这</text>
+            <text wx:else class="onsite-seat-state {{item.allSeated ? 'is-ready' : ''}}">{{item.statusText}}</text>
           </view>
         </view>
       </scroll-view>
+      <view wx:else class="onsite-empty">本期还没有座位安排</view>
     </view>
 
-    <view wx:if="{{loading}}" class="match-onsite-loading">
-      <text class="text-muted text-small">关键词加载中…</text>
+    <!-- 当前座位状态 -->
+    <view wx:if="{{currentSeat}}" class="onsite-card onsite-seat-detail">
+      <view class="onsite-card-head">
+        <text class="onsite-card-title">{{currentSeatLabel}} 的状态</text>
+        <view class="onsite-btn-ghost" bindtap="onLeaveSeat">离座</view>
+      </view>
+      <view class="onsite-presence">
+        <view class="onsite-presence-item {{maleSeated ? 'is-on' : ''}}">
+          <text class="onsite-presence-icon">♂</text>
+          <text class="onsite-presence-text">他{{maleSeated ? '已落座' : '未落座'}}</text>
+        </view>
+        <view class="onsite-presence-item {{femaleSeated ? 'is-on' : ''}}">
+          <text class="onsite-presence-icon">♀</text>
+          <text class="onsite-presence-text">她{{femaleSeated ? '已落座' : '未落座'}}</text>
+        </view>
+      </view>
     </view>
 
-    <view wx:if="{{error}}" class="match-onsite-error">{{error}}</view>
+    <!-- 关键词区域：双方都落座后才展示 -->
+    <view class="onsite-card onsite-keyword-card">
+      <view class="onsite-card-head">
+        <text class="onsite-card-title">这桌的关键词</text>
+        <text wx:if="{{allSeated}}" class="onsite-card-hint">猜猜是 TA 的哪个</text>
+      </view>
 
-    <!-- 关键词卡片 -->
-    <view wx:if="{{!loading && !error && keywords.length}}" class="match-onsite-keywords">
-      <text class="match-onsite-block-label">这桌的关键词</text>
-      <text class="match-onsite-block-hint">猜猜哪几个是同座 TA 的</text>
-      <view class="match-onsite-kw-grid">
-        <view
-          wx:for="{{keywords}}"
-          wx:key="word"
-          class="match-onsite-kw {{item.revealed ? 'is-revealed' : ''}}"
-        >
-          <text class="match-onsite-kw-word">{{item.word}}</text>
-          <text wx:if="{{item.revealed}}" class="match-onsite-kw-owner">{{item.ownerLabel}} · {{item.ownerName}}</text>
+      <!-- 等待双方落座 -->
+      <view wx:if="{{waiting}}" class="onsite-waiting">
+        <view class="onsite-waiting-anim">
+          <view class="onsite-waiting-ring" />
+          <view class="onsite-waiting-ring is-delay" />
+          <text class="onsite-waiting-icon">⌛</text>
+        </view>
+        <text class="onsite-waiting-title">{{waitingHint || '等双方都落座，就能揭晓关键词'}}</text>
+        <text class="onsite-waiting-sub">男女双方都落座后，关键词会随机出现</text>
+      </view>
+
+      <!--
+        关键词卡片。
+        ⚠️ 2026-12-08：归属提示由「一整行文字」改成一枚独立徽章，
+        避免揭晓状态与未揭晓状态混在一行导致样式混乱。
+      -->
+      <view wx:elif="{{keyword}}" class="onsite-keyword-stage {{keywordReveal ? 'is-reveal' : ''}}">
+        <view class="onsite-keyword-shine" />
+        <text class="onsite-keyword-label">关键词</text>
+        <text class="onsite-keyword-word">{{keyword}}</text>
+
+        <!-- 归属徽章：揭晓后显示「他 / 她 + 名字」，未揭晓显示「待揭晓」 -->
+        <view class="onsite-owner-chip {{keywordReveal ? 'is-revealed' : 'is-hidden'}}">
+          <view class="onsite-owner-chip-mark">{{keywordReveal ? (keywordOwnerLabel || 'TA') : '?'}}</view>
+          <view class="onsite-owner-chip-text">
+            <text wx:if="{{keywordReveal}}" class="onsite-owner-chip-name">{{keywordOwnerName || '这位煤球'}}</text>
+            <text wx:else class="onsite-owner-chip-name">这是谁的关键词？</text>
+          </view>
         </view>
       </view>
 
-      <!-- 解读默认隐藏，点击弹框查看 -->
-      <view class="match-onsite-interpretation" bindtap="openOnsiteInterpretation">
-        <text class="match-onsite-interpretation-text">解读已隐藏 · 点击查看</text>
-        <text class="match-onsite-interpretation-arrow">›</text>
+      <!-- 解读入口（默认隐藏） -->
+      <view wx:if="{{keyword}}" class="onsite-interpretation" bindtap="openOnsiteInterpretation">
+        <text class="onsite-interpretation-text">解读已隐藏 · 点击查看</text>
+        <text class="onsite-interpretation-arrow">›</text>
       </view>
 
       <!-- 揭晓这是谁的关键词 -->
-      <view
-        wx:if="{{!revealed}}"
-        class="match-onsite-reveal"
-        bindtap="revealOnsiteOwners"
-      >揭晓这是谁的关键词</view>
+      <view wx:if="{{keyword && !revealed}}" class="onsite-reveal" bindtap="revealOnsiteOwners">
+        揭晓这是谁的关键词
+      </view>
+    </view>
 
-      <view wx:if="{{revealed && owners.length}}" class="match-onsite-owners">
-        <view wx:for="{{owners}}" wx:key="side" class="match-onsite-owner">
-          <text class="match-onsite-owner-label">{{item.sideLabel}} · {{item.name}}</text>
-          <text class="match-onsite-owner-kw">{{item.keywordsText}}</text>
+    <view wx:if="{{error}}" class="onsite-error">{{error}}</view>
+    <view wx:if="{{loading}}" class="onsite-loading">加载中…</view>
+  </scroll-view>
+
+  <!--
+    现场关键词解读。
+    ⚠️ 2026-12-08：原来直接用 .modal-mask / .modal-card，
+    但这两个类只定义在 matching / matches 页面里（页面级样式不跨页生效），
+    导致弹框既没居中、也没有卡片样式。这里改为 onsite 自有的遮罩 + 卡片，
+    用 flex 居中 + 自适应高度（max-height + 内部滚动），保证长解读也不溢出。
+  -->
+  <view wx:if="{{showInterpretationModal}}" class="onsite-modal-mask" bindtap="closeOnsiteInterpretation">
+    <view class="onsite-modal-card" catchtap="noop">
+      <view class="onsite-modal-head">
+        <view class="onsite-modal-head-text">
+          <text class="onsite-modal-title">{{interpretationModal.title || '关键词解读'}}</text>
+          <text wx:if="{{interpretationModal.name}}" class="onsite-modal-sub">{{interpretationModal.name}}</text>
         </view>
+        <view class="onsite-modal-close" bindtap="closeOnsiteInterpretation">✕</view>
       </view>
-    </view>
 
-    <view wx:if="{{topic}}" class="match-onsite-topic">
-      <text class="match-onsite-topic-label">💬 破冰话题</text>
-      <text class="match-onsite-topic-text">{{topic}}</text>
-    </view>
-  </view>
+      <scroll-view wx:if="{{interpretationModal.keywords.length}}" class="onsite-modal-kw-scroll" scroll-y>
+        <view class="onsite-modal-kw">
+          <text wx:for="{{interpretationModal.keywords}}" wx:key="*this" class="onsite-modal-kw-item">{{item}}</text>
+        </view>
+      </scroll-view>
 
-  <!-- 现场关键词解读 -->
-  <view wx:if="{{showInterpretationModal}}" class="modal-mask match-tip-mask" bindtap="closeOnsiteInterpretation">
-    <view class="modal-card match-onsite-interp-card" catchtap="noop">
-      <text class="match-onsite-interp-title">{{interpretationModal.title || '关键词解读'}}</text>
-      <text wx:if="{{interpretationModal.name}}" class="match-onsite-interp-name">{{interpretationModal.name}}</text>
-      <view wx:if="{{interpretationModal.keywords.length}}" class="match-onsite-interp-kw">
-        <text wx:for="{{interpretationModal.keywords}}" wx:key="*this" class="match-onsite-interp-kw-item">{{item}}</text>
-      </view>
-      <text class="match-onsite-interp-body">{{interpretationModal.interpretation || '解读加载中…'}}</text>
-      <view class="btn-primary modal-btn" bindtap="closeOnsiteInterpretation">知道了</view>
+      <scroll-view class="onsite-modal-body-scroll" scroll-y>
+        <text class="onsite-modal-body">{{interpretationModal.interpretation || '解读加载中…'}}</text>
+      </scroll-view>
+
+      <view class="btn-primary onsite-modal-btn" bindtap="closeOnsiteInterpretation">知道了</view>
     </view>
   </view>
 </view>

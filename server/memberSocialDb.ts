@@ -149,6 +149,13 @@ function mapSocialRegistrationRow(row: Record<string, unknown> | undefined): Soc
 
 export async function ensureSocialRegistrationColumns(): Promise<void> {
   await query(`
+    ALTER TABLE social_activities
+      ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT '饭搭子',
+      ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS cover_mime TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS registration_groups JSONB NOT NULL DEFAULT '[]';
+  `);
+  await query(`
     ALTER TABLE social_activity_registrations
       ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
   `);
@@ -159,10 +166,6 @@ export async function ensureSocialRegistrationColumns(): Promise<void> {
   await query(`
     ALTER TABLE social_activity_registrations
       ADD COLUMN IF NOT EXISTS group_name TEXT NOT NULL DEFAULT '';
-  `);
-  await query(`
-    ALTER TABLE social_activities
-      ADD COLUMN IF NOT EXISTS registration_groups JSONB NOT NULL DEFAULT '[]';
   `);
 }
 
@@ -370,6 +373,7 @@ export async function listSocialActivities(opts: {
   limit?: number;
   offset?: number;
 } = {}) {
+  await ensureSocialRegistrationColumns();
   const params: unknown[] = [];
   const where: string[] = [];
   const status = opts.status ? String(opts.status) : "";
@@ -803,6 +807,7 @@ function mapJoinedRegistrationRow(row: Record<string, unknown>) {
 }
 
 export async function listSocialActivityRegistrationsByMemberId(memberId: string) {
+  await ensureSocialRegistrationColumns();
   const id = String(memberId || "").trim();
   if (!id) return [];
   const { rows } = await query(
@@ -831,6 +836,7 @@ export async function listSocialActivityRegistrationsByMemberId(memberId: string
 }
 
 export async function listSocialActivityRegistrationsByPhone(phone: string) {
+  await ensureSocialRegistrationColumns();
   const { rows } = await query(
     `SELECT r.*,
             a.title,
@@ -986,6 +992,44 @@ export async function deleteSocialActivityImage(
     [activityId, imageIndex]
   );
   return rows[0] ? mapSocialActivityImageRow(rows[0] as Record<string, unknown>) : null;
+}
+
+/** 按给定 image_index 顺序重排（indices 为当前库中 index 的新顺序） */
+export async function reorderSocialActivityImages(
+  activityId: string,
+  orderedIndices: number[]
+): Promise<void> {
+  await ensureSocialImagesTable();
+  const id = String(activityId || "").trim();
+  if (!id) throw new Error("活动无效");
+
+  const indices = (orderedIndices || [])
+    .map((n) => parseInt(String(n), 10))
+    .filter((n) => Number.isFinite(n) && n >= 1);
+  const existing = await listSocialActivityImages(id);
+  if (!indices.length || indices.length !== existing.length) {
+    throw new Error("图片顺序无效");
+  }
+  const existingSet = new Set(existing.map((img) => img.imageIndex));
+  for (const idx of indices) {
+    if (!existingSet.has(idx)) throw new Error("图片顺序无效");
+  }
+
+  const tempBase = 100000;
+  for (let i = 0; i < indices.length; i++) {
+    await query(
+      `UPDATE social_activity_images SET image_index = $1
+       WHERE activity_id = $2 AND image_index = $3`,
+      [tempBase + i, id, indices[i]]
+    );
+  }
+  for (let i = 0; i < indices.length; i++) {
+    await query(
+      `UPDATE social_activity_images SET image_index = $1
+       WHERE activity_id = $2 AND image_index = $3`,
+      [i + 1, id, tempBase + i]
+    );
+  }
 }
 
 export interface SocialActivityFeedItem {

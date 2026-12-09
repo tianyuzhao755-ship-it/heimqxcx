@@ -21,6 +21,16 @@ function readAuthToken(req: Request): string {
   return "";
 }
 
+async function checkAdminPin(req: Request): Promise<boolean> {
+  const pin = String(req.headers["x-admin-pin"] || req.query.pin || "").trim();
+  if (!pin) return false;
+  const { rows } = await query<{ admin_pin: string }>(
+    "SELECT admin_pin FROM member_config WHERE id = 1"
+  );
+  const expected = rows[0]?.admin_pin || process.env.ADMIN_PIN || "8888";
+  return pin === expected;
+}
+
 const MATCH_POOL = [
   {
     name: "微风不燥",
@@ -102,6 +112,21 @@ router.get("/auth/wechat/config", (_req: Request, res: Response) => {
   res.json(getWechatAuthConfig());
 });
 
+router.get("/system/runtime-config", async (req: Request, res: Response) => {
+  if (!(await checkAdminPin(req))) {
+    return res.status(401).json({ error: "PIN 不正确" });
+  }
+  const wx = getWechatAuthConfig();
+  res.json({
+    adminPinConfigured: true,
+    wechatAppId: wx.appId,
+    wechatReady: wx.wechatReady,
+    phoneBindViaWechat: wx.phoneBindViaWechat,
+    wechatSecretConfigured: !!String(process.env.WECHAT_APP_SECRET || "").trim(),
+    allowManualPhone: wx.allowManualPhone,
+  });
+});
+
 router.post("/auth/wechat/login", async (req: Request, res: Response) => {
   try {
     const { code } = req.body;
@@ -181,7 +206,7 @@ router.get("/user", async (_req: Request, res: Response) => {
 
     const statsResult = await query(
       `SELECT
-        (SELECT COUNT(*) FROM event_participants WHERE user_id = $1) AS events_joined,
+        (SELECT COUNT(*) FROM legacy_event_participants WHERE user_id = $1) AS events_joined,
         (SELECT COUNT(*) FROM matches WHERE user_id = $1 AND status = 'accepted') AS matches_success,
         (SELECT COUNT(*) FROM matches WHERE user_id = $1) AS matches_total`,
       [DEFAULT_USER_ID]

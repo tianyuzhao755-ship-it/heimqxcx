@@ -12,7 +12,10 @@ function isDevtoolsRuntime() {
 }
 
 function isMiniProgramAsset(url) {
-  return typeof url === "string" && url.startsWith("/assets/");
+  return (
+    typeof url === "string" &&
+    (url.startsWith("/assets/") || url.startsWith("/packageFriday/assets/"))
+  );
 }
 
 function normalizeAssetUrl(url) {
@@ -25,13 +28,39 @@ function normalizeAssetUrl(url) {
   return trimmed;
 }
 
-function toAbsoluteUrl(url) {
+/**
+ * 将后台返回的媒体地址统一改写为当前小程序 API 基址（https://heimq.cn）。
+ * 避免 PUBLIC_BASE_URL / 反代协议错误导致 http://localhost 等无法在小程序展示。
+ */
+function canonicalizeApiMediaUrl(url) {
   const trimmed = normalizeAssetUrl(url);
   if (!trimmed) return "";
   if (isMiniProgramAsset(trimmed)) return trimmed;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (
+    trimmed.startsWith("wxfile://") ||
+    trimmed.startsWith("http://tmp/") ||
+    trimmed.startsWith("https://tmp/")
+  ) {
+    return trimmed;
+  }
+
   const base = getProfileApiBase().replace(/\/$/, "");
-  return `${base}${trimmed.startsWith("/") ? trimmed : `/${trimmed}`}`;
+  const apiPathMatch = trimmed.match(/(\/api\/[^?#]*)/i);
+  if (apiPathMatch) {
+    return `${base}${apiPathMatch[1]}`;
+  }
+  if (trimmed.startsWith("/")) {
+    return `${base}${trimmed}`;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    // 非 /api 的绝对地址：heimq 域名强制 https
+    return trimmed.replace(/^http:\/\/(heimq\.cn)/i, "https://$1");
+  }
+  return trimmed;
+}
+
+function toAbsoluteUrl(url) {
+  return canonicalizeApiMediaUrl(url);
 }
 
 function isLocalPath(url) {
@@ -41,13 +70,14 @@ function isLocalPath(url) {
     isMiniProgramAsset(normalized) ||
     normalized.startsWith("wxfile://") ||
     normalized.startsWith("http://tmp/") ||
-    normalized.startsWith("https://tmp/") ||
-    (!/^https?:\/\//i.test(normalized) && normalized.startsWith("/"))
+    normalized.startsWith("https://tmp/")
   );
 }
 
 function needsDownload(url) {
-  if (!url || !/^https?:\/\//i.test(url)) return false;
+  const absolute = canonicalizeApiMediaUrl(url);
+  if (!absolute || !/^https?:\/\//i.test(absolute)) return false;
+  // 开发者工具可直接用 https 图；真机用 downloadFile 更稳
   return !isDevtoolsRuntime();
 }
 
@@ -60,8 +90,17 @@ function isTempLocalPath(url) {
   );
 }
 
+function authDownloadHeader() {
+  try {
+    const session = require("./session");
+    const jwt = session.getJwt && session.getJwt();
+    if (jwt) return { Authorization: `Bearer ${jwt}` };
+  } catch (e) {}
+  return {};
+}
+
 function downloadToTemp(url) {
-  const absolute = toAbsoluteUrl(url);
+  const absolute = canonicalizeApiMediaUrl(url);
   if (!absolute) return Promise.resolve("");
   if (isLocalPath(absolute) && !/^https?:\/\//i.test(absolute)) {
     return Promise.resolve(absolute);
@@ -74,6 +113,7 @@ function downloadToTemp(url) {
   return new Promise((resolve) => {
     wx.downloadFile({
       url: absolute,
+      header: authDownloadHeader(),
       timeout: 60000,
       success(res) {
         if (res.statusCode === 200 && res.tempFilePath) {
@@ -81,9 +121,11 @@ function downloadToTemp(url) {
           resolve(res.tempFilePath);
           return;
         }
+        console.warn("[media-url] downloadFile status", res.statusCode, absolute);
         resolve("");
       },
-      fail() {
+      fail(err) {
+        console.warn("[media-url] downloadFile fail", absolute, err);
         resolve("");
       }
     });
@@ -91,7 +133,7 @@ function downloadToTemp(url) {
 }
 
 function resolveRemoteImageSrc(url) {
-  const absolute = toAbsoluteUrl(url);
+  const absolute = canonicalizeApiMediaUrl(url);
   if (!absolute) return Promise.resolve("");
   if (isLocalPath(absolute) && !/^https?:\/\//i.test(absolute)) {
     return Promise.resolve(absolute);
@@ -100,6 +142,7 @@ function resolveRemoteImageSrc(url) {
     if (local && (isTempLocalPath(local) || !/^https?:\/\//i.test(local))) {
       return local;
     }
+    // 下载失败时仍回退到规范化 https 地址，便于开发者工具直连
     return absolute;
   });
 }
@@ -109,20 +152,34 @@ function resolvePhotoList(photos, onItemResolved) {
   if (!list.length) return Promise.resolve([]);
 
   const tasks = list.map((photo, index) => {
-    if (!photo || !photo.url) return Promise.resolve(photo);
-    const absolute = toAbsoluteUrl(photo.url);
-    if (isLocalPath(photo.url) && !/^https?:\/\//i.test(photo.url)) {
-      return Promise.resolve(photo);
+    if (!photo) return Promise.resolve(photo);
+    const rawUrl = photo.url || photo.src || "";
+    if (!rawUrl) return Promise.resolve(photo);
+
+    const absolute = canonicalizeApiMediaUrl(rawUrl);
+    const basePhoto = { ...photo, url: absolute };
+
+    if (isLocalPath(absolute) && !/^https?:\/\//i.test(absolute)) {
+      if (typeof onItemResolved === "function") onItemResolved(basePhoto, index);
+      return Promise.resolve(basePhoto);
     }
+
     if (!needsDownload(absolute)) {
-      return Promise.resolve(photo);
+      if (typeof onItemResolved === "function") onItemResolved(basePhoto, index);
+      return Promise.resolve(basePhoto);
     }
+
     if (tempCache[absolute]) {
-      return Promise.resolve({ ...photo, url: tempCache[absolute] });
+      const cached = { ...basePhoto, url: tempCache[absolute] };
+      if (typeof onItemResolved === "function") onItemResolved(cached, index);
+      return Promise.resolve(cached);
     }
-    return downloadToTemp(photo.url).then((localUrl) => {
+
+    return downloadToTemp(absolute).then((localUrl) => {
       const updated =
-        localUrl && localUrl !== photo.url ? { ...photo, url: localUrl } : photo;
+        localUrl && isTempLocalPath(localUrl)
+          ? { ...basePhoto, url: localUrl }
+          : basePhoto;
       if (typeof onItemResolved === "function") {
         onItemResolved(updated, index);
       }
@@ -181,6 +238,7 @@ function resolveActivityImagesForEdit(images) {
 
 module.exports = {
   normalizeAssetUrl,
+  canonicalizeApiMediaUrl,
   toAbsoluteUrl,
   isLocalPath,
   needsDownload,

@@ -56,7 +56,7 @@ async function importFromJson() {
   const dates = readJson(path.join(DATA_DIR, 'dates.json'), []);
   if (Array.isArray(dates) && dates.length) {
     for (const d of dates) await db.upsertDate(d);
-    console.log('[migrate] 约会', dates.length, '条');
+    console.log('[migrate] 派对', dates.length, '条');
   }
 
   const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith('.json'));

@@ -1,14 +1,14 @@
-<view class="matches-page">
+<view class="matches-page" style="{{pageStyle}}">
   <view class="page-header" style="{{navStyle}}">
     <view class="icon-btn" bindtap="goHome">←</view>
-    <text class="page-header-title">🏆 我的匹配结果</text>
+    <text class="page-header-title">🏆 我的专场结果</text>
     <view class="icon-btn placeholder" />
   </view>
 
   <scroll-view scroll-y class="matches-scroll">
     <view class="section-head">
-      <text class="section-title">📡 周二匹配</text>
-      <text class="text-muted text-small">与 Web 端 tuesday-match 同步 · 周二 9:00 公布结果</text>
+      <text class="section-title">📡 煤球派对</text>
+      <text class="text-muted text-small">{{scheduleText || '报名 / 意向确认 / 见面时间以后台为准'}}</text>
     </view>
 
     <view wx:if="{{loading}}" class="empty-card">
@@ -17,22 +17,22 @@
 
     <view wx:elif="{{view === 'empty'}}" class="empty-card">
       <text class="empty-icon">📭</text>
-      <text class="empty-title">暂无匹配记录</text>
+      <text class="empty-title">暂无专场记录</text>
       <text class="empty-desc text-muted text-small">{{emptyText}}</text>
-      <view wx:if="{{hasPhone}}" class="btn-primary empty-btn" bindtap="goMatching">去报名周二匹配</view>
+      <view wx:if="{{hasPhone}}" class="btn-primary empty-btn" bindtap="goMatching">去报名煤球派对</view>
       <view wx:else class="btn-primary empty-btn" bindtap="goProfileEdit">去登记资料</view>
     </view>
 
     <view wx:elif="{{view === 'waiting'}}" class="empty-card">
       <text class="empty-icon">⏳</text>
       <text class="empty-title">{{waitingTitle}}</text>
-      <text class="empty-desc text-muted text-small">请留意周二 9:00 结果公布</text>
+      <text class="empty-desc text-muted text-small">请留意结果公布时间</text>
       <view class="btn-primary empty-btn" bindtap="goMatching">查看报名状态</view>
     </view>
 
     <view wx:elif="{{view === 'blocked'}}" class="empty-card">
       <text class="empty-icon">🚫</text>
-      <text class="empty-title">匹配已暂停</text>
+      <text class="empty-title">专场参与已暂停</text>
       <text class="empty-desc text-muted text-small">{{blockedMessage}}</text>
     </view>
 
@@ -41,9 +41,6 @@
         <text class="panel-kicker text-accent">{{weekLabel}}</text>
         <text class="reveal-line">{{revealLines.greeting}}</text>
         <text class="reveal-line strong">{{revealLines.objectLine}}</text>
-        <text class="reveal-line">{{revealLines.scoreLine}}</text>
-        <text wx:if="{{revealLines.moodLine}}" class="reveal-line mood">{{revealLines.moodLine}}</text>
-        <text class="reveal-line highlights">{{revealLines.highlightsLine}}</text>
         <text wx:if="{{feedbackTitle}}" class="status-badge">{{feedbackTitle}}</text>
         <text wx:if="{{feedbackMessage}}" class="text-muted text-small">{{feedbackMessage}}</text>
         <view class="btn-primary match-action-btn" bindtap="onActionTap">{{actionBtnText}}</view>
@@ -53,7 +50,7 @@
 
   <view wx:if="{{showFeedbackModal}}" class="modal-mask feedback-mask" bindtap="closeFeedbackModal">
     <view class="modal-card feedback-modal feedback-modal-compact" catchtap="noop">
-      <text class="section-title">修改约会反馈</text>
+      <text class="section-title">修改派对反馈</text>
       <text class="text-muted text-small feedback-modal-hint">你的感受会被认真记录，帮助系统更懂你</text>
 
       <view class="match-feedback-emojis">

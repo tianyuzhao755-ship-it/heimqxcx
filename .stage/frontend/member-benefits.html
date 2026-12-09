@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会员权益 · 嘿！煤球</title>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      qs.delete('embed');
+      qs.delete('standalone');
+      qs.set('tab', 'benefits');
+      const q = qs.toString();
+      location.replace('admin-shell.html#member-manage' + (q ? '?' + q : '?tab=benefits'));
+    })();
+  </script>
+</head>
+<body>
+  <p>正在跳转到会员管理平台…</p>
+</body>
+</html>

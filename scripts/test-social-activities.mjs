@@ -1,4 +1,4 @@
-const base = process.env.PROFILE_API_BASE || process.env.API_BASE || "https://heimq.cn";
+const base = process.env.PROFILE_API_BASE || process.env.API_BASE || "http://localhost:8080";
 
 async function json(url, options) {
   const res = await fetch(`${base}${url}`, options);

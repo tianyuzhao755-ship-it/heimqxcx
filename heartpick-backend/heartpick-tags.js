@@ -1,4 +1,4 @@
-/** 心动互选 · 年轻人气质标签（快选 + 模糊推荐） */
+/** 煤球伙伴 · 年轻人气质标签（快选 + 模糊推荐） */
 const HEARTPICK_TAGS = [
   { id: 'slow', label: '慢热型', emoji: '🌙' },
   { id: 'outgoing', label: '社牛', emoji: '⚡' },

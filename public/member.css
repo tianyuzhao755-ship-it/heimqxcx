@@ -3742,6 +3742,28 @@ body.mq-ami-page .mq-card {
   white-space: nowrap;
 }
 
+.mq-pool-table th.mq-sort-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s, color 0.12s;
+}
+
+.mq-pool-table th.mq-sort-th:hover {
+  background: #222;
+}
+
+.mq-pool-table th.mq-sort-th.is-sort-active {
+  background: #2a2400;
+  color: #ffe566;
+}
+
+.mq-sort-icon {
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.72em;
+  opacity: 0.8;
+}
+
 .mq-pool-table td {
   padding: 10px 8px;
   border-bottom: 1px solid #eee;
@@ -3769,12 +3791,13 @@ body.mq-ami-page .mq-card {
 
 .mq-pool-avatar {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   border: none;
   padding: 0;
   cursor: pointer;
   font-family: inherit;
+  font-size: 1.05rem;
 }
 
 .mq-pool-avatar.mq-list-avatar-photo {
@@ -3792,6 +3815,128 @@ body.mq-ami-page .mq-card {
 
 .mq-pool-card-avatar {
   margin-right: 10px;
+  width: 52px;
+  height: 52px;
+  font-size: 1.05rem;
+}
+
+.mq-pool-pagination-bar {
+  border-top: 1px solid #eee;
+  padding: 10px 0 14px;
+  margin-top: 4px;
+}
+
+.mq-pool-pagination-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 40px;
+  row-gap: 10px;
+}
+
+.mq-pool-pagination-inner .mq-page-summary {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  color: #666;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mq-page-size-wrap {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: 1px solid #e5e5e0;
+  border-radius: 999px;
+  background: #fafaf8;
+}
+
+.mq-page-size-label,
+.mq-page-size-suffix {
+  font-size: 0.78rem;
+  color: #888;
+  font-weight: 600;
+}
+
+.mq-page-size-select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  background: #fff;
+}
+
+.mq-page-size-custom {
+  width: 56px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  text-align: center;
+  background: #fff;
+}
+
+.mq-page-size-custom[hidden] {
+  display: none;
+}
+
+.mq-page-nav {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mq-page-btn {
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  min-width: 34px;
+  min-height: 34px;
+  line-height: 1;
+}
+
+.mq-page-btn.mq-page-edge {
+  min-width: 34px;
+  padding: 6px 8px;
+  font-size: 1rem;
+}
+
+.mq-page-btn.mq-page-num.on {
+  background: var(--black);
+  color: var(--y);
+  border-color: var(--black);
+}
+
+.mq-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mq-page-ellipsis {
+  padding: 0 4px;
+  color: #999;
+  font-size: 0.82rem;
+  user-select: none;
 }
 
 .mq-drawer-photo-grid {
@@ -4284,7 +4429,7 @@ body.mq-ami-page .mq-card {
   top: 0;
   right: 0;
   z-index: 201;
-  width: min(440px, 100vw);
+  width: min(480px, 100vw);
   height: 100dvh;
   max-height: 100dvh;
   min-height: 0;
@@ -4328,10 +4473,17 @@ body.mq-ami-page .mq-card {
 
 .mq-member-modal .mq-drawer-tabs {
   flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
   background: #fff;
   box-shadow: 0 1px 0 #eee;
-  padding: 0 6px;
-  scrollbar-width: none;
+  padding: 6px 6px 2px;
+  gap: 2px 0;
+  row-gap: 2px;
+  border-bottom: 2px solid #eee;
 }
 
 .mq-member-modal .mq-drawer-tabs::-webkit-scrollbar {
@@ -4339,8 +4491,196 @@ body.mq-ami-page .mq-card {
 }
 
 .mq-member-modal .mq-drawer-tabs button {
-  padding: 10px 11px;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 9px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  border-bottom-width: 2px;
+  border-radius: 6px 6px 0 0;
+}
+
+.mq-member-modal .mq-drawer-tabs button.on {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.mq-member-modal .mq-drawer-close {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.mq-drawer-loading {
+  padding: 8px 0;
+}
+
+.mq-drawer-panel-label {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  color: var(--gray);
+}
+
+.mq-coal-tag-group {
+  margin-bottom: 12px;
+}
+
+.mq-coal-tag-group-label {
+  margin: 0 0 6px;
   font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--gray);
+}
+
+.mq-coal-extract-progress {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.mq-coal-extract-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.mq-coal-extract-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e8e8e8;
+  overflow: hidden;
+}
+
+.mq-coal-extract-progress-fill {
+  height: 100%;
+  background: var(--black);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.mq-coal-extract-progress-hint {
+  margin: 8px 0 0;
+}
+
+.mq-coal-extract-rules {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+}
+
+.mq-coal-excerpt-fold summary {
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.mq-coal-insight-tags .mq-coal-tag-group:last-child {
+  margin-bottom: 0;
+}
+
+.mq-coal-timeline-stats {
+  margin: 0 0 10px;
+}
+
+.mq-coal-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mq-coal-day-group {
+  margin: 0;
+}
+
+.mq-coal-day {
+  border: 1px solid #eee;
+  border-radius: 10px;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+.mq-coal-day-title {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 10px 12px;
+  list-style: none;
+}
+
+.mq-coal-day-title::-webkit-details-marker {
+  display: none;
+}
+
+.mq-coal-day-items {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mq-coal-timeline-entry {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.mq-coal-timeline-entry summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  list-style: none;
+}
+
+.mq-coal-timeline-entry summary::-webkit-details-marker {
+  display: none;
+}
+
+.mq-coal-timeline-time {
+  display: inline-block;
+  min-width: 3.2em;
+  color: var(--gray);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.mq-coal-timeline-body {
+  margin: 0;
+  padding: 0 10px 10px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mq-coal-timeline-entry--insight .mq-coal-timeline-body,
+.mq-coal-timeline-entry--fortune .mq-coal-timeline-body {
+  padding-top: 0;
+}
+
+.mq-profile-coal-teaser-foot {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.mq-drawer-goto-dtab {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 800;
+  color: var(--black);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.mq-drawer-goto-dtab:hover {
+  color: #555;
 }
 
 .mq-member-modal .mq-drawer-body {
@@ -4362,11 +4702,11 @@ body.mq-ami-page .mq-card {
 @media (max-width: 640px) {
   .mq-member-modal {
     --mq-member-panel-top-offset: 0;
-    width: min(100vw, 420px);
+    width: min(100vw, 480px);
   }
 }
 
-/* 侧滑抽屉（约会详情等） */
+/* 侧滑抽屉（派对详情等） */
 .mq-drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -4969,6 +5309,14 @@ body.mq-ami-page .mq-card {
   .mq-filter-grid { grid-template-columns: 1fr; }
   .mq-pool-bar { flex-direction: column; align-items: stretch; }
   .mq-pool-bar-actions { justify-content: stretch; }
+  .mq-pool-pagination-inner {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .mq-page-nav {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
   .mq-drawer { width: 100vw; }
   .mq-pool-cards { grid-template-columns: 1fr; }
 }
@@ -5496,4 +5844,14 @@ body.mq-ami-page .mq-card {
   .mq-tag.mq-tag-limit-hit {
     animation: none;
   }
+}
+
+/* 煤球频率驱动字段显隐 */
+.mq-seek-group.mq-seek-hidden {
+  display: none !important;
+}
+
+#seekingModeHint {
+  margin-top: 8px;
+  line-height: 1.45;
 }

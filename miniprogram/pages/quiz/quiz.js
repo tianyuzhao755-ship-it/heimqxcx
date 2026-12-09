@@ -1,7 +1,9 @@
 const api = require("../../utils/api");
 const nav = require("../../utils/nav");
+const theme = require("../../utils/theme");
 const memberSession = require("../../utils/member-session");
 const { isAssessmentCompleted, mapAssessmentResult } = require("../../utils/quiz");
+const quizCoalMood = require("../../utils/quiz-coal-mood");
 
 const AUTO_ADVANCE_MS = 240;
 const LIKERT_HINT = "没有对错，凭第一直觉选最符合你的那一项";
@@ -11,6 +13,7 @@ const DEFAULT_INTRO =
 Page({
   data: {
     navStyle: "",
+    pageStyle: "",
     phase: "loading",
     memberId: "",
     questions: [],
@@ -31,18 +34,27 @@ Page({
     showResult: false,
     result: mapAssessmentResult(null),
     canGoPrev: false,
-    isLastQuestion: false
+    isLastQuestion: false,
+    coalBallImage: theme.getCoalBallImage(theme.getThemeColor()),
+    coalMood: quizCoalMood.loadingMood(),
+    slideAnim: "",
+    backConfirmEnabled: false,
+    backConfirmContent: "确定要退出煤球人格测试吗？",
+    backConfirmCancelText: "继续"
   },
 
   advanceTimer: null,
+  _sliding: false,
 
   onLoad() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
     this.bootstrap();
   },
 
   onShow() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
     if (this.data.phase === "intro" && !this.data.memberId) {
       memberSession.resolveMember(api).then((resolved) => {
         if (resolved && resolved.memberId) {
@@ -97,7 +109,9 @@ Page({
   },
 
   async bootstrap() {
-    this.setData({ phase: "loading", error: "" });
+    this.setData({ phase: "loading", error: "", coalMood: quizCoalMood.loadingMood() }, () =>
+      this.syncBackConfirmContent()
+    );
     try {
       const [resolved, questionData] = await Promise.all([
         memberSession.resolveMember(api).catch(() => null),
@@ -129,13 +143,15 @@ Page({
       this.setData({
         phase: "intro",
         showResult: false,
+        coalMood: quizCoalMood.idleMood(),
         ...basePayload
-      });
+      }, () => this.syncBackConfirmContent());
     } catch (e) {
       this.setData({
         phase: "intro",
+        coalMood: quizCoalMood.idleMood(),
         error: e.message || "加载失败，请稍后重试"
-      });
+      }, () => this.syncBackConfirmContent());
     }
   },
 
@@ -165,7 +181,8 @@ Page({
       choiceHint,
       canGoPrev: index > 0,
       isLastQuestion: index === questions.length - 1,
-      selectedValue: null
+      selectedValue: null,
+      coalMood: quizCoalMood.moodForQuestion(q)
     };
   },
 
@@ -189,8 +206,10 @@ Page({
       answers: {},
       showResult: false,
       error: "",
+      slideAnim: "slide-in-right",
       ...view
-    });
+    }, () => this.syncBackConfirmContent());
+    setTimeout(() => this.setData({ slideAnim: "" }), 300);
   },
 
   showAssessmentResult(assessment, extra = {}) {
@@ -204,42 +223,40 @@ Page({
       likertOptions: extra.likertOptions || this.data.likertOptions,
       introText: extra.introText || this.data.introText,
       error: ""
-    });
+    }, () => this.syncBackConfirmContent());
   },
 
   exitQuiz() {
     this.clearAdvanceTimer();
+    const confirm = this.selectComponent("#backConfirm");
+    if (this.data.backConfirmEnabled && confirm) {
+      this.syncBackConfirmContent();
+      confirm.askConfirm();
+      return;
+    }
+    if (confirm) {
+      confirm.leaveNow();
+      return;
+    }
+    wx.navigateBack();
+  },
+
+  syncBackConfirmContent() {
     const { phase, answers, currentIndex } = this.data;
     const answeredCount = Object.keys(answers || {}).length;
-
-    if (phase === "quiz" && (answeredCount > 0 || currentIndex > 0)) {
-      wx.showModal({
-        title: "退出测评",
-        content: "退出后当前作答进度不会保存，确定要退出吗？",
-        confirmText: "退出",
-        cancelText: "继续作答",
-        confirmColor: "#ff6b6b",
-        success: (res) => {
-          if (res.confirm) wx.navigateBack();
-        }
-      });
-      return;
-    }
-
-    if (phase === "intro" || phase === "quiz") {
-      wx.showModal({
-        title: "退出测评",
-        content: "确定要退出煤球人格测试吗？",
-        confirmText: "退出",
-        cancelText: "继续",
-        success: (res) => {
-          if (res.confirm) wx.navigateBack();
-        }
-      });
-      return;
-    }
-
-    wx.navigateBack();
+    const inProgress =
+      phase === "quiz" && (answeredCount > 0 || currentIndex > 0);
+    const content = inProgress
+      ? "退出后当前作答进度不会保存，确定要退出吗？"
+      : "确定要退出煤球人格测试吗？";
+    const cancelText = inProgress ? "继续作答" : "继续";
+    const enabled =
+      phase === "quiz" || phase === "intro" || phase === "submitting";
+    this.setData({
+      backConfirmContent: content,
+      backConfirmCancelText: cancelText,
+      backConfirmEnabled: enabled
+    });
   },
 
   goToProfileEdit() {
@@ -301,7 +318,7 @@ Page({
       answers,
       selectedValue: value,
       error: ""
-    });
+    }, () => this.syncBackConfirmContent());
 
     this.clearAdvanceTimer();
     this.advanceTimer = setTimeout(() => {
@@ -311,20 +328,15 @@ Page({
   },
 
   goPrev() {
-    if (!this.data.canGoPrev) return;
+    if (!this.data.canGoPrev || this._sliding) return;
     this.clearAdvanceTimer();
     const nextIndex = this.data.currentIndex - 1;
     if (nextIndex < 0) return;
-
-    const q = this.data.questions[nextIndex];
-    const view = this.buildQuestionView(nextIndex, this.data.questions);
-    this.setData({
-      ...view,
-      selectedValue: this.data.answers[q.id] ?? null
-    });
+    this.transitionToIndex(nextIndex, "prev");
   },
 
   async goNext() {
+    if (this._sliding) return;
     this.clearAdvanceTimer();
     const { current, answers } = this.data;
     if (!current || answers[current.id] == null) {
@@ -335,19 +347,44 @@ Page({
   },
 
   async goNextOrSubmit() {
+    if (this._sliding) return;
     const { currentIndex, questions, isLastQuestion } = this.data;
     if (isLastQuestion) {
       await this.submitQuiz();
       return;
     }
+    this.transitionToIndex(currentIndex + 1, "next");
+  },
 
-    const nextIndex = currentIndex + 1;
-    const q = questions[nextIndex];
-    const view = this.buildQuestionView(nextIndex, questions);
-    this.setData({
-      ...view,
-      selectedValue: this.data.answers[q.id] ?? null
-    });
+  /** 题目左右滑切换 */
+  transitionToIndex(nextIndex, direction) {
+    const questions = this.data.questions || [];
+    if (nextIndex < 0 || nextIndex >= questions.length) return;
+    if (this._sliding) return;
+    this._sliding = true;
+
+    const outClass = direction === "next" ? "slide-out-left" : "slide-out-right";
+    const inClass = direction === "next" ? "slide-in-right" : "slide-in-left";
+    this.setData({ slideAnim: outClass, error: "" });
+
+    setTimeout(() => {
+      const q = questions[nextIndex];
+      const view = this.buildQuestionView(nextIndex, questions);
+      if (!view) {
+        this._sliding = false;
+        this.setData({ slideAnim: "" });
+        return;
+      }
+      this.setData({
+        ...view,
+        selectedValue: this.data.answers[q.id] ?? null,
+        slideAnim: inClass
+      });
+      setTimeout(() => {
+        this.setData({ slideAnim: "" });
+        this._sliding = false;
+      }, 280);
+    }, 180);
   },
 
   async submitQuiz() {
@@ -365,7 +402,12 @@ Page({
       return;
     }
 
-    this.setData({ phase: "submitting", submitting: true, error: "测算中…" });
+    this.setData({
+      phase: "submitting",
+      submitting: true,
+      error: "测算中…",
+      coalMood: quizCoalMood.submittingMood()
+    }, () => this.syncBackConfirmContent());
     try {
       const res = await api.submitAssessment(memberId, answers);
       if (res.assessment) {
@@ -379,7 +421,7 @@ Page({
         phase: "quiz",
         submitting: false,
         error: e.message || "提交失败，请检查网络后重试"
-      });
+      }, () => this.syncBackConfirmContent());
       return;
     }
 
@@ -402,13 +444,5 @@ Page({
         }
       }
     });
-  },
-
-  saveImage() {
-    wx.showToast({ title: "已保存至相册（演示）", icon: "none" });
-  },
-
-  shareResult() {
-    wx.showToast({ title: "结果链接已复制", icon: "none" });
   }
 });

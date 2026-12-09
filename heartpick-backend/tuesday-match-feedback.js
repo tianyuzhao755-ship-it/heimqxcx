@@ -1,5 +1,5 @@
 /**
- * 周二匹配 · 双向同意 / 约会反馈 / 举报投诉 / 24h 超时
+ * 周二匹配 · 双向同意 / 派对反馈 / 举报投诉 / 24h 超时
  */
 const db = require('./db');
 const members = require('./members');
@@ -31,20 +31,20 @@ const COMPLAINT_STATUS_LABELS = {
 const COMPLAINT_MATCH_BLOCK_STATUSES = ['pending_review', 'reviewed'];
 
 const COMPLAINT_BLOCK_MESSAGES = {
-  pending_review: '您已被举报，正在审核中，审核完成前无法参与匹配',
-  reviewed: '举报审核已成立，您的匹配资格已暂停，请联系煤球管理员',
+  pending_review: '您已被举报，正在审核中，审核完成前无法参与煤球派对活动',
+  reviewed: '举报审核已成立，您的专场参与资格已暂停，请联系煤球管理员',
 };
 
 const CONSENT_REJECT_TYPES = {
-  no_rematch: { id: 'consent_no_rematch', label: '不再匹配对方' },
+  no_rematch: { id: 'consent_no_rematch', label: '不再安排与对方见面' },
   busy: { id: 'consent_busy', label: '有事无法赴约' },
 };
 
 const BLOCK_MESSAGES = {
-  consent_timeout: '您的匹配资格已暂停（24 小时未处理），请联系煤球管理员',
-  consecutive_reject: '您已被禁止匹配（连续拒绝两次），请联系煤球管理员',
+  consent_timeout: '您的专场参与资格已暂停（24 小时未处理），请联系煤球管理员',
+  consecutive_reject: '您已被暂停参与煤球派对（连续拒绝两次），请联系煤球管理员',
   complaint_reviewed: COMPLAINT_BLOCK_MESSAGES.reviewed,
-  default: '您已被禁止匹配，请联系煤球管理员',
+  default: '您已被暂停参与煤球派对，请联系煤球管理员',
 };
 
 function formatComplaintStatusLabel(status) {
@@ -61,7 +61,7 @@ async function getComplaintMatchBlock(memberId) {
     blocked: true,
     complaintStatus: row.complaint_status,
     statusLabel: formatComplaintStatusLabel(row.complaint_status),
-    message: COMPLAINT_BLOCK_MESSAGES[row.complaint_status] || '匹配资格已暂停',
+    message: COMPLAINT_BLOCK_MESSAGES[row.complaint_status] || '专场参与资格已暂停',
     weekKey: row.week_key,
     reporterId: row.member_id,
     reportReason: row.report_reason || '',
@@ -344,21 +344,21 @@ function buildMatchReveal({ match, self, partner, selfFeedback, partnerFeedback,
   const partnerRejected = !!(partnerFeedback?.consentSubmitted && partnerFeedback.decision === 'reject');
   const mutualAccept = selfAccepted && partnerAccepted;
 
-  const matchKindLabel = detectMatchKindLabel(match.reasons);
+  const matchKindLabel = detectMatchKindLabel(match.allReasons || match.reasons);
   const highlights = buildMatchHighlights(match.reasons, self, partner);
-  const partnerName = match.name || '匹配对象';
+  const partnerName = match.name || '活动伙伴';
   const score = match.score ?? '—';
   const moodText = String(partnerWeeklyMood || '').trim();
 
   const objectLabel = matchKindLabel === '双向 TOP1'
-    ? '你的双向 TOP1 匹配对象'
-    : '你的本周匹配对象';
+    ? '你的双向 TOP1 活动伙伴'
+    : '你的本期活动伙伴';
 
   const partnerRejectKind = partnerRejected ? detectPartnerRejectKind(partnerFeedback) : null;
   const selfRejectKind = selfRejected ? detectSelfRejectKind(selfFeedback) : null;
 
   const template = {
-    greeting: '本周二，煤球帮你留意到 TA：',
+    greeting: '本周五，煤球帮你留意到 TA：',
     objectLine: `✅ ${objectLabel}：【${partnerName}】`,
     scoreLine: `匹配参考：${score} 分。分数只是参考，更重要的是你们的相处底色接近。`,
     moodLine: moodText ? `💬 对方本周心情：「${moodText}」` : null,
@@ -379,9 +379,9 @@ function buildMatchReveal({ match, self, partner, selfFeedback, partnerFeedback,
     template.footerLine = '如果有一点想认识，就点同意；不确定也没关系，听听自己的感觉。';
   } else if (selfRejected) {
     if (selfFeedback.consentTimeout) {
-      template.footerLine = '超时未处理，系统已自动拒绝并暂停您的匹配资格。';
+      template.footerLine = '超时未处理，系统已自动拒绝并暂停您的参与资格。';
     } else if (selfRejectKind === 'no_rematch') {
-      template.footerLine = '您已选择「不再匹配对方」，本期配对结束。';
+      template.footerLine = '您已选择「不再安排与对方见面」，本期配对结束。';
     } else if (selfRejectKind === 'busy') {
       template.footerLine = '您已选择「有事无法赴约」，本期配对结束。';
     } else {
@@ -414,6 +414,10 @@ function buildMatchReveal({ match, self, partner, selfFeedback, partnerFeedback,
     matchKindLabel,
     highlights,
     partnerWeeklyMood: moodText,
+    matchScore: score,
+    partnerPersonalityTags: Array.isArray(partner?.values?.personalityTags)
+      ? partner.values.personalityTags.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 5)
+      : [],
     template,
     templateText,
   };
@@ -428,6 +432,7 @@ function ensureAssessmentEnriched(member) {
 }
 
 async function buildMatchRevealContext(memberId, weekKey, resultRow, selfFeedbackRow) {
+  const { reasonsForMember, formatMeetNoLabel, parseReasonsPayload } = require('./tuesday-match-reasons');
   const partnerId = resultRow.member_a_id === memberId
     ? resultRow.member_b_id
     : resultRow.member_a_id;
@@ -437,13 +442,35 @@ async function buildMatchRevealContext(memberId, weekKey, resultRow, selfFeedbac
   const partnerWeeklyMood = String(partnerEnrollment?.weekly_mood || '').trim()
     || String(partner?.meta?.tuesdayMatchMood || '').trim();
   const partnerFeedbackRow = await db.getTuesdayMatchFeedback(partnerId, weekKey);
-  const reasons = parseReasons(resultRow.reasons);
+  // 序号 = 后台匹配记录序号列；合拍理由 = 该记录中「自己的」那几条
+  const reasonPack = parseReasonsPayload(resultRow.reasons);
+  const reasons = reasonsForMember(
+    resultRow.reasons,
+    memberId,
+    resultRow.member_a_id,
+    resultRow.member_b_id,
+    self?.profile?.name,
+  );
+  let pairRank = Number(resultRow.meet_no);
+  if (!Number.isFinite(pairRank) || pairRank < 1) {
+    pairRank = await db.getTuesdayMatchPairRank(weekKey, resultRow.id);
+  }
+  const meetNo = formatMeetNoLabel(pairRank);
+  const recommendReason = reasons.join('\n');
   const match = {
-    name: partner?.profile?.name || '匹配对象',
+    name: partner?.profile?.name || '活动伙伴',
     partnerId,
+    resultId: resultRow.id || null,
     score: resultRow.score,
     reasons,
+    allReasons: reasonPack.all,
+    recommendReason,
+    pairRank: pairRank || null,
+    meetNo,
     partnerWeeklyMood,
+    partnerPersonalityTags: Array.isArray(partner?.values?.personalityTags)
+      ? partner.values.personalityTags.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 5)
+      : [],
   };
   const selfFeedback = selfFeedbackRow
     ? formatFeedbackRow(selfFeedbackRow)
@@ -459,6 +486,18 @@ async function buildMatchRevealContext(memberId, weekKey, resultRow, selfFeedbac
     partnerFeedback,
     partnerWeeklyMood,
   });
+  // 会员端结果页不再展示合拍理由；reasons 仍写入供后台查看
+  reveal.recommendReason = '';
+  reveal.reasons = reasons;
+  if (meetNo) {
+    reveal.meetNo = meetNo;
+    reveal.pairRank = pairRank;
+    reveal.template.objectLine = `✅ 煤球座位号：【${meetNo}】`;
+  }
+  if (reasons.length) {
+    // 会员端结果页不再展示合拍理由；后台匹配记录仍保留 reasons
+    reveal.highlights = recommendReason;
+  }
   return {
     match: { ...match },
     reveal,
@@ -604,7 +643,7 @@ async function autoRejectConsentTimeout(memberId, partnerId, weekKey) {
   return saved;
 }
 
-/** 匹配结果创建后超过处理截止（24h 且不超过周三 9:00）→ 自动拒绝并降权禁配 */
+/** 专场结果创建后超过处理截止（24h 且不超过周三 9:00）→ 自动拒绝并降权禁配 */
 async function processResultConsentTimeouts(resultRow, weekKey) {
   if (!resultRow?.created_at) return;
   const tuesdaySchedule = require('./tuesday-match-schedule');
@@ -621,7 +660,7 @@ async function processResultConsentTimeouts(resultRow, weekKey) {
   }
 }
 
-/** 上次约会双方已同意但未填反馈 → 拦截新一周结果 */
+/** 上次派对双方已同意但未填反馈 → 拦截新一周结果 */
 async function checkPendingDateFeedbackGate(memberId, currentWeekKey) {
   const pastResults = await db.listTuesdayMatchResultsForMember(memberId, currentWeekKey);
   for (const result of pastResults) {
@@ -666,6 +705,14 @@ async function buildMatchedStatusResponse(member, weekKey, result, extra = {}) {
   const refreshed = await db.findMemberById(member.memberId) || member;
   const tuesdaySchedule = require('./tuesday-match-schedule');
   const dateFeedbackGate = tuesdaySchedule.canSubmitDateFeedback(weekKey);
+  const createdAt = result?.created_at || result?.createdAt || null;
+  const consentDeadlineMs = createdAt
+    ? tuesdaySchedule.getConsentDeadlineMs(createdAt, weekKey)
+    : null;
+  const consentRemainingMs =
+    consentDeadlineMs != null
+      ? Math.max(0, consentDeadlineMs - Date.now())
+      : null;
   return {
     ok: true,
     status: 'matched',
@@ -675,6 +722,8 @@ async function buildMatchedStatusResponse(member, weekKey, result, extra = {}) {
     autoEnroll: !!refreshed?.meta?.tuesdayMatchAutoEnroll,
     match: ctx.match,
     reveal: ctx.reveal,
+    resultCreatedAt: createdAt ? new Date(createdAt).toISOString() : null,
+    consentRemainingMs,
     canSubmitDateFeedback: dateFeedbackGate.allowed,
     dateFeedbackOpensAt: dateFeedbackGate.opensAt || null,
     feedback: feedbackRow
@@ -705,7 +754,7 @@ async function submitConsentByPhone(phone, body, getWeekKey) {
 
   const weekKey = body?.weekKey || getWeekKey();
   const result = await db.findTuesdayMatchResultForMember(member.memberId, weekKey);
-  if (!result) return { error: '本周尚无匹配结果' };
+  if (!result) return { error: '本周尚无专场结果' };
 
   const tuesdaySchedule = require('./tuesday-match-schedule');
   const consentGate = tuesdaySchedule.canMemberSubmitConsent(weekKey, result.created_at);
@@ -775,16 +824,16 @@ async function submitConsentByPhone(phone, body, getWeekKey) {
     ? (ctx.reveal.waitingPartner
       ? '您已同意，等待对方确认'
       : ctx.reveal.mutualAccept
-        ? '双方已同意，请填写约会反馈'
+        ? '双方已同意，请填写派对反馈'
         : '您已同意继续了解')
     : rejectType === 'no_rematch'
-      ? '已记录：不再匹配对方'
+      ? '已记录：不再安排与对方见面'
       : '已记录：有事无法赴约';
 
   if (ctx.reveal.mutualAccept) {
     const dateFeedbackGate = tuesdaySchedule.canSubmitDateFeedback(weekKey);
     message = dateFeedbackGate.allowed
-      ? '双方已同意，请填写约会反馈'
+      ? '双方已同意，请填写派对反馈'
       : '双方已同意，请联系煤球管理员开启遇见之旅～';
   }
 
@@ -805,25 +854,28 @@ async function submitDateFeedbackByPhone(phone, body, getWeekKey) {
 
   const weekKey = body?.weekKey || getWeekKey();
   const result = await db.findTuesdayMatchResultForMember(member.memberId, weekKey);
-  if (!result) return { error: '本周尚无匹配结果' };
+  if (!result) return { error: '本周尚无专场结果' };
 
   const existing = await db.getTuesdayMatchFeedback(member.memberId, weekKey);
   const tuesdaySchedule = require('./tuesday-match-schedule');
   const dateFeedbackGate = tuesdaySchedule.canSubmitDateFeedback(weekKey);
   if (!dateFeedbackGate.allowed) {
-    return { error: dateFeedbackGate.error || '约会反馈将在周三 9:00 后开放' };
+    return { error: dateFeedbackGate.error || '派对反馈将在周五 20:00 后开放' };
   }
 
   if (!existing || existing.decision !== 'accept') {
     return { error: '请先与对方双方同意继续了解' };
   }
   if (isDateFeedbackComplete(existing)) {
-    return { error: '约会反馈已提交' };
+    return { error: '派对反馈已提交' };
   }
 
   const ctx = await buildMatchRevealContext(member.memberId, weekKey, result, existing);
   if (!ctx.reveal.mutualAccept) {
-    return { error: '需双方均同意继续了解后才能提交约会反馈' };
+    // ⚠️ 临时模式「关闭时间限制」：不因对方尚未表态而拦住反馈提交
+    if (!tuesdaySchedule.TUESDAY_MATCH_TIME_LIMIT_RELAXED) {
+      return { error: '需双方均同意继续了解后才能提交派对反馈' };
+    }
   }
 
   const overallScore = clampScore(body?.overallScore);
@@ -860,7 +912,7 @@ async function submitDateFeedbackByPhone(phone, body, getWeekKey) {
     ? '反馈已提交，举报已进入被举报审核中'
     : payload.continueInterest
       ? '感谢反馈，已为您停止后续自动匹配'
-      : '约会反馈已提交，下次匹配前无需重复填写';
+      : '派对反馈已提交，下次匹配前无需重复填写';
 
   const response = await buildMatchedStatusResponse(member, weekKey, result, {
     message,

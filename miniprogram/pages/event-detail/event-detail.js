@@ -12,13 +12,9 @@ const {
   mapRegistrationGroupsForDetail,
   navigateToMemberProfile,
   isActivityOwner,
-  resolveRegistrationState
+  resolveRegistrationState,
+  copyTextToClipboard
 } = require("../../utils/social-activity");
-const {
-  getCachedUserLocation,
-  attachDistanceFields,
-  requestUserLocation
-} = require("../../utils/location");
 const coalGrowth = require("../../utils/coal-growth");
 
 Page({
@@ -31,6 +27,7 @@ Page({
     participantsError: "",
     activeTab: "info",
     albumList: [],
+    albumPreview: [],
     albumCount: 0,
     albumLoading: false,
     canUploadAlbum: false,
@@ -39,30 +36,73 @@ Page({
     loadError: "",
     checkInSubmitting: false,
     sessionReady: false,
-    locationReady: false,
     communityReady: true,
     communitySupported: true,
     communityError: "",
     showRegisterSheet: false,
     registerNote: "",
     registerGroupId: "",
+    registerFeeText: "",
     registrationGroups: [],
     joinSubmitting: false,
+    settlement: null,
+    settlementLoading: false,
+    settleSubmitting: false,
     participantPreviewOnly: false,
     showAlbumCaption: false,
     albumCaptionDraft: "",
     pendingAlbumPath: "",
     navStyle: "",
-    pageStyle: ""
+    pageStyle: "",
+    isHistory: false,
+    isLive: false,
+    isVoteActivity: true,
+    isEntered: false,
+    showEntrySheet: false,
+    vote: {
+      title: "",
+      description: "",
+      options: [],
+      totalVoters: 0,
+      totalVotes: 0,
+      myVotes: [],
+      hasVoted: false,
+      canVote: false,
+      voteOpen: false,
+      multiSelect: false,
+      maxChoices: 1,
+      allowChange: false,
+      hasEntered: false
+    },
+    voteSelections: [],
+    voteTopics: [],
+    voteLoading: false,
+    voteSubmitting: false,
+    voteError: "",
+    // 页签栏吸顶状态（封面滚过后固定在顶部）
+    tabsStuck: false,
+    detailScrollTop: 0,
+    // 投票有未提交改动时，切换主题/退出/离开页面需要确认
+    voteDirty: false,
+    showVoteConfirm: false,
+    voteConfirmTitle: "",
+    voteConfirmContent: "",
+    voteConfirmSubmitText: "确认更新",
+    voteConfirmSelectionText: "",
+    voteConfirmAction: "",
+    voteConfirmPayload: {},
+    voteConfirmCanUpdate: false
   },
 
   onLoad(options) {
     nav.syncNavBar(this);
     const activityId = (options && options.id) || "";
     const listType = (options && options.from) || "";
+    const initialTab = (options && options.tab) || "";
     this.setData({
       activityId,
       listType,
+      activeTab: initialTab === "vote" ? "vote" : initialTab === "album" ? "album" : "info",
       pageStyle: theme.toPageStyle(theme.getThemeColor()),
       sessionReady: !!session.getMemberId()
     });
@@ -70,7 +110,6 @@ Page({
       this.setData({ loading: false, loadError: "无效活动" });
       return;
     }
-    this.initLocation();
     this.ensureSession()
       .then(() => this.loadActivity())
       .catch(() => this.loadActivity());
@@ -94,6 +133,36 @@ Page({
       this._needsReload = false;
       this.loadActivity();
     }
+    this._skipUnloadGuard = false;
+    this.syncUnloadGuard();
+  },
+
+  /**
+   * 同步「离开页面」拦截：
+   * 投票有未提交改动时，开启系统级离开确认（返回键 / 手势 / Home 键）
+   */
+  syncUnloadGuard() {
+    if (this._skipUnloadGuard) return;
+    const dirty = this.hasPendingVoteChange();
+    try {
+      if (dirty) {
+        if (typeof wx.enableAlertBeforeUnload === "function") {
+          wx.enableAlertBeforeUnload({
+            message: "投票还没提交，离开后修改将丢失，确定离开吗？"
+          });
+        }
+      } else if (typeof wx.disableAlertBeforeUnload === "function") {
+        wx.disableAlertBeforeUnload();
+      }
+    } catch (e) {}
+  },
+
+  onUnload() {
+    try {
+      if (typeof wx.disableAlertBeforeUnload === "function") {
+        wx.disableAlertBeforeUnload();
+      }
+    } catch (e) {}
   },
 
   ensureSession() {
@@ -155,31 +224,29 @@ Page({
     };
   },
 
-  initLocation() {
-    const cached = getCachedUserLocation();
-    if (cached) {
-      this._userLocation = cached;
-      this.setData({ locationReady: true });
-    } else {
-      requestUserLocation()
-        .then((loc) => {
-          this._userLocation = loc;
-          this.setData({ locationReady: true });
-          this.applyDistance();
-        })
-        .catch(() => {});
-    }
-  },
-
-  applyDistance() {
-    const loc = this._userLocation;
-    const act = this.data.activity;
-    if (!loc || !act || !act.hasMap) return;
-    const enriched = attachDistanceFields({ ...act }, loc.latitude, loc.longitude);
-    this.setData({ activity: { ...act, ...enriched } });
-  },
-
   goBack() {
+    // 投票有未提交改动时，先确认再退出
+    if (this.hasPendingVoteChange()) {
+      this.openVoteConfirm({
+        title: "退出活动详情",
+        content: "你已修改投票选择但还没提交，退出后修改将丢失。",
+        submitText: "放弃修改并退出",
+        canUpdate: true,
+        action: "exit"
+      });
+      return;
+    }
+    this.doGoBack();
+  },
+
+  doGoBack() {
+    // 自定义返回：先关掉系统级拦截，避免与自定义弹窗重复提示
+    this._skipUnloadGuard = true;
+    try {
+      if (typeof wx.disableAlertBeforeUnload === "function") {
+        wx.disableAlertBeforeUnload();
+      }
+    } catch (e) {}
     wx.navigateBack({
       fail: () => wx.switchTab({ url: "/pages/home/home" })
     });
@@ -190,9 +257,52 @@ Page({
     wx.showToast({ title: "点右上角分享给好友", icon: "none" });
   },
 
+  /** 滚动时判断页签栏是否已越过封面，吸顶固定 */
+  onDetailScroll(e) {
+    const scrollTop = (e && e.detail && e.detail.scrollTop) || 0;
+    if (!this._coverHeight) {
+      // 封面高度未知时用估算值兜底
+      this._coverHeight = 210;
+    }
+    const stuck = scrollTop >= this._coverHeight - 2;
+    if (stuck !== this.data.tabsStuck) {
+      this.setData({ tabsStuck: stuck });
+    }
+  },
+
+  /** 测量封面实际高度，用于判断页签栏吸顶时机 */
+  measureCoverHeight() {
+    try {
+      const query = this.createSelectorQuery();
+      query.select("#detailCover").boundingClientRect();
+      query.exec((res) => {
+        const rect = res && res[0];
+        if (rect && rect.height) {
+          this._coverHeight = rect.height;
+        }
+      });
+    } catch (e) {}
+  },
+
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     if (!tab || tab === this.data.activeTab) return;
+    // 离开投票页且投票有未提交改动 → 弹确认
+    if (this.data.activeTab === "vote" && tab !== "vote" && this.hasPendingVoteChange()) {
+      this.openVoteConfirm({
+        title: "离开投票",
+        content: "你已修改投票选择但还没提交，离开后修改将丢失。",
+        submitText: "放弃修改并离开",
+        canUpdate: true,
+        action: "switchTab",
+        payload: { tab }
+      });
+      return;
+    }
+    this.applyTab(tab);
+  },
+
+  applyTab(tab) {
     this.setData({ activeTab: tab });
     if (tab === "album") {
       if (!this._albumLoaded || this.data.communityError) this.loadAlbum(false, !!this.data.communityError);
@@ -210,6 +320,9 @@ Page({
   buildActivity(raw, participants) {
     const ctx = this.mapContext();
     const joined = !!(raw.myRegistration && raw.myRegistration.status === "registered");
+    const pendingPayment = !!(
+      raw.myRegistration && raw.myRegistration.status === "pending_payment"
+    );
     const checkedIn = !!(
       raw.checkedIn ||
       raw.checkedInAt ||
@@ -220,24 +333,406 @@ Page({
       { ...ctx, joined }
     );
     const reg = resolveRegistrationState(mapped, {
-      joined: mapped.joined,
+      joined: mapped.joined || pendingPayment,
       memberId: ctx.memberId,
       phone: ctx.phone
     });
+    const feeYuan = 0;
     return {
       ...mapped,
       creatorMemberId: raw.creatorMemberId || "",
       phase: reg.phase,
-      statusLabel: reg.statusLabel,
+      statusLabel: pendingPayment ? "待确认" : reg.statusLabel,
       beforeStart: reg.beforeStart,
       isOwner: reg.isOwner,
       canEdit: reg.canEdit,
-      canCancel: reg.canCancel,
+      // 收费已关闭：待支付视为未完成报名，可点「确认报名」完成
+      joined: joined,
+      canRegister: (!!reg.canRegister && !pendingPayment) || (pendingPayment && !!reg.beforeStart),
+      canCancel: (!!reg.canCancel && !pendingPayment) || (pendingPayment && !!reg.beforeStart),
       canCancelActivity: reg.canCancelActivity,
       canCheckIn: reg.canCheckIn,
       checkedIn: reg.checkedIn,
+      pendingPayment,
+      canPay: false,
+      feeYuan: 0,
+      feeText: "",
+      feeBadge: "",
+      isPaidActivity: false,
+      registerCtaText: pendingPayment ? "确认报名" : mapped.registerCtaText || "立即报名",
       registrationClosedReason: reg.registrationClosedReason
     };
+  },
+
+  buildVote(activity) {
+    const raw = (activity && activity.vote) || {};
+    const config = (activity && activity.voteConfig) || {};
+    const sourceOptions =
+      Array.isArray(raw.options) && raw.options.length
+        ? raw.options
+        : Array.isArray(config.options)
+          ? config.options
+          : [];
+    const myVotes = Array.isArray(raw.myVotes) ? raw.myVotes.slice() : [];
+    const options = sourceOptions.map((option) => ({
+      ...option,
+      count: option.count == null ? null : Number(option.count) || 0,
+      percent: Number(option.percent) || 0,
+      selected: myVotes.includes(option.id) || !!option.selected
+    }));
+    return {
+      ...raw,
+      title: raw.title || config.title || "",
+      description: raw.description || config.description || "",
+      options,
+      myVotes,
+      totalVoters: Number(raw.totalVoters) || 0,
+      totalVotes: Number(raw.totalVotes) || 0,
+      multiSelect: !!raw.multiSelect || !!config.multiSelect,
+      maxChoices: Number(raw.maxChoices) || Number(config.maxChoices) || 1,
+      allowChange: !!raw.allowChange,
+      hasVoted: !!raw.hasVoted,
+      canVote: !!raw.canVote,
+      voteOpen: raw.voteOpen !== false,
+      // 当前投票主题（多主题投票提交时必须带上）
+      topicId: String(raw.topicId || raw.topic_id || "").trim(),
+      hasEntered: !!raw.hasEntered
+    };
+  },
+
+  /** 投票主题列表（后台可配多个主题） */
+  buildVoteTopics(activity) {
+    const raw = (activity && activity.vote) || {};
+    const config = (activity && activity.voteConfig) || {};
+    const fromVote = Array.isArray(raw.topics) ? raw.topics : [];
+    const fromConfig = Array.isArray(config.topics) ? config.topics : [];
+    const source = fromVote.length ? fromVote : fromConfig;
+    if (!source.length) return [];
+    return source
+      .filter((t) => t && t.enabled !== false)
+      .map((t) => ({
+        id: t.id,
+        title: t.title || "投票主题",
+        description: t.description || "",
+        totalVoters: Number(t.totalVoters) || 0,
+        totalVotes: Number(t.totalVotes) || 0,
+        multiSelect: !!t.multiSelect,
+        maxChoices: Number(t.maxChoices) || 1,
+        allowChange: !!t.allowChange
+      }));
+  },
+
+  /** 切换投票主题：重新拉该主题的选项与我的选择 */
+  switchVoteTopic(e) {
+    const topicId = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || "").trim();
+    if (!topicId || topicId === this.data.vote.topicId) return;
+    if (this.data.voteLoading) return;
+    // 已有未提交改动时，先确认是否更新投票（切换主题会丢弃当前选择）
+    if (this.hasPendingVoteChange()) {
+      this.openVoteConfirm({
+        title: "切换投票主题",
+        content: "切换主题会丢弃你未提交的投票修改，确定要更新投票吗？",
+        submitText: "放弃修改并切换",
+        canUpdate: true,
+        action: "switchTopic",
+        payload: { topicId }
+      });
+      return;
+    }
+    this.loadVoteTopic(topicId);
+  },
+
+  loadVoteTopic(topicId) {
+    this.setData({ voteLoading: true, voteError: "" });
+    api
+      .getSocialActivityVote(this.data.activityId, topicId)
+      .then((data) => {
+        const nextVote = this.buildVote({ vote: (data && data.vote) || data || {} });
+        this.setData({
+          vote: nextVote,
+          voteSelections: (nextVote.myVotes || []).slice(),
+          voteLoading: false,
+          voteDirty: false
+        });
+      })
+      .catch((err) => {
+        this.setData({
+          voteLoading: false,
+          voteError: (err && err.message) || "加载投票主题失败"
+        });
+      });
+  },
+
+  /* ---------- 投票更新确认 ---------- */
+
+  /**
+   * 判断当前投票是否有「已修改但未提交」的改动。
+   * 与服务端已投结果（myVotes）对比，忽略顺序差异。
+   */
+  hasPendingVoteChange() {
+    const vote = this.data.vote;
+    if (!vote || !vote.canVote) return false;
+    if (this.data.voteSubmitting) return false;
+    const current = Array.isArray(this.data.voteSelections) ? this.data.voteSelections : [];
+    const committed = Array.isArray(vote.myVotes) ? vote.myVotes : [];
+    const cur = current.slice().sort();
+    const base = committed.slice().sort();
+    if (cur.length !== base.length) return true;
+    for (let i = 0; i < cur.length; i += 1) {
+      if (cur[i] !== base[i]) return true;
+    }
+    return false;
+  },
+
+  /** 组装当前已选项的文字摘要，用于确认弹窗展示 */
+  buildSelectionSummary() {
+    const vote = this.data.vote;
+    const selections = Array.isArray(this.data.voteSelections) ? this.data.voteSelections : [];
+    if (!vote || !selections.length) return "未选择任何选项";
+    const options = Array.isArray(vote.options) ? vote.options : [];
+    const texts = selections
+      .map((id) => {
+        const found = options.find((opt) => opt && opt.id === id);
+        return found && found.text ? found.text : "";
+      })
+      .filter(Boolean);
+    if (!texts.length) return "未选择任何选项";
+    return texts.join("、");
+  },
+
+  openVoteConfirm(options) {
+    const opts = options || {};
+    this.setData({
+      showVoteConfirm: true,
+      voteConfirmTitle: opts.title || "确认更新投票",
+      voteConfirmContent: opts.content || "确定要更新投票吗？",
+      voteConfirmSubmitText: opts.submitText || "确认更新",
+      voteConfirmSelectionText: this.buildSelectionSummary(),
+      voteConfirmAction: opts.action || "submit",
+      voteConfirmPayload: opts.payload || {},
+      // 是否提供「更新投票」快捷按钮（先提交再离开/切换）
+      voteConfirmCanUpdate: !!opts.canUpdate
+    });
+  },
+
+  onVoteConfirmCancel() {
+    this.setData({
+      showVoteConfirm: false,
+      voteConfirmAction: "",
+      voteConfirmPayload: {},
+      voteConfirmCanUpdate: false
+    });
+  },
+
+  /** 「更新投票」：先提交当前选择，再执行原本要做的动作 */
+  onVoteConfirmUpdate() {
+    const action = this.data.voteConfirmAction;
+    const payload = this.data.voteConfirmPayload || {};
+    const selections = (this.data.voteSelections || []).slice();
+    this.setData({
+      showVoteConfirm: false,
+      voteConfirmAction: "",
+      voteConfirmPayload: {},
+      voteConfirmCanUpdate: false
+    });
+    if (!selections.length) {
+      wx.showToast({ title: "请先选择一个选项", icon: "none" });
+      return;
+    }
+    // 提交成功后执行原本的动作（切换页签 / 切换主题 / 退出）
+    this._pendingAfterVoteUpdate = { action, payload };
+    this.doSubmitVote(selections);
+  },
+
+  onVoteConfirmSubmit() {
+    const action = this.data.voteConfirmAction;
+    const payload = this.data.voteConfirmPayload || {};
+    this.setData({
+      showVoteConfirm: false,
+      voteConfirmAction: "",
+      voteConfirmPayload: {},
+      voteConfirmCanUpdate: false,
+      voteDirty: false
+    });
+    if (action === "switchTab") {
+      this.applyTab(payload.tab);
+      return;
+    }
+    if (action === "switchTopic") {
+      this.loadVoteTopic(payload.topicId);
+      return;
+    }
+    if (action === "exit") {
+      this.doGoBack();
+      return;
+    }
+    if (action === "submit") {
+      this.doSubmitVote(this.data.voteSelections || []);
+    }
+  },
+
+  openEntrySheet() {
+    this.setData({ showEntrySheet: true });
+  },
+
+  closeEntrySheet() {
+    this.setData({ showEntrySheet: false });
+  },
+
+  onEntrySuccess(e) {
+    const detail = (e && e.detail) || {};
+    const vote = detail.vote || null;
+    const patch = {
+      showEntrySheet: false,
+      isEntered: true,
+      activeTab: this.data.isVoteActivity ? "vote" : "album"
+    };
+    // 直接用进场接口返回的投票态，避免二次加载期间投票页仍显示「未进场」
+    if (vote) {
+      const nextVote = this.buildVote({ vote });
+      patch.vote = nextVote;
+      patch.voteSelections = (nextVote.myVotes || []).slice();
+    }
+    this.setData(patch);
+    wx.showToast({ title: "已进入现场", icon: "success" });
+    this.loadActivity();
+  },
+
+  goVoteTab() {
+    if (!this.data.isVoteActivity) return;
+    if (!this.data.isEntered) {
+      this.openEntrySheet();
+      return;
+    }
+    this.setData({ activeTab: "vote" });
+  },
+
+  goAlbumTab() {
+    // 从投票页跳到活动瞬间时，未提交的投票修改也要确认
+    if (this.data.activeTab === "vote" && this.hasPendingVoteChange()) {
+      this.openVoteConfirm({
+        title: "离开投票",
+        content: "你已修改投票选择但还没提交，离开后修改将丢失。",
+        submitText: "放弃修改并离开",
+        canUpdate: true,
+        action: "switchTab",
+        payload: { tab: "album" }
+      });
+      return;
+    }
+    this.applyTab("album");
+  },
+
+  selectVoteOption(e) {
+    const optionId = e.currentTarget.dataset.id;
+    const vote = this.data.vote;
+    if (!optionId || !vote) return;
+    if (!this.data.isEntered) {
+      this.openEntrySheet();
+      return;
+    }
+    if (!vote.voteOpen) {
+      wx.showToast({ title: "投票已结束", icon: "none" });
+      return;
+    }
+    if (vote.hasVoted && !vote.allowChange) {
+      wx.showToast({ title: "已投过票，不能修改", icon: "none" });
+      return;
+    }
+    let selections = (this.data.voteSelections || []).slice();
+    if (vote.multiSelect) {
+      if (selections.includes(optionId)) {
+        selections = selections.filter((id) => id !== optionId);
+      } else {
+        if (selections.length >= vote.maxChoices) {
+          wx.showToast({ title: `最多选择 ${vote.maxChoices} 项`, icon: "none" });
+          return;
+        }
+        selections.push(optionId);
+      }
+    } else {
+      selections = [optionId];
+    }
+    const options = vote.options.map((option) => ({
+      ...option,
+      selected: selections.includes(option.id)
+    }));
+    this.setData({
+      voteSelections: selections,
+      voteError: "",
+      vote: { ...vote, options },
+      voteDirty: true
+    });
+    this.syncUnloadGuard();
+  },
+
+  submitVote() {
+    const vote = this.data.vote;
+    if (!vote || !vote.canVote || this.data.voteSubmitting) return;
+    const selections = this.data.voteSelections || [];
+    if (!selections.length) {
+      this.setData({ voteError: "请先选择一个选项" });
+      return;
+    }
+    // 统一走自定义确认弹窗：展示当前选择，明确「更新投票 / 提交投票」
+    this.openVoteConfirm({
+      title: vote.hasVoted ? "更新投票" : "确认投票",
+      content: vote.allowChange
+        ? "确认提交这次投票吗？"
+        : "投票提交后不可修改，确认选择吗？",
+      submitText: vote.hasVoted ? "确认更新" : "确认提交",
+      action: "submit"
+    });
+  },
+
+  doSubmitVote(selections) {
+    this.setData({ voteSubmitting: true, voteError: "" });
+    api
+      .voteSocialActivity(this.data.activityId, selections, this.data.vote.topicId)
+      .then((data) => {
+        const nextVote = this.buildVote({ vote: data.vote || {} });
+        this.setData({
+          vote: nextVote,
+          voteSelections: (nextVote.myVotes || []).slice(),
+          isEntered: true,
+          voteSubmitting: false,
+          voteDirty: false
+        });
+        this.syncUnloadGuard();
+        wx.showToast({ title: nextVote.hasVoted ? "投票成功" : "已提交", icon: "success" });
+        // 「先更新投票再离开/切换」：提交成功后接着执行原本动作
+        const pending = this._pendingAfterVoteUpdate;
+        this._pendingAfterVoteUpdate = null;
+        if (pending && pending.action) {
+          if (pending.action === "switchTab") {
+            this.applyTab(pending.payload && pending.payload.tab);
+          } else if (pending.action === "switchTopic") {
+            this.loadVoteTopic(pending.payload && pending.payload.topicId);
+          } else if (pending.action === "exit") {
+            this.doGoBack();
+          }
+        }
+      })
+      .catch((err) => {
+        this.setData({
+          voteSubmitting: false,
+          voteError: (err && err.message) || "投票失败，请重试"
+        });
+      });
+  },
+
+  copyEntryCode() {
+    const code = this.data.activity && this.data.activity.entryCode;
+    if (!code) return;
+    copyTextToClipboard(code, "现场码已复制");
+  },
+
+  loadSettlementIfOwner() {
+    this.setData({ settlement: null, settlementLoading: false });
+  },
+
+  applySettlement() {
+    wx.showToast({ title: "请在管理后台结算", icon: "none" });
   },
 
   loadActivity() {
@@ -297,6 +792,11 @@ Page({
               canViewCheckIn: ownerFlags.canViewCheckInStatus
             }
           );
+          const vote = this.buildVote(normalized);
+          const isHistory = normalized.phase === "ended";
+          const isLive = normalized.phase === "ongoing";
+          const isVoteActivity =
+            (normalized.participationType || "voting") === "voting";
           this.setData({
             activity: normalized,
             participants: displayParticipants,
@@ -305,11 +805,27 @@ Page({
             participantsLoading: false,
             participantsError: "",
             loading: false,
-            sessionReady: !!session.getMemberId()
+            sessionReady: !!session.getMemberId(),
+            isHistory,
+            isLive,
+            isVoteActivity,
+            activeTab:
+              !isVoteActivity && this.data.activeTab === "vote"
+                ? "info"
+                : this.data.activeTab,
+            isEntered: !!normalized.hasEntered,
+            vote,
+            voteTopics: this.buildVoteTopics(normalized),
+            voteSelections: (vote.myVotes || []).slice(),
+            // 服务端已同步最新投票，本地草稿不再算「未提交改动」
+            voteDirty: false
           });
-          this.applyDistance();
+          this.measureCoverHeight();
+          this.loadAlbum(true);
           if (normalized.isOwner) {
-            this.loadAlbum(true);
+            this.loadSettlementIfOwner();
+          } else {
+            this.setData({ settlement: null });
           }
           if (
             session.getMemberId() &&
@@ -398,6 +914,7 @@ Page({
         return mediaUrl.resolveAlbumPhotos(photos).then((resolved) => {
           this.setData({
             albumList: resolved,
+            albumPreview: resolved.slice(0, 6),
             albumCount: resolved.length,
             canUploadAlbum: !!data.canUpload,
             albumPhase: data.phase || "",
@@ -467,6 +984,7 @@ Page({
           const albumList = [{ ...photo, url: url || absolute }, ...this.data.albumList];
           this.setData({
             albumList,
+            albumPreview: albumList.slice(0, 6),
             albumCount: albumList.length,
             showAlbumCaption: false,
             pendingAlbumPath: "",
@@ -490,7 +1008,11 @@ Page({
           .deleteSocialActivityAlbum(this.data.activityId, id)
           .then(() => {
             const albumList = this.data.albumList.filter((item) => String(item.id) !== String(id));
-            this.setData({ albumList, albumCount: albumList.length });
+            this.setData({
+              albumList,
+              albumPreview: albumList.slice(0, 6),
+              albumCount: albumList.length
+            });
           })
           .catch((err) => wx.showToast({ title: err.message || "删除失败", icon: "none" }));
       }
@@ -542,10 +1064,7 @@ Page({
   },
 
   goEdit() {
-    this._needsReload = true;
-    wx.navigateTo({
-      url: `/pages/event-create/event-create?activityId=${encodeURIComponent(this.data.activityId)}`
-    });
+    wx.showToast({ title: "小程序暂不支持编辑活动", icon: "none" });
   },
 
   goProfileEdit() {
@@ -566,6 +1085,26 @@ Page({
   toggleJoin() {
     const act = this.data.activity;
     if (!act) return;
+
+    // 已取消收费：历史「待支付」记录按重新报名处理，直接完成免费报名
+    if (act.pendingPayment) {
+      this.ensureMember().then((ok) => {
+        if (!ok) {
+          wx.showModal({
+            title: "需要会员登记",
+            content: "请先完成会员资料登记后再报名活动",
+            confirmText: "去登记",
+            success: (res) => {
+              if (res.confirm) this.goProfileEdit();
+            }
+          });
+          return;
+        }
+        this.submitJoin(false);
+      });
+      return;
+    }
+
     const joined = act.joined;
 
     if (joined && !act.canCancel) {
@@ -593,7 +1132,13 @@ Page({
         return;
       }
       if (joined) {
-        this.submitJoin(true);
+        wx.showModal({
+          title: "取消报名",
+          content: "确定取消报名吗？",
+          success: (res) => {
+            if (res.confirm) this.submitJoin(true);
+          }
+        });
         return;
       }
       const groups = this.data.registrationGroups || [];
@@ -602,14 +1147,20 @@ Page({
       this.setData({
         showRegisterSheet: true,
         registerNote: "",
-        registerGroupId: firstSelectable ? firstSelectable.id : ""
+        registerGroupId: firstSelectable ? firstSelectable.id : "",
+        registerFeeText: ""
       });
     });
   },
 
   closeRegisterSheet() {
     if (this.data.joinSubmitting) return;
-    this.setData({ showRegisterSheet: false, registerNote: "", registerGroupId: "" });
+    this.setData({
+      showRegisterSheet: false,
+      registerNote: "",
+      registerGroupId: "",
+      registerFeeText: ""
+    });
   },
 
   onRegisterNoteInput(e) {
@@ -620,19 +1171,22 @@ Page({
     const groupId = e.currentTarget.dataset.id;
     const disabled = e.currentTarget.dataset.disabled === "1";
     if (!groupId || disabled) return;
-    this.setData({ registerGroupId: groupId });
+    const groups = this.data.registrationGroups || [];
+    const selected = groups.find((g) => g.id === groupId);
+    this.setData({
+      registerGroupId: groupId,
+      registerFeeText: ""
+    });
   },
 
   applyGrowthFromResponse(res) {
-    if (!res || !res.growth || res.growth.skipped) return;
-    coalGrowth.syncToApp(getApp(), res.growth);
-    if (res.growth.leveledUp > 0) {
-      wx.showToast({
-        title: `升级 Lv.${res.growth.coalLevel}`,
-        icon: "none",
-        duration: 2200
-      });
-    }
+    coalGrowth.applyFromApiResult(res, {
+      identity: {
+        memberId: session.getMemberId(),
+        phone: session.getPhone()
+      },
+      toast: false
+    });
   },
 
   confirmRegister() {
@@ -649,6 +1203,125 @@ Page({
     this.submitJoin(false);
   },
 
+  requestWxPayment(payment) {
+    return new Promise((resolve, reject) => {
+      if (!payment || !payment.timeStamp) {
+        reject(new Error("缺少支付参数"));
+        return;
+      }
+      if (payment.mock || payment.paySign === "MOCK_PAY_SIGN") {
+        resolve({ mock: true });
+        return;
+      }
+      wx.requestPayment({
+        timeStamp: String(payment.timeStamp),
+        nonceStr: payment.nonceStr,
+        package: payment.package,
+        signType: payment.signType || "RSA",
+        paySign: payment.paySign,
+        success: resolve,
+        fail: (err) => {
+          const raw = String((err && (err.errMsg || err.message)) || "");
+          const lower = raw.toLowerCase();
+          if (lower.indexOf("cancel") >= 0) {
+            reject(new Error("已取消支付"));
+            return;
+          }
+          // requestPayment:fail banned —— 微信对小程序支付能力的平台限制
+          if (lower.indexOf("banned") >= 0 || lower.indexOf("access denied") >= 0 || lower.indexOf("no permission") >= 0) {
+            reject(
+              new Error(
+                "微信支付暂不可用：请用真机打开；并在小程序后台完成「支付与交易 → 订单管理」配置，确认商户号已关联且无 B2B 类目限制"
+              )
+            );
+            return;
+          }
+          reject(new Error(raw || "支付失败"));
+        }
+      });
+    });
+  },
+
+  finishPaymentFlow(payRes) {
+    const outTradeNo = payRes && payRes.outTradeNo;
+    const runSync = () =>
+      api.syncSocialActivityPay(this.data.activityId, outTradeNo).then((sync) => {
+        this._albumLoaded = false;
+        this._needsReload = true;
+        return this.loadActivity().then(() => {
+          if (sync && sync.paid) {
+            this.applyGrowthFromResponse(sync);
+            wx.showToast({ title: "报名成功 🎉", icon: "success" });
+          } else {
+            wx.showToast({ title: sync.message || "支付确认中", icon: "none" });
+          }
+          if (this.data.activeTab === "album") this.loadAlbum(true);
+        });
+      });
+
+    if (payRes && payRes.mock) {
+      return api
+        .mockCompleteSocialActivityPay(this.data.activityId, outTradeNo)
+        .then(() => runSync())
+        .catch(() => runSync());
+    }
+    return runSync();
+  },
+
+  startPayment() {
+    if (this._joinLoading) return;
+    this._joinLoading = true;
+    this.setData({ joinSubmitting: true });
+    api
+      .paySocialActivity(this.data.activityId)
+      .then((payRes) => {
+        if (payRes.alreadyPaid) {
+          return this.loadActivity().then(() => {
+            wx.showToast({ title: "已报名", icon: "success" });
+          });
+        }
+        if (payRes.payUnavailable) {
+          wx.showModal({
+            title: "待线下收款",
+            content: payRes.message || "微信支付尚未开通，请联系主办方完成付款",
+            showCancel: false
+          });
+          return this.loadActivity();
+        }
+        if (!payRes.payment) {
+          throw new Error(payRes.error || "发起支付失败");
+        }
+        return this.requestWxPayment(payRes.payment).then(() => this.finishPaymentFlow(payRes));
+      })
+      .catch((err) => {
+        const msg = (err && err.message) || "支付失败";
+        if (/订单管理|B2B|banned|暂不可用/i.test(msg)) {
+          wx.showModal({
+            title: "无法调起微信支付",
+            content: msg,
+            showCancel: false,
+            confirmText: "知道了"
+          });
+          return;
+        }
+        wx.showToast({ title: msg, icon: "none", duration: 3500 });
+      })
+      .finally(() => {
+        this._joinLoading = false;
+        this.setData({ joinSubmitting: false });
+      });
+  },
+
+  cancelPendingPayment() {
+    wx.showModal({
+      title: "取消待支付报名",
+      content: "取消后名额将释放，确定吗？",
+      success: (res) => {
+        if (res.confirm) this.submitJoin(true);
+      }
+    });
+  },
+
   submitJoin(cancel) {
     if (this._joinLoading) return;
     this._joinLoading = true;
@@ -660,20 +1333,42 @@ Page({
       : api.registerSocialActivity(this.data.activityId, { note, groupId });
     action
       .then((res) => {
-        if (!cancel) this.applyGrowthFromResponse(res);
-        this.setData({ showRegisterSheet: false, registerNote: "", registerGroupId: "" });
+        this.setData({
+          showRegisterSheet: false,
+          registerNote: "",
+          registerGroupId: "",
+          registerFeeText: ""
+        });
+        if (cancel) {
+          this._albumLoaded = false;
+          this._needsReload = true;
+          return this.loadActivity().then(() => {
+            wx.showToast({ title: "已取消报名", icon: "success" });
+            this.loadSettlementIfOwner();
+          });
+        }
+        // 收费已关闭：忽略后端 needPay，直接视为报名成功
+        if (res.needPay || res.paymentRequired) {
+          this.applyGrowthFromResponse(res);
+          this._albumLoaded = false;
+          this._needsReload = true;
+          return this.loadActivity().then(() => {
+            wx.showToast({ title: "报名成功 🎉", icon: "success" });
+            if (this.data.activeTab === "album") this.loadAlbum(true);
+          });
+        }
+        this.applyGrowthFromResponse(res);
         this._albumLoaded = false;
         this._needsReload = true;
         return this.loadActivity().then(() => {
-          if (cancel) {
-            wx.showToast({ title: "已取消报名", icon: "success" });
-            return;
-          }
           wx.showToast({ title: "报名成功 🎉", icon: "success" });
           if (this.data.activeTab === "album") this.loadAlbum(true);
         });
       })
-      .catch((err) => wx.showToast({ title: err.message || "操作失败", icon: "none" }))
+      .catch((err) => {
+        const msg = (err && err.message) || "操作失败";
+        wx.showToast({ title: msg, icon: "none", duration: 3500 });
+      })
       .finally(() => {
         this._joinLoading = false;
         this.setData({ joinSubmitting: false });

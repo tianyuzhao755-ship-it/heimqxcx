@@ -18,6 +18,7 @@ import {
   stripLegacyRegistrationGroupsMarker,
   type GroupPreviewMember,
 } from "./registrationGroups.js";
+import * as socialActivityHosts from "./socialActivityHostsService.js";
 
 const MANUAL_STATUSES = new Set(["draft", "cancelled", "pending_review"]);
 const TIME_STATUSES = new Set(["upcoming", "ongoing", "ended"]);
@@ -450,6 +451,7 @@ export async function listPublicActivities(
   opts: Record<string, unknown> = {},
   req?: Request
 ) {
+  await db.ensureSocialRegistrationColumns();
   const page = Math.max(1, parseInt(String(opts.page), 10) || 1);
   const pageSize = Math.min(50, Math.max(1, parseInt(String(opts.pageSize), 10) || 20));
   const whenRange = resolveWhenFilter(opts.when);
@@ -590,9 +592,19 @@ export async function createActivityByPhone(
 ) {
   const resolved = await resolveMember(phone, memberId || body?.memberId || body?.member_id);
   if ("error" in resolved) return resolved;
+  const { member, phone: normalized } = resolved;
+  const access = await socialActivityHosts.canCreateActivity({
+    memberId: member.memberId,
+    phone: normalized,
+  });
+  if (!access.canCreate) {
+    return {
+      error: "暂无发起活动权限，请联系平台开通主理人资格",
+      code: "NOT_HOST",
+    };
+  }
   const validated = validateActivityPayload(body);
   if ("error" in validated) return validated;
-  const { member, phone: normalized } = resolved;
   const activityId =
     String(body.activityId || body.activity_id || "").trim() || suggestActivityId();
   const existing = await db.getSocialActivity(activityId);
@@ -968,6 +980,44 @@ export async function deleteActivityImageByPhone(
   await db.deleteSocialActivityImage(activityId, idx);
   await syncActivityCoverFromImages(activityId);
 
+  const updated = await db.getSocialActivity(activityId);
+  return { ok: true, activity: await enrichAndSync(updated, req) };
+}
+
+export async function reorderActivityImagesByPhone(
+  activityId: string,
+  phone: unknown,
+  memberId: unknown,
+  orderedIndices: unknown,
+  req?: Request
+) {
+  const resolved = await resolveMember(phone, memberId);
+  if ("error" in resolved) return resolved;
+
+  const activity = await db.getSocialActivity(activityId);
+  if (!activity) return { error: "活动不存在", notFound: true };
+  if (!isActivityCreator(activity, resolved.member, resolved.phone)) {
+    return { error: "仅发起人可调整图片顺序" };
+  }
+
+  const raw = Array.isArray(orderedIndices)
+    ? orderedIndices
+    : Array.isArray((orderedIndices as { indices?: unknown })?.indices)
+      ? (orderedIndices as { indices: unknown[] }).indices
+      : [];
+  const indices = raw
+    .map((n) => parseInt(String(n), 10))
+    .filter((n) => Number.isFinite(n) && n >= 1);
+  if (!indices.length) return { error: "请提供图片顺序" };
+
+  try {
+    await db.reorderSocialActivityImages(activityId, indices);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "图片顺序无效";
+    return { error: msg };
+  }
+
+  await syncActivityCoverFromImages(activityId);
   const updated = await db.getSocialActivity(activityId);
   return { ok: true, activity: await enrichAndSync(updated, req) };
 }

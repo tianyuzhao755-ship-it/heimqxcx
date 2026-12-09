@@ -1,5 +1,5 @@
 /**
- * 会员体系：等级（tier / 会员类型）、套餐（meta.planType）、到期与约会配额。
+ * 会员体系：等级（tier / 会员类型）、套餐（meta.planType）、到期与派对配额。
  * 与 member-register 成功页 tierBadge 文案一致。
  */
 
@@ -84,7 +84,7 @@ function applyPlanPreset(member, planType, opts = {}) {
   return member;
 }
 
-/** 按等级写入约会配额（保留已用次数，超出新配额时压到上限） */
+/** 按等级写入派对配额（保留已用次数，超出新配额时压到上限） */
 function applyTierDefaultQuota(member, tier, opts = {}) {
   member.meta = member.meta || {};
   const t = normalizeTier(tier) || tier;

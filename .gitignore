@@ -2,7 +2,15 @@ node_modules/
 build/
 dist/
 coverage/
+artifacts/
 .DS_Store
 *.log
 .env*
 !.env.example
+secrets/
+**/apiclient_*.pem
+**/apiclient_*.p12
+**/pub_key.pem
+
+# 煤球派对本地测试工具的临时备份（期次排期快照）
+.tmp/

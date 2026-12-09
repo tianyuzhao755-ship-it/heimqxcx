@@ -1,12 +1,22 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import * as socialActivities from "./socialActivitiesService.js";
 import * as socialCommunity from "./socialActivityCommunityService.js";
+import * as socialActivityHosts from "./socialActivityHostsService.js";
 import * as members from "./membersService.js";
-import * as tuesdayMatch from "./tuesdayMatchService.js";
 import { socialActivityImageUpload } from "./socialActivityUpload.js";
 import { searchPlaces } from "./placeSearch.js";
 
 const router = Router();
+
+function readAuthToken(req: Request): string {
+  const headerToken = req.headers["x-auth-token"];
+  if (typeof headerToken === "string" && headerToken) return headerToken;
+  const auth = req.headers.authorization;
+  if (typeof auth === "string" && auth.startsWith("Bearer ")) {
+    return auth.slice(7);
+  }
+  return "";
+}
 
 router.get("/meta", (_req, res) => {
   const port = parseInt(process.env.PORT || "8080", 10);
@@ -29,6 +39,41 @@ router.get("/meta", (_req, res) => {
 
 router.get("/social-activities/categories", (_req, res) => {
   res.json(socialActivities.listCategories());
+});
+
+/** 须在 /social-activities/:activityId 之前，避免被当成活动 ID */
+router.get("/social-activities/host-capability", async (req, res) => {
+  try {
+    const result = await socialActivityHosts.canCreateActivity({
+      memberId: req.query.memberId || req.query.member_id,
+      phone: req.query.phone,
+    });
+    res.json({
+      ...result,
+      isHost: !!result.canCreate,
+      hostStatus: result.canCreate ? "active" : "none",
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "查询发起权限失败";
+    res.status(500).json({ error: msg });
+  }
+});
+
+router.get("/social-activities/create-access", async (req, res) => {
+  try {
+    const result = await socialActivityHosts.canCreateActivity({
+      memberId: req.query.memberId || req.query.member_id,
+      phone: req.query.phone,
+    });
+    res.json({
+      ...result,
+      isHost: !!result.canCreate,
+      hostStatus: result.canCreate ? "active" : "none",
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "查询发起权限失败";
+    res.status(500).json({ error: msg });
+  }
 });
 
 router.get("/places/search", async (req, res) => {
@@ -374,6 +419,27 @@ router.delete("/social-activities/:activityId/images/:imageIndex", async (req, r
   }
 });
 
+router.put("/social-activities/:activityId/images/reorder", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const result = await socialActivities.reorderActivityImagesByPhone(
+      req.params.activityId,
+      body.phone || req.query.phone,
+      body.memberId || body.member_id || req.query.memberId || req.query.member_id,
+      body.indices,
+      req
+    );
+    if ("error" in result) {
+      const status = "notFound" in result && result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "保存图片顺序失败";
+    res.status(500).json({ error: msg });
+  }
+});
+
 router.post("/social-activities/:activityId/revoke", async (req, res) => {
   try {
     const result = await socialActivities.revokeActivityByPhone(
@@ -462,7 +528,9 @@ router.get("/members/register/status", async (_req, res) => {
 
 router.post("/members/register", async (req, res) => {
   try {
-    const result = await members.registerMember(req.body || {});
+    const result = await members.registerMember(req.body || {}, {
+      authToken: readAuthToken(req),
+    });
     if ("error" in result) {
       if (result.code === "REGISTRATION_CLOSED") {
         return res.status(403).json(result);
@@ -501,15 +569,6 @@ router.get("/members/:memberId", async (req, res) => {
   }
 });
 
-router.post("/tuesday-match/arrival", async (req, res) => {
-  try {
-    const result = await tuesdayMatch.submitTuesdayArrival(req.body || {});
-    if (!result.ok) return res.status(400).json(result);
-    res.json(result);
-  } catch (e) {
-    console.error("[tuesday-match/arrival]", e);
-    res.status(500).json({ ok: false, error: "到场确认失败" });
-  }
-});
+// /api/tuesday-match/* 由 heartpick-backend 挂载处理（勿在此抢注，避免与 8080 真源不一致）
 
 export default router;

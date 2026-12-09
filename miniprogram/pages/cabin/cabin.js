@@ -4,11 +4,13 @@ const nav = require("../../utils/nav");
 const session = require("../../utils/session");
 const memberSession = require("../../utils/member-session");
 const coalAi = require("../../utils/coal-ai-chat");
+const coalMatchPool = require("../../utils/coal-match-pool");
 const coalUsageCache = require("../../utils/coal-usage-cache");
 const coalGrowth = require("../../utils/coal-growth");
 const chatPrompts = require("../../utils/coal-chat-prompts");
 const { getLevelTitle, SWEET_QUOTES, CABIN_MATCH_TIPS } = require("../../utils/quotes");
 
+/** 本地每日聊天次数上限（仅本机 Storage，0:00 刷新） */
 const CHAT_DAILY_LIMIT = 8;
 
 const BUBBLE_SHOW_MS = 9000;
@@ -35,23 +37,26 @@ const LOCAL_FORTUNE_POOL = [
   }
 ];
 
-function clipChatMsg(content, maxLen) {
+function clipChatMsg(content, maxLen, preferTail) {
   const t = String(content || "").trim();
   if (!t) return "";
-  return t.length <= maxLen ? t : t.slice(0, maxLen) + "…";
+  if (t.length <= maxLen) return t;
+  // 煤球回复常是「共鸣在前、引导在后」，截断时优先保留尾部引导
+  if (preferTail) return "…" + t.slice(-(maxLen - 1));
+  return t.slice(0, maxLen) + "…";
 }
 
 function buildHistoryForApi(chatHistory) {
   return (chatHistory || [])
     .filter((h) => h.id !== "welcome" && !h.streaming && String(h.content || "").trim())
     .slice(-CHAT_HISTORY_TURNS)
-    .map((h) => ({
-      role: h.role === "user" ? "user" : "assistant",
-      content: clipChatMsg(
-        h.content,
-        h.role === "user" ? 180 : 100
-      )
-    }));
+    .map((h) => {
+      const isUser = h.role === "user";
+      return {
+        role: isUser ? "user" : "assistant",
+        content: clipChatMsg(h.content, isUser ? 200 : 180, !isUser)
+      };
+    });
 }
 
 function validateChatMessage(raw) {
@@ -65,10 +70,37 @@ function validateChatMessage(raw) {
 }
 
 function sanitizeCoalReply(text) {
-  const cleaned = coalAi.dedupeReplyText(String(text || "").trim());
-  if (!cleaned) return "";
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  let cleaned = raw;
+  try {
+    if (coalAi && typeof coalAi.dedupeReplyText === "function") {
+      cleaned = coalAi.dedupeReplyText(raw) || raw;
+    }
+  } catch (e) {
+    cleaned = raw;
+  }
   if (cleaned.length > 320) return cleaned.slice(0, 320) + "…";
   return cleaned;
+}
+
+function isVagueCoalFallback(text) {
+  const t = String(text || "").trim();
+  if (!t) return true;
+  if (t.length < 12) return true;
+  return /^(嗯嗯，我在听|嗯嗯，煤球听懂了|我在呢|听起来你最近挺不容易|煤球觉得你已经在很努力|收到啦～不评判)/.test(
+    t
+  );
+}
+
+function pickBestCoalReply(...candidates) {
+  let best = "";
+  for (let i = 0; i < candidates.length; i += 1) {
+    const cleaned = sanitizeCoalReply(candidates[i]);
+    if (!cleaned || isVagueCoalFallback(cleaned)) continue;
+    if (cleaned.length > best.length) best = cleaned;
+  }
+  return best;
 }
 
 function defaultWelcomeMessage() {
@@ -76,7 +108,7 @@ function defaultWelcomeMessage() {
     id: "welcome",
     role: "coal",
     content:
-      "嗨，我是小煤球 🖤 随便聊——今天的心情、最近在忙什么、想认识什么样的人… 聊得越多，我越懂你，周二匹配也会帮你推得更准~\n\n不知道说什么？点下面的话题卡片（每周期可选一次），我帮你打开话匣子。"
+      "嗨，我是小煤球 🖤 随便聊——今天的心情、最近在忙什么、想认识什么样的人… 聊得越多，我越懂你~\n\n不知道说什么？点「话题卡」帮你起个话头～"
   };
 }
 
@@ -108,14 +140,15 @@ Page({
     chatLoading: false,
     chatQuotaLimit: CHAT_DAILY_LIMIT,
     chatQuotaUsed: 0,
-    chatQuotaRemaining: 0,
-    chatQuotaLoaded: false,
+    chatQuotaRemaining: CHAT_DAILY_LIMIT,
+    chatQuotaLoaded: true,
     chatLimitReached: false,
     chatNeedsIdentity: false,
     chatScrollHeight: 0,
     chatPrompts: [],
     chatPromptAnim: "",
     showChatPrompts: false,
+    chatPromptsAvailable: false,
     scrollTo: "",
     moods: ["平和", "疲惫", "焦虑", "期待", "快乐"],
     selectedMood: "平和",
@@ -129,11 +162,24 @@ Page({
   },
 
   onLoad() {
+    // 煤球小屋已隐藏（config.ENABLE_CABIN = false）：直接返回上一页，不渲染小屋内容
+    try {
+      const config = require("../../utils/config");
+      if (!config.isCabinEnabled()) {
+        wx.navigateBack({
+          delta: 1,
+          fail: () => wx.switchTab({ url: "/pages/home/home" })
+        });
+        return;
+      }
+    } catch (e) {}
+
     nav.syncNavBar(this);
     theme.syncPageTheme(this, { withHomeAccent: true });
     this.syncCoalStats();
     this._cycleStarted = false;
-    this._chatPromptUsedFromServer = false;
+    // 本地次数同步读取，不依赖网络
+    this.applyLocalChatQuota();
   },
 
   onReady() {
@@ -143,6 +189,11 @@ Page({
   onShow() {
     theme.syncPageTheme(this, { withHomeAccent: true });
     nav.syncNavBar(this);
+    try {
+      coalAi.clearCloudAiFailure();
+      coalAi.initCloud();
+    } catch (e) {}
+    this.applyLocalChatQuota();
     this.syncCoalGrowthFromServer();
     if (!this._cycleStarted) {
       this._cycleStarted = true;
@@ -156,7 +207,6 @@ Page({
 
   bootstrapCabin() {
     this._chatHistoryLoaded = false;
-    this._chatPromptUsedFromServer = false;
     return memberSession
       .resolveMember(api)
       .then((resolved) => {
@@ -176,11 +226,72 @@ Page({
       });
   },
 
-  isChatPromptUsedToday(extra, dayKey) {
-    const hasIdentity = !!(extra && (extra.memberId || extra.phone));
-    if (this._chatPromptUsedFromServer) return true;
-    if (!hasIdentity) return false;
-    return coalUsageCache.isChatPromptUsed(extra.memberId, extra.phone, dayKey);
+  /** 今日聊天次数：仅本地 Storage，每日 0:00 自动恢复 */
+  applyLocalChatQuota() {
+    const extra = this.getChatExtra();
+    const needsIdentity = !(extra.memberId || extra.phone);
+    const usage = coalUsageCache.getChatUsage(extra.memberId, extra.phone, CHAT_DAILY_LIMIT);
+    const limitReached = !needsIdentity && usage.limitReached;
+    this.setData(
+      {
+        chatQuotaLimit: usage.limit,
+        chatQuotaUsed: needsIdentity ? 0 : usage.used,
+        chatQuotaRemaining: needsIdentity ? usage.limit : usage.remaining,
+        chatQuotaLoaded: true,
+        chatNeedsIdentity: needsIdentity,
+        chatLimitReached: limitReached
+      },
+      () => {
+        if (needsIdentity || limitReached) {
+          this.setData({
+            showChatPrompts: false,
+            chatPrompts: [],
+            chatPromptsAvailable: false
+          });
+        } else if (this.data.activeTab === "chat") {
+          this.refreshChatPromptsAvailability();
+        }
+      }
+    );
+  },
+
+  consumeLocalChatQuota() {
+    const extra = this.getChatExtra();
+    coalUsageCache.consumeChatUsage(extra.memberId, extra.phone, CHAT_DAILY_LIMIT);
+    this.applyLocalChatQuota();
+  },
+
+  refundLocalChatQuota() {
+    const extra = this.getChatExtra();
+    const usage = coalUsageCache.getChatUsage(extra.memberId, extra.phone, CHAT_DAILY_LIMIT);
+    if (usage.used > 0) {
+      coalUsageCache.setChatUsage(extra.memberId, extra.phone, usage.used - 1, usage.dayKey);
+    }
+    this.applyLocalChatQuota();
+  },
+
+  onResetChatQuota() {
+    if (this.data.chatNeedsIdentity) {
+      wx.showToast({ title: "请先授权手机号", icon: "none" });
+      return;
+    }
+    if (this.data.chatLoading) {
+      wx.showToast({ title: "请等本轮回答结束", icon: "none" });
+      return;
+    }
+    wx.showModal({
+      title: "重置今日次数",
+      content: `将今日聊天次数恢复为 ${CHAT_DAILY_LIMIT} 次，确认重置？`,
+      confirmText: "重置",
+      cancelText: "取消",
+      success: (res) => {
+        if (!res.confirm) return;
+        const extra = this.getChatExtra();
+        coalUsageCache.resetChatUsage(extra.memberId, extra.phone, CHAT_DAILY_LIMIT);
+        this.applyLocalChatQuota();
+        wx.showToast({ title: "次数已重置", icon: "none" });
+      }
+    });
   },
 
   hydrateFortuneFromCache() {
@@ -196,27 +307,39 @@ Page({
     });
   },
 
-  refreshChatPrompts() {
+  refreshChatPromptsAvailability() {
     if (this.data.activeTab !== "chat") return;
-    if (!coalUsageCache.isFortunePeriodUnlocked()) {
-      this.setData({ showChatPrompts: false, chatPrompts: [] });
+    if (this.data.chatLimitReached || this.data.chatNeedsIdentity) {
+      this.setData({
+        chatPromptsAvailable: false,
+        showChatPrompts: false
+      });
       wx.nextTick(() => this.layoutChatScroll());
       return;
     }
-    if (this.data.chatLimitReached || this.data.chatLoading || this.data.chatNeedsIdentity) {
-      this.setData({ showChatPrompts: false, chatPrompts: [] });
-      return;
-    }
-    const extra = this.getChatExtra();
-    const dayKey = coalUsageCache.getFortuneDayKey();
-    if (this.isChatPromptUsedToday(extra, dayKey)) {
-      this.setData({ showChatPrompts: false, chatPrompts: [] });
-      wx.nextTick(() => this.layoutChatScroll());
-      return;
-    }
-    const next = chatPrompts.pickRandomPrompts(chatPrompts.VISIBLE_COUNT, []);
+    const next =
+      this.data.chatPrompts && this.data.chatPrompts.length
+        ? this.data.chatPrompts
+        : chatPrompts.pickRandomPrompts(chatPrompts.VISIBLE_COUNT, [], this._tagGaps);
     this.setData({
       chatPrompts: next,
+      chatPromptsAvailable: true
+    });
+    wx.nextTick(() => this.layoutChatScroll());
+  },
+
+  toggleChatPrompts() {
+    if (this.data.chatLoading || this.data.chatLimitReached || this.data.chatNeedsIdentity) {
+      return;
+    }
+    if (this.data.showChatPrompts) {
+      this.setData({ showChatPrompts: false, chatPromptAnim: "" }, () => this.layoutChatScroll());
+      return;
+    }
+    const next = chatPrompts.pickRandomPrompts(chatPrompts.VISIBLE_COUNT, [], this._tagGaps);
+    this.setData({
+      chatPrompts: next,
+      chatPromptsAvailable: true,
       showChatPrompts: true,
       chatPromptAnim: "pop-in"
     });
@@ -227,23 +350,36 @@ Page({
     wx.nextTick(() => this.layoutChatScroll());
   },
 
+  onRefreshChatPrompts() {
+    if (this.data.chatLoading || this.data.chatLimitReached || this.data.chatNeedsIdentity) {
+      return;
+    }
+    const exclude = (this.data.chatPrompts || []).map((p) => p.text);
+    const next = chatPrompts.pickRandomPrompts(chatPrompts.VISIBLE_COUNT, exclude, this._tagGaps);
+    this.setData(
+      {
+        chatPrompts: next,
+        chatPromptsAvailable: true,
+        showChatPrompts: true,
+        chatPromptAnim: "pop-in"
+      },
+      () => this.layoutChatScroll()
+    );
+    if (this._promptAnimTimer) clearTimeout(this._promptAnimTimer);
+    this._promptAnimTimer = setTimeout(() => {
+      this.setData({ chatPromptAnim: "" });
+    }, 420);
+    wx.vibrateShort({ type: "light" }).catch(() => {});
+  },
+
   onChatPromptTap(e) {
     const text = e.currentTarget.dataset.text;
     if (!text || this.data.chatLoading || this.data.chatLimitReached) return;
-    const extra = this.getChatExtra();
-    const dayKey = coalUsageCache.getFortuneDayKey();
-    this._chatPromptUsedFromServer = true;
-    if (extra.memberId || extra.phone) {
-      coalUsageCache.markChatPromptUsed(extra.memberId, extra.phone, dayKey);
-      api.markCoalChatPromptUsed({ ...extra, dayKey }).catch((err) => {
-        console.warn("[cabin] mark chat prompt used:", err);
-      });
-    }
     this.setData(
       {
         chatInput: text,
         showChatPrompts: false,
-        chatPrompts: []
+        chatPromptAnim: ""
       },
       () => this.layoutChatScroll()
     );
@@ -253,16 +389,11 @@ Page({
 
   applyUsageSummary(summary) {
     if (!summary) return;
-    const chat = summary.chat || {};
     const fortuneInfo = summary.fortune || {};
-    const chatPromptInfo = summary.chatPrompt || {};
     const fortuneDayKey =
-      summary.fortuneDayKey || fortuneInfo.dayKey || chatPromptInfo.dayKey || coalUsageCache.getFortuneDayKey();
+      summary.fortuneDayKey || fortuneInfo.dayKey || coalUsageCache.getFortuneDayKey();
     const extra = this.getChatExtra();
-    this._chatPromptUsedFromServer = !!chatPromptInfo.used;
-    if (chatPromptInfo.used && (extra.memberId || extra.phone)) {
-      coalUsageCache.markChatPromptUsed(extra.memberId, extra.phone, fortuneDayKey);
-    }
+    // 聊天次数仅本地记录，这里只同步运势
     let fortune = fortuneInfo.fortune || null;
     if (!fortune && fortuneDayKey) {
       fortune = coalUsageCache.loadTodayFortune(extra.memberId, extra.phone, fortuneDayKey);
@@ -270,22 +401,7 @@ Page({
     if (fortuneInfo.drawn && fortune) {
       coalUsageCache.saveTodayFortune(extra.memberId, extra.phone, fortuneDayKey, fortune);
     }
-    const needsIdentity = !!chat.needsIdentity;
-    const limit = chat.limit != null ? chat.limit : CHAT_DAILY_LIMIT;
-    const used = chat.used || 0;
-    const remaining = needsIdentity
-      ? 0
-      : chat.remaining != null
-        ? chat.remaining
-        : Math.max(0, limit - used);
-    const limitReached = !needsIdentity && remaining <= 0;
     const patch = {
-      chatQuotaLimit: limit,
-      chatQuotaUsed: used,
-      chatQuotaRemaining: remaining,
-      chatQuotaLoaded: true,
-      chatNeedsIdentity: needsIdentity,
-      chatLimitReached: limitReached,
       fortuneDrawnToday: !!fortuneInfo.drawn,
       fortuneDayKey: fortuneDayKey
     };
@@ -296,11 +412,7 @@ Page({
       patch.fortune = null;
     }
     this.setData(patch, () => {
-      if (limitReached) {
-        this.setData({ showChatPrompts: false, chatPrompts: [] });
-      } else if (this.data.activeTab === "chat") {
-        this.refreshChatPrompts();
-      }
+      this.applyLocalChatQuota();
       if (this.data.activeTab === "fortune") {
         this.layoutChatScroll();
       }
@@ -308,6 +420,7 @@ Page({
   },
 
   loadCoalUsage() {
+    this.applyLocalChatQuota();
     const extra = this.getChatExtra();
     const tryLoad = (params) =>
       api
@@ -315,7 +428,7 @@ Page({
         .then((res) => this.applyUsageSummary(res))
         .catch((err) => {
           console.warn("[cabin] load usage:", err);
-          if (this.data.activeTab === "chat") this.refreshChatPrompts();
+          this.applyLocalChatQuota();
         });
 
     if (extra.memberId || extra.phone) {
@@ -327,35 +440,32 @@ Page({
         if (resolved && resolved.memberId) this._memberId = resolved.memberId;
         return tryLoad(this.getChatExtra());
       })
-      .catch(() => tryLoad({ phone: session.getPhone(), memberId: session.getMemberId() }));
+      .catch(() => {
+        this.applyLocalChatQuota();
+        return tryLoad({ phone: session.getPhone(), memberId: session.getMemberId() });
+      });
   },
 
-  loadCoalPersona(force) {
+  /** 本地人设提示词 + 话题缺口（与后端规则同步，不请求 /api/chat/persona） */
+  loadCoalPersona() {
     const app = getApp();
     const level = app.globalData.coalLevel || 1;
     const levelTitle = getLevelTitle(level);
-    const phone = session.getPhone();
-    this._chatPhone = phone;
-
-    const applyPersona = (persona) => {
-      this._coalSystemPromptCompact =
-        (persona && persona.systemPromptCompact) ||
-        coalAi.defaultSystemPrompt(level, levelTitle);
-      this._coalSystemPrompt = (persona && persona.systemPrompt) || this._coalSystemPromptCompact;
-    };
+    this._chatPhone = session.getPhone();
 
     const memberIdFromSession = session.getMemberId() || "";
     if (this._memberId || memberIdFromSession) {
       this._memberId = this._memberId || memberIdFromSession;
     }
 
-    if (!force) {
-      const cached = coalAi.loadPersonaCache(this._memberId, level);
-      if (cached) {
-        applyPersona(cached);
-        return this.loadChatHistory(this._memberId);
-      }
-    }
+    const applyPersona = (persona) => {
+      this._coalSystemPromptCompact =
+        (persona && persona.systemPromptCompact) ||
+        coalAi.defaultSystemPrompt(level, levelTitle);
+      this._coalSystemPrompt = (persona && persona.systemPrompt) || this._coalSystemPromptCompact;
+      this._coalMemberContext = (persona && persona.memberContext) || null;
+      this._tagGaps = (persona && persona.tagGaps) || this._tagGaps || null;
+    };
 
     return memberSession
       .resolveMember(api)
@@ -365,23 +475,18 @@ Page({
         } else {
           this._memberId = session.getMemberId() || "";
         }
-        const memberId = this._memberId;
-        return api
-          .getCoalChatPersona({
-            memberId,
-            phone,
+        applyPersona(
+          coalAi.buildLocalPersona(
             level,
-            levelTitle
-          })
-          .then((persona) => {
-            coalAi.savePersonaCache(memberId, level, persona || {});
-            applyPersona(persona);
-            return this.loadChatHistory(memberId);
-          });
+            levelTitle,
+            resolved && resolved.member
+          )
+        );
+        return this.loadChatHistory(this._memberId);
       })
       .catch(() => {
         this._memberId = session.getMemberId() || "";
-        applyPersona(null);
+        applyPersona(coalAi.buildLocalPersona(level, levelTitle));
         return this.loadChatHistory(this._memberId);
       });
   },
@@ -393,7 +498,7 @@ Page({
       if (!rows.length) {
         this.setData({ chatHistory: [defaultWelcomeMessage()] }, () => {
           this.layoutChatScroll();
-          if (this.data.activeTab === "chat") this.refreshChatPrompts();
+          if (this.data.activeTab === "chat") this.refreshChatPromptsAvailability();
         });
         return;
       }
@@ -410,7 +515,7 @@ Page({
         }));
       this.setData({ chatHistory }, () => {
         this.layoutChatScroll();
-        if (this.data.activeTab === "chat") this.refreshChatPrompts();
+        if (this.data.activeTab === "chat") this.refreshChatPromptsAvailability();
       });
       if (extra.memberId || extra.phone) {
         coalUsageCache.saveTodayChatHistory(extra.memberId, extra.phone, dayKey, chatHistory);
@@ -445,33 +550,6 @@ Page({
         console.warn("[cabin] load history:", err);
         const cached = coalUsageCache.loadTodayChatHistory(extra.memberId, extra.phone, dayKey);
         if (cached && cached.length) applyRows(cached);
-      });
-  },
-
-  persistChatTurn(userMessage, assistantMessage) {
-    const userText = String(userMessage || "").trim();
-    const assistantText = sanitizeCoalReply(assistantMessage);
-    if (!userText || !assistantText) return Promise.resolve(null);
-    const extra = this.getChatExtra();
-    if (!extra.memberId && !extra.phone) return Promise.resolve(null);
-    return api
-      .appendChatTurn({
-        ...extra,
-        userMessage: userText,
-        assistantMessage: assistantText,
-        sessionId: extra.memberId || extra.phone
-      })
-      .then((res) => {
-        const dayKey = coalUsageCache.getFortuneDayKey();
-        coalUsageCache.saveTodayChatHistory(extra.memberId, extra.phone, dayKey, this.data.chatHistory);
-        return res;
-      })
-      .catch((err) => {
-        console.warn("[cabin] persist turn:", err);
-        const dayKey = coalUsageCache.getFortuneDayKey();
-        coalUsageCache.saveTodayChatHistory(extra.memberId, extra.phone, dayKey, this.data.chatHistory);
-        wx.showToast({ title: "聊天记录同步失败，已本地保存", icon: "none", duration: 2200 });
-        return null;
       });
   },
 
@@ -521,12 +599,13 @@ Page({
   onHide() {
     this.clearBubbleTimers();
     this.maybeExtractChatInsights();
+    coalGrowth.flushPushToServer(api, this.getChatExtra());
   },
 
   onUnload() {
     this.clearBubbleTimers();
-    this.clearStreamFlush();
     this.maybeExtractChatInsights();
+    coalGrowth.flushPushToServer(api, this.getChatExtra());
     if (this.pressTimer) clearTimeout(this.pressTimer);
   },
 
@@ -632,10 +711,16 @@ Page({
 
   syncCoalStats() {
     const app = getApp();
-    const level = app.globalData.coalLevel || 1;
+    const extra = this.getChatExtra();
+    const cached = coalGrowth.loadGrowthCache(extra.memberId, extra.phone);
+    const level = cached ? cached.coalLevel : app.globalData.coalLevel || 1;
+    const xp = cached ? cached.coalXp : app.globalData.coalXp || 0;
+    if (cached) {
+      coalGrowth.syncToApp(app, { coalLevel: level, coalXp: xp }, extra);
+    }
     this.setData({
       coalLevel: level,
-      coalXp: app.globalData.coalXp || 0,
+      coalXp: xp,
       levelTitle: coalGrowth.getLevelTitle(level)
     });
     if (this.data.bubbleVisible && this.data.bubbleMode === "tip" && this.data.tipIndex === 0) {
@@ -646,13 +731,20 @@ Page({
 
   syncCoalGrowthFromServer() {
     const extra = this.getChatExtra();
-    if (!extra.memberId && !extra.phone) {
-      this.syncCoalStats();
-      return Promise.resolve();
-    }
-    return api
-      .getCoalGrowth(extra)
-      .then((res) => this.applyGrowthFromServer(res))
+    // 默认只读本地，避免多余 GET；冷启动可 forceRemote
+    return coalGrowth
+      .fetchAndSync(api, extra, {
+        toast: false,
+        pullRemote: false,
+        onSync: (payload) => {
+          if (!payload) return;
+          this.setData({
+            coalLevel: payload.coalLevel,
+            coalXp: payload.coalXp,
+            levelTitle: payload.levelTitle
+          });
+        }
+      })
       .catch((err) => {
         console.warn("[cabin] coal growth:", err);
         this.syncCoalStats();
@@ -668,7 +760,7 @@ Page({
     this.setData({ activeTab: id }, () => {
       if (id === "chat") {
         this.layoutChatScroll();
-        this.loadCoalUsage().then(() => this.refreshChatPrompts());
+        this.loadCoalUsage().then(() => this.refreshChatPromptsAvailability());
       }
       if (id === "fortune") this.loadCoalUsage();
     });
@@ -737,55 +829,51 @@ Page({
     this.setData({ chatInput: e.detail.value });
   },
 
-  clearStreamFlush() {
-    if (this._streamFlush) {
-      clearTimeout(this._streamFlush);
-      this._streamFlush = null;
-    }
-    this._streamPending = null;
-  },
-
-  updateStreamingMessage(msgId, content) {
-    this._streamPending = { id: msgId, content: String(content || "") };
-    if (this._streamFlush) return;
-    this._streamFlush = setTimeout(() => {
-      this._streamFlush = null;
-      const pending = this._streamPending;
-      if (!pending) return;
-      const chatHistory = this.data.chatHistory.map((h) =>
-        h.id === pending.id ? { ...h, content: pending.content } : h
-      );
-      this.setData({ chatHistory, scrollTo: `msg-${pending.id}` }, () => {
-        this.layoutChatScroll();
-      });
-    }, 72);
-  },
-
-  applyGrowthFromServer(growth) {
-    if (!growth) return;
-    const payload = coalGrowth.formatGrowthPayload(growth);
-    const app = getApp();
-    coalGrowth.syncToApp(app, payload);
+  applyLocalGrowth(payload) {
+    if (!payload) return;
     this.setData({
       coalLevel: payload.coalLevel,
       coalXp: payload.coalXp,
-      levelTitle: payload.levelTitle
+      levelTitle: payload.levelTitle || coalGrowth.getLevelTitle(payload.coalLevel)
     });
-    if (payload.leveledUp > 0) {
-      wx.showToast({
-        title: `升级 Lv.${payload.coalLevel}`,
-        icon: "none",
-        duration: 2200
-      });
-    }
+    this.notifyProfileGrowth(payload);
   },
 
-  finalizeCoalReply(coalMsgId, text, growth) {
-    this.clearStreamFlush();
-    const app = getApp();
-    let reply = sanitizeCoalReply(text);
+  /** 聊天成功后本地发经验；入库时附带同步，离开页再 flush */
+  awardCabinChatGrowth() {
+    const extra = this.getChatExtra();
+    return coalGrowth.awardLocal("cabin_chat", {
+      identity: extra,
+      api,
+      toast: true,
+      toastDelay: 400,
+      push: false,
+      onSync: (payload) => this.applyLocalGrowth(payload)
+    });
+  },
+
+  notifyProfileGrowth(payload) {
+    if (!payload) return;
+    try {
+      const pages = getCurrentPages();
+      for (let i = pages.length - 1; i >= 0; i--) {
+        const page = pages[i];
+        if (
+          page &&
+          page.route === "pages/profile/profile" &&
+          typeof page.applyCoalGrowth === "function"
+        ) {
+          page.applyCoalGrowth(payload);
+          break;
+        }
+      }
+    } catch (e) {}
+  },
+
+  finalizeCoalReply(coalMsgId, text, growth, options) {
+    let reply = pickBestCoalReply(text) || sanitizeCoalReply(text);
     if (!reply || reply.length < 2) {
-      reply = "嗯嗯，我在听～再跟我说说？";
+      reply = "煤球刚才没说清，你再说一遍好不好？";
     }
     const chatHistory = this.data.chatHistory.map((h) =>
       h.id === coalMsgId ? { ...h, role: "coal", content: reply, streaming: false } : h
@@ -798,43 +886,150 @@ Page({
       },
       () => {
         this.layoutChatScroll();
+        const extra = this.getChatExtra();
+        const dayKey = coalUsageCache.getFortuneDayKey();
+        coalUsageCache.saveTodayChatHistory(extra.memberId, extra.phone, dayKey, chatHistory);
       }
     );
-    if (growth) {
-      this.applyGrowthFromServer(growth);
-    } else {
-      this.syncCoalStats();
+    // 经验一律本地发放；/api/chat 服务端也会记一轮，同步时只升不降
+    if (!options || !options.skipLocalAward) {
+      this.awardCabinChatGrowth();
     }
   },
 
   failCoalReply(coalMsgId, err) {
-    this.clearStreamFlush();
     console.warn("[cabin] coal chat failed:", err);
     const chatHistory = this.data.chatHistory.filter((h) => h.id !== coalMsgId);
     this.setData({ chatHistory, chatLoading: false });
+    this.refundLocalChatQuota();
     const msg = err && err.message ? String(err.message) : "";
-    let hint = "煤球暂时没连上，请稍后再试";
-    if (/AI_MODEL_NOT_SUPPORTED|ModelNotEnabled/i.test(msg)) {
-      hint = "请在云开发控制台启用大模型";
-    } else if (/EXCEED_TOKEN|QUOTA|quota/i.test(msg)) {
-      hint = "大模型 Token 余量不足，请购买资源包";
-    } else if (/CHAT_DAILY_LIMIT|次数已用完/i.test(msg)) {
-      hint = "今日聊天次数已用完，明日早上 9:00 再来吧";
-      this.setData({ chatLimitReached: true, chatQuotaRemaining: 0 });
+    const code = err && (err.code || (err.response && err.response.error));
+    let hint = msg && msg.length <= 40 && !/^[A-Z][A-Z0-9_]+$/.test(msg)
+      ? msg
+      : "煤球暂时没连上，请稍后再试";
+    if (code === "IDENTITY_REQUIRED" || /IDENTITY|授权手机|手机号/i.test(msg)) {
+      hint = "请先授权手机号后再聊天";
+    } else if (/EXCEED_TOKEN|QUOTA|quota|CLOUD_AI_CONFIG|ACTION_FORBIDDEN|WX_CLOUD/i.test(msg + String(code || ""))) {
+      hint = "煤球脑瓜暂时短路，请稍后再试";
     }
     wx.showToast({ title: hint, icon: "none", duration: 2800 });
   },
 
-  fallbackApiChat(message, level, levelTitle, coalMsgId) {
+  /** 优先 wx.cloud（成长计划 hunyuan-exp）；人设本地；匹配库问题先拉脱敏统计 */
+  requestCoalChat(message, history, level, levelTitle, coalMsgId) {
     const extra = this.getChatExtra();
-    const history = buildHistoryForApi(this.data.chatHistory);
+    if (!extra.memberId && !extra.phone) {
+      this.failCoalReply(coalMsgId, new Error("请先授权手机号后再聊天"));
+      return Promise.resolve();
+    }
+    const requestId = coalMsgId;
+    const onDelta = (full) => {
+      if (this._chatRequestId !== requestId) return;
+      const text = sanitizeCoalReply(full);
+      if (!text) return;
+      const chatHistory = this.data.chatHistory.map((h) =>
+        h.id === coalMsgId ? { ...h, content: text, streaming: true } : h
+      );
+      this.setData({ chatHistory, scrollTo: `msg-${coalMsgId}` });
+    };
+
+    const finishOk = (text) => {
+      if (this._chatRequestId !== requestId) return;
+      this.finalizeCoalReply(coalMsgId, text, null);
+      coalGrowth.schedulePushToServer(api, extra);
+      api
+        .appendChatTurn({
+          ...extra,
+          userMessage: message,
+          assistantMessage: text,
+          sessionId: extra.memberId || extra.phone,
+          skipGrowthAward: true
+        })
+        .catch((err) => console.warn("[cabin] persist turn:", err));
+    };
+
+    const loadMatchPoolPrompt = () => {
+      if (!coalMatchPool.looksLikeMatchPoolQuestion(message)) {
+        return Promise.resolve("");
+      }
+      return api
+        .getCoalMatchPoolSummary(extra)
+        .then((res) => {
+          const resolved = coalMatchPool.resolveMatchPoolForAi(res);
+          if (!resolved.ok) {
+            console.warn("[cabin] match-pool incomplete:", resolved.reason, res);
+          } else {
+            console.log("[cabin] match-pool ready:", resolved.reason, resolved.publicSpeak);
+          }
+          return resolved.promptBlock || "";
+        })
+        .catch((err) => {
+          console.warn("[cabin] match-pool-summary:", err);
+          return coalMatchPool.buildSafeEmptyPrompt();
+        });
+    };
+
+    if (coalAi.isCloudAiReady()) {
+      return loadMatchPoolPrompt()
+        .then((matchPoolPrompt) =>
+          coalAi.streamCoalChat({
+            message,
+            history,
+            level,
+            levelTitle,
+            memberContext: this._coalMemberContext,
+            systemPrompt: this._coalSystemPrompt,
+            systemPromptCompact: this._coalSystemPromptCompact,
+            matchPoolPrompt,
+            onDelta
+          })
+        )
+        .then((text) => {
+          const apiText = sanitizeCoalReply(text);
+          if (!apiText) throw new Error("WX_CLOUD_AI_EMPTY");
+          finishOk(apiText);
+        })
+        .catch((err) => {
+          console.warn("[cabin] wx.cloud AI fallback to /api/chat:", err);
+          return this.requestBackendChat(message, history, level, levelTitle, coalMsgId);
+        });
+    }
+
+    return this.requestBackendChat(message, history, level, levelTitle, coalMsgId);
+  },
+
+  requestBackendChat(message, history, level, levelTitle, coalMsgId) {
+    const extra = this.getChatExtra();
+    const requestId = coalMsgId;
     return api
       .chat(message, history, level, levelTitle, extra)
       .then((res) => {
-        this.finalizeCoalReply(coalMsgId, res.text, res.growth);
-        this.loadCoalUsage();
+        if (this._chatRequestId !== requestId) return;
+        const reason = String((res && res.reason) || "");
+        // 个人版服务端 HTTP 调 AI 不可用：套话不算成功，避免空耗每日次数
+        if (
+          res &&
+          res.fallback &&
+          /CLOUD_AI_CONFIG|ACTION_FORBIDDEN|CLOUD_AI_EMPTY|EXCEED_TOKEN/i.test(reason)
+        ) {
+          const err = new Error(reason || "CLOUD_AI_CONFIG_MISSING");
+          err.code = reason || "CLOUD_AI_CONFIG_MISSING";
+          throw err;
+        }
+        const apiText = sanitizeCoalReply(res && res.text);
+        if (!apiText) {
+          throw new Error((res && res.reason) || (res && res.error) || "CLOUD_AI_EMPTY");
+        }
+        if (res && res.fallback) {
+          console.warn("[cabin] backend AI fallback:", res.reason);
+        }
+        this.finalizeCoalReply(coalMsgId, apiText, null);
+        coalGrowth.schedulePushToServer(api, extra);
       })
-      .catch((err) => this.failCoalReply(coalMsgId, err));
+      .catch((err) => {
+        if (this._chatRequestId !== requestId) return;
+        this.failCoalReply(coalMsgId, err);
+      });
   },
 
   sendChat() {
@@ -848,58 +1043,36 @@ Page({
       wx.showToast({ title: "请先授权手机号后再聊天", icon: "none", duration: 2400 });
       return;
     }
+    this.applyLocalChatQuota();
     if (this.data.chatLimitReached || this.data.chatQuotaRemaining <= 0) {
-      wx.showToast({ title: "今日聊天次数已用完，明日早上 9:00 再来吧", icon: "none", duration: 2800 });
+      wx.showToast({ title: "今日聊天次数已用完，明天 0:00 恢复", icon: "none", duration: 2800 });
       return;
     }
     const message = validated.text;
+    this.consumeLocalChatQuota();
     const app = getApp();
     const level = app.globalData.coalLevel || 1;
     const levelTitle = getLevelTitle(level);
     this._chatSessionDirty = true;
-    const historyForCoal = buildHistoryForApi(this.data.chatHistory).map((h) => ({
-      role: h.role === "user" ? "user" : "coal",
-      content: h.content
-    }));
+    // 先取历史再插入本轮，避免把当前 user 消息重复塞进 history
+    const history = buildHistoryForApi(this.data.chatHistory);
     const userMsg = { id: String(Date.now()), role: "user", content: message };
     const coalMsgId = String(Date.now() + 1);
     const coalPlaceholder = { id: coalMsgId, role: "coal", content: "", streaming: true };
-    this.setData({
-      chatHistory: [...this.data.chatHistory, userMsg, coalPlaceholder],
-      chatInput: "",
-      chatLoading: true,
-      scrollTo: `msg-${coalMsgId}`
-    }, () => {
-      this.layoutChatScroll();
-    });
+    this.setData(
+      {
+        chatHistory: [...this.data.chatHistory, userMsg, coalPlaceholder],
+        chatInput: "",
+        chatLoading: true,
+        scrollTo: `msg-${coalMsgId}`
+      },
+      () => {
+        this.layoutChatScroll();
+      }
+    );
 
-    const onDelta = (full) => this.updateStreamingMessage(coalMsgId, full);
-
-    if (coalAi.isCloudAiReady()) {
-      coalAi
-        .streamCoalChat({
-          message,
-          history: historyForCoal,
-          level,
-          levelTitle,
-          systemPrompt: this._coalSystemPrompt,
-          systemPromptCompact: this._coalSystemPromptCompact,
-          onDelta
-        })
-        .then((text) => {
-          return this.persistChatTurn(message, text).then((res) => {
-            this.finalizeCoalReply(coalMsgId, text, res && res.growth);
-            return this.loadCoalUsage();
-          });
-        })
-        .catch((err) => {
-          console.warn("[cabin] wx.cloud AI fallback to /api/chat:", err);
-          this.fallbackApiChat(message, level, levelTitle, coalMsgId);
-        });
-      return;
-    }
-
-    this.fallbackApiChat(message, level, levelTitle, coalMsgId);
+    this._chatRequestId = coalMsgId;
+    this.requestCoalChat(message, history, level, levelTitle, coalMsgId);
   },
 
   selectMood(e) {

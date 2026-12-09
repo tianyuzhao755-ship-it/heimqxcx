@@ -147,6 +147,18 @@ window.MemberAPI = (function () {
     return res.json();
   }
 
+  async function fetchRuntimeConfig(pin) {
+    const base = getBase();
+    if (!base) throw new Error('请通过服务器访问');
+    const res = await fetch(`${base}/api/system/runtime-config`, {
+      headers: { 'X-Admin-Pin': pin },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('PIN 不正确');
+    if (!res.ok) throw new Error(json.error || '获取系统配置失败');
+    return json;
+  }
+
   async function getRegisterStatus() {
     const base = getBase();
     if (!base) throw new Error('请通过服务器访问');
@@ -684,6 +696,7 @@ window.MemberAPI = (function () {
     persistMemberSession,
     clearMemberSession,
     fetchConfig,
+    fetchRuntimeConfig,
     fetchPublicConfig,
     fetchWeChatJssdkConfig,
     buildRegisterPageUrl,

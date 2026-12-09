@@ -1,7 +1,6 @@
 /**
- * 周二匹配 API 集成测试（默认 https://heimq.cn）
+ * 周二匹配 API 集成测试（默认 http://localhost:8080）
  * 运行：node scripts/test-tuesday-match-api.mjs [phone]
- * 本地：API_BASE=http://127.0.0.1:8080 node scripts/test-tuesday-match-api.mjs
  */
 import { execSync } from "child_process";
 import { apiRequest, getApiBase } from "./api-base.mjs";

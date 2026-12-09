@@ -5,6 +5,7 @@ const session = require("../../../utils/session");
 const memberSession = require("../../../utils/member-session");
 const tuesdayMatch = require("../../../utils/tuesday-match");
 const tuesdayOnsite = require("../../../utils/tuesday-onsite");
+const scheduleUtil = require("../../../utils/tuesday-schedule");
 const matchOrbit = require("../../../utils/match-orbit");
 const journeyFlow = require("../../../utils/match-journey-flow");
 const journeyPathDev = require("../../../utils/journey-path-dev");
@@ -16,6 +17,7 @@ const cancelQuota = require("../../../utils/tuesday-match-cancel-quota");
 const config = require("../../../utils/config");
 const coalGrowth = require("../../../utils/coal-growth");
 const memberCache = require("../../../utils/member-cache");
+const fridayDevkit = require("../../../utils/friday-match-devkit");
 
 const SCORE_DIMS = [
   { key: "scoreAppearance", label: "外形气质" },
@@ -45,6 +47,8 @@ Page({
     canCancel: false,
     autoEnroll: false,
     canToggleAuto: false,
+    // 资料待审核时仍允许操作「下期自动报名」开关（后端支持）
+    autoEnrollUnderGate: false,
     manualCancelThisWeek: false,
     cancelRemainingToday: 3,
     cancelLimitToday: 3,
@@ -55,9 +59,10 @@ Page({
     pendingBanner: "",
     revealLines: {},
     partnerRejectBadge: "",
-    feedbackStep: "",
-    feedbackTitle: "",
+  activityEnded: false,
     feedbackMessage: "",
+    // 结果页座位卡（确认 / 到场 / 见面 / 反馈 各阶段共用）
+    showSeatCard: false,
     emojis: ["😞", "😕", "😐", "🙂", "😊"],
     selectedOverall: 0,
     scoreDims: SCORE_DIMS,
@@ -119,11 +124,9 @@ Page({
     orbitMiniCloud: false,
     customColor: theme.DEFAULT_COLOR,
     moodCharCount: 0,
-    matchTrioLeft: assets.MATCH_TRIO_LEFT,
-    matchTrioHeart: assets.MATCH_TRIO_HEART,
-    matchTrioRight: assets.MATCH_TRIO_RIGHT,
-    matchCupLeft: assets.MATCH_CUP_LEFT,
-    matchCupRight: assets.MATCH_CUP_RIGHT,
+    // ⚠️ 碰杯画面已改用整幅插画 cheers-toast.gif（透明底），
+    // 不再需要左右煤球 / 左右杯子的分层图，相应资源引用一并移除。
+    matchCheersToast: assets.MATCH_CHEERS_TOAST,
     matchJourneyImage: assets.MATCH_JOURNEY,
     trioPlay: false,
     confirmedMarkPlay: false,
@@ -189,7 +192,8 @@ Page({
     showCheers: true,
     // 线下现场：入口按钮（现场内容在独立 onsite 页）
     showOnsiteEntry: false,
-    onsiteStatusText: ""
+    onsiteStatusText: "",
+    devPanelEnabled: false
   },
 
   onLoad(options) {
@@ -204,14 +208,15 @@ Page({
       uiTheme: theme.getUiTheme(),
       pageStyle: theme.toPageStyle(color),
       matchJourneyImage: this.resolveJourneyImage(),
-      journeyPathDevMode
+      journeyPathDevMode,
+      // 本地测试面板（默认关闭；关闭时下方所有 dev* 逻辑都是空转）
+      devPanelEnabled: fridayDevkit.isDevPanelEnabled()
     });
     if (journeyPathDevMode) {
       this._journeyPaths = journeyPathDev.loadDraft(journeyFlow.PATHS);
       this.syncJourneyPathDevUI();
     }
-    const previewRaw = options && String(options.preview || "").toLowerCase();
-    const previewOutcome =
+    const previewRaw = options && String(options.preview || "").toLowerCase();    const previewOutcome =
       previewRaw ||
       (config.FRIDAY_MATCH_PREVIEW_UNMATCHED ? "unmatched" : "");
     if (
@@ -282,6 +287,8 @@ Page({
       matchJourneyImage: this.resolveJourneyImage()
     });
     nav.syncNavBar(this);
+    // 拉取后台自定义周期时间（报名/匹配/结果/见面）
+    this.loadSchedule();
     const key = this.data.orbitKey;
     if ((key === "enroll" || key === "compute") && this.data.orbitShowProgress) {
       this.syncProgressAnim(key, true);
@@ -672,7 +679,7 @@ Page({
       const data = this.data.rawData || {};
       const phase = tuesdayMatch.resolveDisplayPhase(data);
       const weekKey = data.weekKey || "";
-      const ratio = tuesdayMatch.computeCycleProgress(weekKey, phase);
+      const ratio = tuesdayMatch.computeCycleProgress(weekKey, phase, undefined, data.schedule);
       const pct = Math.round(ratio * 100);
       const ballMode = tuesdayMatch.resolveProgressBallMode(orbitKey, data);
       this.setData({
@@ -709,6 +716,10 @@ Page({
     }
     if (action === "profile") {
       this.goProfileEdit();
+      return;
+    }
+    if (action === "register") {
+      this.goQuickRegister();
       return;
     }
     if (action === "enroll") {
@@ -762,7 +773,11 @@ Page({
   },
 
   onAutoSwitchChange(e) {
-    if (this.data.submitting) return;
+    if (this.data.submitting) {
+      // 请求进行中：把开关拨回当前真实状态，避免 switch 内部自绘状态与 data 不一致
+      this.setData({ autoEnroll: this.data.autoEnroll });
+      return;
+    }
     if (!this.data.canToggleAuto) {
       wx.showToast({ title: "当前无法修改自动参加", icon: "none" });
       this.setData({ autoEnroll: this.data.autoEnroll });
@@ -770,21 +785,85 @@ Page({
     }
     const next = !!e.detail.value;
     if (next === this.data.autoEnroll) return;
-    this.setData({ submitting: true });
+    const previous = this.data.autoEnroll;
+    // 先乐观更新，失败时再回滚 —— switch 是受控组件，值不变则不会重绘，
+    // 直接依赖 data.autoEnroll 回滚会导致开关视觉上停在错误状态。
+    this.setData({ submitting: true, autoEnroll: next });
+    // 标记本次操作是否已被后端接受：
+    // 成功后不能再回滚到 previous，否则「开关弹回原位」= 自动报名功能不可用。
+    let committed = false;
     api
       .tuesdayMatchSetAutoEnroll(next, this.data.weeklyMood)
       .then((data) => {
+        // 后端有时用 200 + { error } 返回失败（如资格暂停），
+        // 之前这里静默吞掉，用户点了开关像「没反应」。
+        if (data && data.error) {
+          throw Object.assign(new Error(data.error || "操作失败"), { response: data });
+        }
         if (data && data.ok) {
+          committed = true;
           this.applyData(data);
+          // applyData 会用接口返回的 autoEnroll 覆盖，这里再兜一次，
+          // 保证「已开启」在界面上不会被回退。
+          this.setData({ autoEnroll: next });
           if (next) {
             this.setData({ orbitEnrollPulse: true });
             setTimeout(() => this.setData({ orbitEnrollPulse: false }), 720);
           }
+          // 后端已开启，但会员还没完成三观测评 → 提示去测评（不影响已开启状态）
+          if (next && data.needAssessment) {
+            wx.showModal({
+              title: "需要完成测评",
+              content: "已开启自动报名；补齐三观测评问卷后，下期报名时段才会自动续报",
+              confirmText: "去测评",
+              success: (res) => {
+                if (res.confirm) wx.navigateTo({ url: "/pages/quiz/quiz" });
+              }
+            });
+            return;
+          }
           wx.showToast({ title: next ? "已开启自动报名（下期报名时段生效）" : "已关闭自动报名", icon: "none" });
+          return;
         }
+        throw Object.assign(new Error("操作失败，请稍后重试"), { response: data || {} });
       })
-      .catch((err) => wx.showToast({ title: err.message || "操作失败", icon: "none" }))
-      .finally(() => this.setData({ submitting: false }));
+      .catch((err) => {
+        const body = (err && err.response) || {};
+        if (memberSession.isPhoneNotRegisteredError(err)) {
+          // 后台没有该手机号的会员档案 → 先去补登记
+          this.applyPhoneNotRegisteredGate(err.message);
+          wx.showToast({ title: "请先完成快速登记", icon: "none" });
+          return;
+        }
+        if (body.needAssessment) {
+          wx.showModal({
+            title: "需要完成测评",
+            content: "请先完成三观测评问卷，再开启自动报名",
+            confirmText: "去测评",
+            success: (res) => {
+              if (res.confirm) wx.navigateTo({ url: "/pages/quiz/quiz" });
+            }
+          });
+          return;
+        }
+        if (body.blocked || body.blockedReason) {
+          wx.showModal({
+            title: "暂时无法开启",
+            content: err.message || "当前无法修改自动报名",
+            showCancel: false
+          });
+          return;
+        }
+        wx.showToast({ title: err.message || "操作失败", icon: "none" });
+      })
+      .finally(() => {
+        // 只有失败时才回滚到旧值；成功后保持新值，
+        // 否则会出现「后端已保存、界面开关弹回原位」＝ 自动报名用不了。
+        this.setData({
+          submitting: false,
+          autoEnroll: committed ? next : previous
+        });
+      });
   },
 
   onUnload() {
@@ -825,6 +904,22 @@ Page({
     this._pollTimer = setInterval(() => {
       this.loadResult({ silent: true });
     }, 20000);
+  },
+
+  /* ---------------- 本地测试面板（仅开发环境生效） ---------------- */
+
+  /** 测试面板切了期次时间 → 重新拉数据 */
+  onDevRefresh() {
+    if (!this.data.devPanelEnabled) return;
+    scheduleUtil.clearCache();
+    this.loadSchedule();
+    this.refresh();
+  },
+
+  /** 测试面板切换了账号 → 重新拉数据 */
+  onDevSwitchAccount() {
+    if (!this.data.devPanelEnabled) return;
+    this.refresh();
   },
 
   refresh() {
@@ -984,6 +1079,7 @@ Page({
     patch.profileGateMessage = "";
     patch.profileGateLinkText = "";
     patch.profileReviewTip = "";
+    patch.autoEnrollUnderGate = false;
   },
 
   finishEnrollFormShell(patch, orbitKey) {
@@ -1027,8 +1123,42 @@ Page({
     });
   },
 
+  /**
+   * 后台没有该手机号的会员档案（未登记 / 登记失败）。
+   * 这时手机号是有的，但 members 表里查不到 → 走快速登记补建档案。
+   */
+  applyPhoneNotRegisteredGate(message) {
+    const msg = message || "该手机号尚未登记会员档案";
+    const orbitPatch = this.buildEnrollOrbitPatch({ enrolled: false, autoEnroll: false });
+    orbitPatch.orbitPrimaryBtn = "去登记资料";
+    orbitPatch.orbitPrimaryAction = "register";
+    orbitPatch.orbitPrimaryDisabled = false;
+    this.finishEnrollFormShell({
+      loading: false,
+      view: "form",
+      hasPhone: true,
+      profileIncomplete: true,
+      profileIncompleteMessage: msg,
+      profileReviewPending: false,
+      profileReviewRejected: false,
+      profileReviewStatus: "",
+      profileGateActive: true,
+      profileGateBadge: "",
+      profileGateTitle: "尚未登记",
+      profileGateMessage: `${msg}，完成快速登记后即可报名煤球派对`,
+      profileGateLinkText: "去登记资料",
+      profileReviewTip: "",
+      canEnroll: false,
+      canToggleAuto: false,
+      formError: "",
+      enrollButtonText: "去登记资料",
+      enrollHint: "",
+      ...orbitPatch
+    });
+  },
+
   applyProfileReviewGate(patch, orbitPatch) {
-    if (config.TUESDAY_MATCH_TEST_MODE) return;
+    if (config.isMatchTimeRelaxed()) return;
     // 本地预览态不套资料审核门禁，避免盖住落选/成功等假数据页
     if (this._previewMode) return;
     const rejected = !!(patch.profileReviewRejected != null
@@ -1047,7 +1177,11 @@ Page({
     patch.view = "form";
     patch.canEnroll = false;
     patch.enrollButtonText = rejected ? "资料未通过" : "资料审核中";
-    patch.canToggleAuto = false;
+    // 资料「待审核」时后端仍允许开启自动报名（只提示先完成测评），
+    // 因此这里只对「审核未通过」关掉开关；待审核保持可操作。
+    patch.canToggleAuto = rejected ? false : patch.canToggleAuto !== false;
+    // 资料「待审核」：自动报名开关照常展示（后端允许开启）
+    patch.autoEnrollUnderGate = !rejected;
     patch.profileIncomplete = false;
     patch.profileGateActive = true;
     patch.profileGateBadge = rejected ? "未通过" : "审核中";
@@ -1067,10 +1201,36 @@ Page({
       : "资料审核中，暂不可报名";
     orbitPatch.orbitShowProgress = true;
     orbitPatch.orbitWaiting = false;
+    // 资料「待审核」：仍展示「下期自动报名」开关（后端允许开启）
+    if (!rejected) {
+      orbitPatch.orbitShowAuto = true;
+    }
+  },
+
+  /**
+   * 拉取后台自定义周期时间并刷新页面文案。
+   * 报名 / 匹配 / 结果公布 / 见面时间全部以后台配置为准。
+   */
+  loadSchedule() {
+    if (this._previewMode) return;
+    const weekKey = (this.data.rawData && this.data.rawData.weekKey) || "";
+    scheduleUtil.loadSchedule(weekKey).then((data) => {
+      if (!data || !data.schedule) return;
+      const raw = this.data.rawData;
+      if (!raw || !raw.ok) return;
+      // 把 schedule 合并进 rawData，让所有基于数据的文案都用后台时间
+      this.setData({
+        rawData: Object.assign({}, raw, {
+          schedule: data.schedule,
+          scheduleCustom: !!data.custom
+        })
+      });
+      this.applyData(this.data.rawData);
+    });
   },
 
   applyData(data) {
-    if (config.TUESDAY_MATCH_TEST_MODE && data && data.ok) {
+    if (config.isMatchTimeRelaxed() && data && data.ok) {
       data = Object.assign({}, data, {
         canEnroll: true,
         canManageEnrollment: true,
@@ -1103,16 +1263,16 @@ Page({
       cancelLimitToday: cancelQuota.DAILY_LIMIT,
       cancelQuotaDayKey: cancelQuota.getChinaDateKey(),
       submitting: false,
-      testMode: !!(data.testMode || config.TUESDAY_MATCH_TEST_MODE),
+      testMode: !!(data.testMode || config.isMatchTimeRelaxed()),
       ...reviewPatch
     };
 
     if (state.view === "form") {
       Object.assign(patch, {
-        enrollHint: "",
+        enrollHint: config.isMatchTimeRelaxed() ? (state.enrollHint || "") : "",
         canEnroll:
           state.canEnroll !== false &&
-          (config.TUESDAY_MATCH_TEST_MODE || data.canEnroll !== false),
+          (config.isMatchTimeRelaxed() || data.canEnroll !== false),
         enrollButtonText: state.enrollButtonText || "立即报名",
         autoEnroll: !!data.autoEnroll,
         enrolled: !!data.enrolled,
@@ -1215,9 +1375,12 @@ Page({
         confirmedMarkPlay:
           consentStatus === "accepted" ? true : false,
         emojis: state.emojis || this.data.emojis,
+        activityEnded: !!(state && state.activityEnded),
         feedbackStep: feedback.step || "",
         feedbackTitle: feedback.title || "",
         feedbackMessage: feedback.message || "",
+        // 结果页座位卡在所有阶段都显示（确认 / 到场 / 见面 / 反馈）
+        showSeatCard: true,
         canCancel: false,
         enrolledSeat: null,
         infoCard: null,
@@ -1736,7 +1899,10 @@ Page({
       .catch((err) => {
         if (!options.silent) {
           const msg = err.message || "加载失败";
-          if (!this.getLoggedInPhone()) {
+          if (memberSession.isPhoneNotRegisteredError(err)) {
+            // 后台没有该手机号的会员档案 → 引导去快速登记，而不是一直报「未找到手机号」
+            this.applyPhoneNotRegisteredGate(msg);
+          } else if (!this.getLoggedInPhone()) {
             this.applyProfileIncompleteGate(msg);
           } else {
             this.finishEnrollFormShell({
@@ -1790,7 +1956,7 @@ Page({
       wx.showToast({ title: tip, icon: "none" });
       return;
     }
-    if (!config.TUESDAY_MATCH_TEST_MODE && !this.data.canEnroll && !this.data.manualCancelThisWeek) {
+    if (!config.isMatchTimeRelaxed() && !this.data.canEnroll && !this.data.manualCancelThisWeek) {
       wx.showToast({
         title: this.data.orbitStatusText || this.data.enrollButtonText || "当前不在报名时段",
         icon: "none"
@@ -1896,7 +2062,7 @@ Page({
       clearTimeout(this._enrollSuccessTimer);
       this._enrollSuccessTimer = null;
     }
-    // 结果公布日 = weekKey 对应周二 9:00（勿写成周五）
+    // 结果公布时刻 = 后台配置的「意向确认」窗口起点
     const revealSub = tuesdayMatch.formatResultsRevealLabel(data);
     this.setData({
       showEnrollSuccessFlash: true,
@@ -2193,6 +2359,13 @@ Page({
     }
   },
 
+  /**
+   * 确认到场。
+   *
+   * ⚠️ 2026-12-08：留座已确认页已删除「到场 / 未到场」按钮，
+   *   到场状态改由「线下现场」页的落座动作表达。
+   *   这里保留为后端接口的兜底入口（其它入口仍可能调用），前端不再绑定按钮。
+   */
   confirmArrival() {
     if (this.data.submitting) return;
     const raw = this.data.rawData || {};
@@ -2239,6 +2412,24 @@ Page({
 
   goProfileEdit() {
     wx.navigateTo({ url: "/pages/profile-edit/profile-edit" });
+  },
+
+  /**
+   * 手机号已有但后台查不到会员档案 → 走「我的」页的快速登记弹框补建档案。
+   * 预置 pending 登记信息，让弹框直接停在「快速登记」这一步。
+   */
+  goQuickRegister() {
+    const phone = this.getLoggedInPhone();
+    try {
+      require("../../../utils/auth-pending").save({ phone });
+      wx.setStorageSync("coal_force_auth_sheet", "1");
+    } catch (e) {}
+    wx.switchTab({
+      url: "/pages/profile/profile",
+      success: () => {
+        wx.showToast({ title: "请完成快速登记后再报名", icon: "none" });
+      }
+    });
   },
 
   goHome() {

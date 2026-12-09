@@ -3,6 +3,7 @@ const memberSystem = require('./member-system');
 const db = require('./db');
 const employmentType = require('./employment-type');
 const appearanceTypes = require('./appearance-types');
+const { profileCompleteness } = require('./profile-completeness');
 const { validateProfileCities } = require('./china-cities');
 function getAssessmentModule() {
   return require('./assessment');
@@ -35,8 +36,15 @@ const DEFAULT_CONFIG = {
   defaultTier: '体验会员',
   adminPin: '8888',
   registrationEnabled: true,
+  uiTheme: 'yellow',
   updatedAt: new Date().toISOString(),
 };
+
+function normalizeUiTheme(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'dark' || s === 'black') return 'dark';
+  return 'yellow';
+}
 
 const PROFILE_REVIEW_STATUS = {
   pending: 'pending',
@@ -70,6 +78,7 @@ async function readMemberConfig() {
     defaultTier: String(c.defaultTier || '体验会员').slice(0, 32),
     adminPin: String(c.adminPin || '8888').slice(0, 16),
     registrationEnabled: c.registrationEnabled !== false,
+    uiTheme: normalizeUiTheme(c.uiTheme),
     updatedAt: c.updatedAt || new Date().toISOString(),
   };
 }
@@ -80,12 +89,14 @@ async function writeMemberConfig(config) {
     defaultTier: config.defaultTier,
     adminPin: config.adminPin,
     registrationEnabled: config.registrationEnabled,
+    uiTheme: config.uiTheme,
   });
   return {
     membershipDays: out.membershipDays,
     defaultTier: out.defaultTier,
     adminPin: out.adminPin,
     registrationEnabled: out.registrationEnabled !== false,
+    uiTheme: normalizeUiTheme(out.uiTheme),
     updatedAt: out.updatedAt,
   };
 }
@@ -175,6 +186,13 @@ function normalizeIndustryField(val) {
 }
 
 function normalizeOccupationPrefField(val) {
+  if (Array.isArray(val)) {
+    const cleaned = val.map((t) => String(t || '').trim()).filter(Boolean);
+    if (cleaned.length === 1 && cleaned[0] === '不限') return ['不限'];
+    if (cleaned.includes('不限') && cleaned.every((t) => t === '不限')) return ['不限'];
+  } else if (typeof val === 'string' && val.trim() === '不限') {
+    return ['不限'];
+  }
   return employmentType.parseOccupationPrefList(val);
 }
 
@@ -184,12 +202,28 @@ function sanitizePhone(phone) {
   return s;
 }
 
+function isQuickRegistration(body) {
+  const b = body || {};
+  return (
+    String(b.registrationMode || '').trim().toLowerCase() === 'quick' ||
+    String(b.source || '').trim() === 'quick_register'
+  );
+}
+
 function validateRegistration(body) {
   const name = sanitizeText(body.name, 32);
   const phone = sanitizePhone(body.phone);
   const gender = sanitizeText(body.gender, 4);
   if (!name) return '请填写姓名';
   if (!phone) return '请填写正确的手机号';
+  const isQuick = isQuickRegistration(body);
+  if (isQuick) {
+    // 快捷登记：昵称 + 性别必填；城市/频率/出生年份等资料可稍后补充
+    const coalNickname = sanitizeText(body.coalNickname, 32);
+    if (!coalNickname) return '请填写煤球昵称';
+    if (!['男', '女'].includes(gender)) return '请选择性别';
+    return null;
+  }
   if (!['男', '女'].includes(gender)) return '请选择性别';
   return null;
 }
@@ -298,6 +332,10 @@ function mergeRegistrationFields(member, body, normalizedCities) {
   member.profile = {
     ...p,
     name: sanitizeText(body.name, 32) || p.name,
+    coalNickname:
+      body.coalNickname !== undefined
+        ? sanitizeText(body.coalNickname, 32) || p.coalNickname || ''
+        : p.coalNickname || '',
     gender: ['男', '女'].includes(gender) ? gender : p.gender,
     birthYear: mergeText(p.birthYear, body.birthYear, 4),
     birthMonth: mergeText(p.birthMonth, body.birthMonth, 8),
@@ -314,6 +352,9 @@ function mergeRegistrationFields(member, body, normalizedCities) {
     occupation: mergeText(p.occupation, body.occupation, 64),
     industry: normalizeIndustryField(mergeText(p.industry, body.industry, 64)),
     income: mergeText(p.income, body.income, 32),
+    workPace: mergeText(p.workPace, body.workPace, 32),
+    careerLovePriority: mergeText(p.careerLovePriority, body.careerLovePriority, 32),
+    nearTermFocus: mergeText(p.nearTermFocus, body.nearTermFocus, 32),
     housing: mergeText(p.housing, body.housing, 32),
     car: mergeText(p.car, body.car, 32),
     marital: mergeText(p.marital, body.marital, 16),
@@ -337,9 +378,23 @@ function mergeRegistrationFields(member, body, normalizedCities) {
     ...v,
     personalityTags: mergeTagList(v.personalityTags, body.personalityTags),
     personalityDesc: mergeText(v.personalityDesc, body.personalityDesc, 800),
+    feelsLovedDesc: mergeText(v.feelsLovedDesc, body.feelsLovedDesc, 800),
+    feelsInsecureDesc: mergeText(v.feelsInsecureDesc, body.feelsInsecureDesc, 800),
+    loveExperience: mergeText(v.loveExperience, body.loveExperience, 32),
+    sincerityStyle: mergeText(v.sincerityStyle, body.sincerityStyle, 32),
+    relationshipInsight: mergeText(v.relationshipInsight, body.relationshipInsight, 800),
+    idealRelationship: mergeText(v.idealRelationship, body.idealRelationship, 800),
     hobbies: mergeText(v.hobbies, body.hobbies, 500),
+    socialPrefStyle: mergeText(v.socialPrefStyle, body.socialPrefStyle, 64),
+    socialMeetupPref: mergeText(v.socialMeetupPref, body.socialMeetupPref, 32),
+    favoriteOfflineActivities: mergeText(v.favoriteOfflineActivities, body.favoriteOfflineActivities, 500),
+    onlineSocialStyle: mergeText(v.onlineSocialStyle, body.onlineSocialStyle, 64),
+    duoCommModes: mergeText(v.duoCommModes, body.duoCommModes, 240),
+    datingSpendStyle: mergeText(v.datingSpendStyle, body.datingSpendStyle, 32),
+    socialAvoidPrefs: mergeText(v.socialAvoidPrefs, body.socialAvoidPrefs, 128),
     loveLanguage: mergeText(v.loveLanguage, body.loveLanguage, 64),
     conflictStyle: mergeText(v.conflictStyle, body.conflictStyle, 48),
+    communicationPace: mergeText(v.communicationPace, body.communicationPace, 48),
     familyBoundary: mergeText(v.familyBoundary, body.familyBoundary, 32),
     moneyStyle: mergeText(v.moneyStyle, body.moneyStyle, 32),
   };
@@ -366,6 +421,10 @@ function mergeRegistrationFields(member, body, normalizedCities) {
       };
     }
   }
+  // 小程序新增/修改资料：上传参数带 pending 时写入待审核
+  if (String(body.profileReviewStatus || '').trim().toLowerCase() === PROFILE_REVIEW_STATUS.pending) {
+    markProfileReviewPending(member, '资料提交后待后台审核');
+  }
   member.meta.updatedAt = new Date().toISOString();
   return member;
 }
@@ -391,6 +450,7 @@ function buildMemberRecord(body, config, normalizedCities) {
     expiresAt,
     profile: {
       name: sanitizeText(body.name, 32),
+      coalNickname: sanitizeText(body.coalNickname, 32),
       gender,
       birthYear: sanitizeText(body.birthYear, 4),
       birthMonth: sanitizeText(body.birthMonth, 8),
@@ -407,6 +467,9 @@ function buildMemberRecord(body, config, normalizedCities) {
       occupation: sanitizeText(body.occupation, 64),
       industry: normalizeIndustryField(body.industry),
       income: sanitizeText(body.income, 32),
+      workPace: sanitizeText(body.workPace, 32),
+      careerLovePriority: sanitizeText(body.careerLovePriority, 32),
+      nearTermFocus: sanitizeText(body.nearTermFocus, 32),
       housing: sanitizeText(body.housing, 32),
       car: sanitizeText(body.car, 32),
       marital: sanitizeText(body.marital, 16),
@@ -427,9 +490,23 @@ function buildMemberRecord(body, config, normalizedCities) {
         ? body.personalityTags.map((t) => sanitizeText(t, 16)).filter(Boolean).slice(0, 12)
         : [],
       personalityDesc: sanitizeText(body.personalityDesc, 800),
+      feelsLovedDesc: sanitizeText(body.feelsLovedDesc, 800),
+      feelsInsecureDesc: sanitizeText(body.feelsInsecureDesc, 800),
+      loveExperience: sanitizeText(body.loveExperience, 32),
+      sincerityStyle: sanitizeText(body.sincerityStyle, 32),
+      relationshipInsight: sanitizeText(body.relationshipInsight, 800),
+      idealRelationship: sanitizeText(body.idealRelationship, 800),
       hobbies: sanitizeText(body.hobbies, 500),
+      socialPrefStyle: sanitizeText(body.socialPrefStyle, 64),
+      socialMeetupPref: sanitizeText(body.socialMeetupPref, 32),
+      favoriteOfflineActivities: sanitizeText(body.favoriteOfflineActivities, 500),
+      onlineSocialStyle: sanitizeText(body.onlineSocialStyle, 64),
+      duoCommModes: sanitizeText(body.duoCommModes, 240),
+      datingSpendStyle: sanitizeText(body.datingSpendStyle, 32),
+      socialAvoidPrefs: sanitizeText(body.socialAvoidPrefs, 128),
       loveLanguage: sanitizeText(body.loveLanguage, 64),
       conflictStyle: sanitizeText(body.conflictStyle, 48),
+      communicationPace: sanitizeText(body.communicationPace, 48),
       familyBoundary: sanitizeText(body.familyBoundary, 32),
       moneyStyle: sanitizeText(body.moneyStyle, 32),
     },
@@ -469,7 +546,7 @@ async function registerMember(body) {
   const err = validateRegistration(body);
   if (err) return { error: err };
 
-  const cityCheck = validateProfileCities(body);
+  const cityCheck = validateProfileCities(body, { required: !isQuickRegistration(body) });
   if (!cityCheck.ok) return { error: cityCheck.error };
 
   const config = await readMemberConfig();
@@ -508,6 +585,7 @@ async function registerMember(body) {
   }
 
   const member = buildMemberRecord(body, config, cityCheck);
+  member.memberNo = await db.allocateMemberNo();
   await saveMemberRow(member);
   const saved = await db.findMemberById(member.memberId);
   if (!saved) {
@@ -524,6 +602,11 @@ function publicMember(member, opts = {}) {
   const match = stripRemovedMatchFields(member.match);
   return {
     memberId: member.memberId,
+    memberNo:
+      member.memberNo == null || member.memberNo === ''
+        ? null
+        : Number(member.memberNo) || null,
+    completeness: profileCompleteness(member),
     tier: member.tier,
     planType: member.meta?.planType || '',
     status: expired ? 'expired' : member.status,

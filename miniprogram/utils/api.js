@@ -37,7 +37,11 @@ function formatRequestError(err, base, url) {
       hint =
         "请确认 https://heimq.cn 可访问，并在微信公众平台 → 开发管理 → 服务器域名 中配置 request 合法域名";
     }
-    return new Error(`无法连接服务 ${base}${url}。${hint}`);
+    // 报名接口单独给出更短可读文案，避免 toast 被长 URL 占满
+    if (/tuesday-match\/enroll/i.test(url || "")) {
+      return new Error(`报名服务暂时不可用，请稍后重试。${hint}`);
+    }
+    return new Error(`无法连接服务。${hint}`);
   }
   return err instanceof Error ? err : new Error(errMsg || "网络请求失败");
 }
@@ -96,9 +100,14 @@ function authHeaders() {
   return headers;
 }
 
+/**
+ * 收到 401 时清理登录态。
+ * 注意：JWT 有过期时间，但 memberId + memberToken 是服务端长期有效的凭证。
+ * 单个接口 401（例如读会员资料失败）不应连带清掉 memberId/memberToken，
+ * 否则「输入活动码进场」会因为 memberId 丢失而直接失败。
+ */
 function handleUnauthorized() {
   session.clearJwt();
-  session.clearMemberSession();
   wechatSession.clearWechatSession();
   try {
     const app = getApp();
@@ -109,8 +118,30 @@ function handleUnauthorized() {
 function rejectHttpError(res, url) {
   const body = res.data;
   let msg = "";
+  let bizCode = "";
   if (body && typeof body === "object") {
-    msg = body.error || body.message || body.detail || "";
+    // 业务码用 code；error 多为中文可读文案（勿覆盖为 err.code）
+    const rawCode = String(body.code || "").trim();
+    const errText = String(body.error || "").trim();
+    const detail = String(body.message || body.detail || "").trim();
+    if (rawCode && /^[A-Z][A-Z0-9_]+$/.test(rawCode)) {
+      bizCode = rawCode;
+    } else if (errText && /^[A-Z][A-Z0-9_]+$/.test(errText)) {
+      bizCode = errText;
+    }
+    if (detail) {
+      msg = detail;
+    } else if (errText && !/^[A-Z][A-Z0-9_]+$/.test(errText)) {
+      msg = errText;
+    } else if (bizCode === "IDENTITY_REQUIRED") {
+      msg = "请先授权手机号后再聊天";
+    } else if (bizCode === "CHAT_DAILY_LIMIT") {
+      msg = "聊天服务繁忙，请稍后再试";
+    } else if (errText) {
+      msg = errText;
+    } else if (bizCode) {
+      msg = bizCode;
+    }
   } else if (typeof body === "string" && body.trim() && !body.trim().startsWith("<")) {
     msg = body.trim();
   }
@@ -125,7 +156,14 @@ function rejectHttpError(res, url) {
     handleUnauthorized();
     msg = msg || "登录已过期，请重新登录";
   }
-  if (res.statusCode === 404 && /auth\//i.test(url)) {
+  // 业务 404（尚未登记）保留原文；仅 HTML/真正缺路由才提示接口不可用
+  const isBizNotFound =
+    body &&
+    typeof body === "object" &&
+    (body.needRegister ||
+      bizCode === "NOT_REGISTERED" ||
+      /尚未登记|未登记|请补充资料/i.test(msg));
+  if (res.statusCode === 404 && /auth\//i.test(url) && !isBizNotFound && (htmlBody || !body || typeof body !== "object")) {
     msg = "登录接口不可用，请确认线上服务 https://heimq.cn 可用";
   }
   const err = new Error(msg);
@@ -134,7 +172,7 @@ function rejectHttpError(res, url) {
   if (body && typeof body === "object") {
     if (body.needRegister) err.needRegister = true;
     if (body.phone) err.phone = body.phone;
-    if (body.code) err.code = body.code;
+    if (bizCode) err.code = bizCode;
   }
   return err;
 }
@@ -153,6 +191,10 @@ function profileHeaders() {
   const headers = { ...authHeaders() };
   if (phone) headers["X-Coal-Phone"] = phone;
   return headers;
+}
+
+function uploadFileHeaders() {
+  return profileHeaders();
 }
 
 function profileQuery(extra = {}) {
@@ -216,10 +258,56 @@ function memberQuery(extra = {}) {
 function memberBody(extra = {}) {
   const memberId = session.getMemberId();
   const phone = session.getPhone();
+  let openid = "";
+  try {
+    openid = wechatSession.getOpenid() || "";
+  } catch (e) {
+    openid = "";
+  }
   const body = { ...extra };
   if (memberId) body.memberId = memberId;
   if (phone) body.phone = phone;
+  if (openid) body.openid = openid;
   return body;
+}
+
+function wxLoginCode() {
+  return new Promise((resolve, reject) => {
+    wx.login({
+      success: (res) => {
+        if (res && res.code) resolve(res.code);
+        else reject(new Error("wx.login 未返回 code"));
+      },
+      fail: (err) => reject(new Error((err && err.errMsg) || "wx.login 失败"))
+    });
+  });
+}
+
+/** 支付前确保本地有 openid；缺失时用 wx.login 向后端换取并落盘 */
+function ensureOpenidForPay() {
+  const existing = wechatSession.getOpenid();
+  if (existing) return Promise.resolve(existing);
+  return wxLoginCode()
+    .then((code) =>
+      apiRequest("/api/auth/miniprogram/openid", {
+        method: "POST",
+        data: {
+          loginCode: code,
+          code,
+          memberId: session.getMemberId() || "",
+          phone: session.getPhone() || ""
+        }
+      })
+    )
+    .then((res) => {
+      const openid = (res && (res.openid || (res.user && res.user.openid))) || "";
+      if (!openid) throw new Error("未获取到微信身份，请重新登录");
+      wechatSession.saveWechatSession({
+        openid,
+        token: session.getJwt() || session.getMemberToken() || ""
+      });
+      return openid;
+    });
 }
 
 function requireMemberId() {
@@ -230,27 +318,58 @@ function requireMemberId() {
   return Promise.resolve(memberId);
 }
 
+/**
+ * 社交活动（进场/投票）所需身份。
+ * 优先用本地 memberId；memberId 缺失时用手机号反查补齐（lookup-by-phone 为公开路由），
+ * 避免因为一次 401 清理了 memberId 就再也进不了现场。
+ */
 function ensureMemberForSocial() {
   const memberId = session.getMemberId();
   const phone = session.normalizePhone(session.getPhone());
   if (memberId && phone) {
     return Promise.resolve(memberId);
   }
-  if (!memberId) {
-    return Promise.reject(new Error("请先完成会员登记"));
+  if (memberId) {
+    return memberRequest(`/api/members/${encodeURIComponent(memberId)}`)
+      .then((res) => {
+        const member = res.member || res;
+        if (member) persistMemberResponse(member);
+        const syncedPhone = session.normalizePhone(
+          (member && member.profile && member.profile.phone) || session.getPhone()
+        );
+        if (!syncedPhone) {
+          return Promise.reject(new Error("请先在资料中填写手机号"));
+        }
+        return memberId;
+      })
+      .catch((err) => {
+        // 会员资料接口 401（登录态失效）不应直接失败：仍可用手机号继续进场
+        if (phone) {
+          return resolveMemberIdByPhone(phone);
+        }
+        return Promise.reject(err);
+      });
   }
-  return memberRequest(`/api/members/${encodeURIComponent(memberId)}`)
-    .then((res) => {
-      const member = res.member || res;
-      if (member) persistMemberResponse(member);
-      const syncedPhone = session.normalizePhone(
-        (member && member.profile && member.profile.phone) || session.getPhone()
-      );
-      if (!syncedPhone) {
-        return Promise.reject(new Error("请先在资料中填写手机号"));
-      }
-      return memberId;
-    });
+  if (phone) {
+    return resolveMemberIdByPhone(phone);
+  }
+  return Promise.reject(new Error("请先完成会员登记"));
+}
+
+/** 用手机号反查 memberId（公开接口，不依赖登录态） */
+function resolveMemberIdByPhone(phone) {
+  return apiRequest("/api/members/lookup-by-phone", {
+    method: "POST",
+    data: { phone }
+  }).then((res) => {
+    const found = String((res && res.memberId) || "").trim();
+    if (!found) {
+      return Promise.reject(new Error("请先完成会员登记"));
+    }
+    session.saveMemberId(found);
+    session.savePhone(phone);
+    return found;
+  });
 }
 
 function phoneBody(extra = {}) {
@@ -258,65 +377,6 @@ function phoneBody(extra = {}) {
   const body = { ...extra };
   if (phone) body.phone = phone;
   return body;
-}
-
-function uploadSocialActivityFile(activityId, filePath, useGallery) {
-  const endpoint = useGallery
-    ? `/api/social-activities/${encodeURIComponent(activityId)}/images`
-    : `/api/social-activities/${encodeURIComponent(activityId)}/cover`;
-  return ensureMemberForSocial().then(() =>
-    new Promise((resolve, reject) => {
-      const fd = { memberId: session.getMemberId() };
-      const phone = session.getPhone();
-      if (phone) fd.phone = phone;
-      const token = session.getMemberToken();
-      if (token) fd.token = token;
-      wx.uploadFile({
-        url: `${getProfileApiBase()}${endpoint}`,
-        filePath,
-        name: useGallery ? "image" : "cover",
-        formData: fd,
-        timeout: 120000,
-        header: {
-          ...profileHeaders()
-        },
-        success(res) {
-          let data = {};
-          try {
-            data = JSON.parse(res.data || "{}");
-          } catch (e) {}
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            resolve(data);
-          } else {
-            reject(new Error((data && data.error) || "图片上传失败"));
-          }
-        },
-        fail(err) {
-          reject(formatRequestError(err, getProfileApiBase(), endpoint));
-        }
-      });
-    })
-  );
-}
-
-function uploadSocialActivityCover(activityId, filePath) {
-  return uploadSocialActivityFile(activityId, filePath, true);
-}
-
-function uploadSocialActivityImages(activityId, filePaths) {
-  const list = (filePaths || []).filter(Boolean);
-  if (!list.length) return Promise.resolve([]);
-  return list.reduce(
-    (chain, filePath) =>
-      chain.then((results) =>
-        uploadSocialActivityFile(activityId, filePath, true).then((res) => results.concat(res))
-      ),
-    Promise.resolve([])
-  );
-}
-
-function uploadSocialActivityImage(activityId, filePath) {
-  return uploadSocialActivityFile(activityId, filePath, true);
 }
 
 function persistAuthResponse(payload) {
@@ -419,25 +479,122 @@ function searchPlacesViaBackend(keyword, extra = {}) {
 }
 
 module.exports = {
-  authConfig: () => {
-    if (!isWechatAuthEnabled()) {
-      return Promise.resolve({
-        wechat: { configured: false, miniprogram: false },
-        registrationEnabled: true
-      });
-    }
-    return apiRequest("/api/auth/config").then((config) => {
+  authConfig: (() => {
+    const CACHE_KEY = "coal_auth_config_v1";
+    const CACHE_TTL_MS = 5 * 60 * 1000;
+    let memoryCache = null;
+    let memoryAt = 0;
+    let inflight = null;
+
+    function normalizeConfig(config) {
       const ready = !!(
         config &&
         (config.wechatReady || (config.wechat && config.wechat.miniprogram))
       );
       return {
-        ...config,
+        ...(config || {}),
         wechatReady: ready,
         phoneBindViaWechat: ready
       };
-    });
-  },
+    }
+
+    function readStorageCache() {
+      try {
+        const raw = wx.getStorageSync(CACHE_KEY);
+        if (!raw || typeof raw !== "object") return null;
+        const at = Number(raw.at) || 0;
+        if (!raw.data || Date.now() - at > CACHE_TTL_MS * 6) return null;
+        return { data: normalizeConfig(raw.data), at, stale: Date.now() - at > CACHE_TTL_MS };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeStorageCache(data) {
+      try {
+        wx.setStorageSync(CACHE_KEY, { at: Date.now(), data });
+      } catch (e) {}
+    }
+
+    function getFreshMemory() {
+      if (memoryCache && Date.now() - memoryAt < CACHE_TTL_MS) {
+        return memoryCache;
+      }
+      return null;
+    }
+
+    function defaultAuthConfig() {
+      return normalizeConfig({
+        wechat: { configured: false, miniprogram: false },
+        registrationEnabled: true
+      });
+    }
+
+    return (options) => {
+      options = options || {};
+      if (!isWechatAuthEnabled()) {
+        return Promise.resolve({
+          wechat: { configured: false, miniprogram: false },
+          registrationEnabled: true,
+          wechatReady: false,
+          phoneBindViaWechat: false
+        });
+      }
+
+      if (!options.force) {
+        const fresh = getFreshMemory();
+        if (fresh) return Promise.resolve(fresh);
+      }
+
+      if (inflight && !options.force) return inflight;
+
+      const stored = readStorageCache();
+      if (!options.force && stored && !stored.stale) {
+        memoryCache = stored.data;
+        memoryAt = stored.at;
+        return Promise.resolve(stored.data);
+      }
+
+      inflight = apiRequest("/api/auth/config", { timeout: 10000 })
+        .then((config) => {
+          const normalized = normalizeConfig(config);
+          memoryCache = normalized;
+          memoryAt = Date.now();
+          writeStorageCache(normalized);
+          return normalized;
+        })
+        .catch((err) => {
+          const status = err && (err.statusCode || err.status);
+          const msg = String((err && err.message) || "");
+          const fallback = getFreshMemory() || (stored && stored.data) || null;
+          if (fallback && (status === 429 || /429|Too Many/i.test(msg))) {
+            console.warn("auth/config 限流，使用缓存配置");
+            return fallback;
+          }
+          if (/timeout|超时/i.test(msg)) {
+            if (fallback && !options.force) {
+              console.warn("auth/config 超时，使用缓存配置");
+              return fallback;
+            }
+            console.warn("auth/config 超时，使用离线默认配置");
+            const offline = defaultAuthConfig();
+            memoryCache = offline;
+            memoryAt = Date.now();
+            return offline;
+          }
+          if (fallback && !options.force) {
+            console.warn("auth/config 失败，使用缓存配置:", err);
+            return fallback;
+          }
+          throw err;
+        })
+        .finally(() => {
+          inflight = null;
+        });
+
+      return inflight;
+    };
+  })(),
 
   /** @deprecated 使用 authConfig */
   wechatConfig: () => module.exports.authConfig(),
@@ -595,57 +752,83 @@ module.exports = {
       `/api/social-activities/${encodeURIComponent(activityId)}${memberQuery()}`
     ),
 
+  enterSocialActivity: (activityId, code) =>
+    ensureMemberForSocial()
+      .then(() =>
+        profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/enter`, {
+          method: "POST",
+          data: memberBody({ code: String(code || "").trim() })
+        })
+      ),
+
+  getSocialActivityLive: (activityId) =>
+    profileRequest(
+      `/api/social-activities/${encodeURIComponent(activityId)}/live${memberQuery()}`
+    ),
+
+  getSocialActivityVote: (activityId, topicId) =>
+    profileRequest(
+      `/api/social-activities/${encodeURIComponent(activityId)}/vote${memberQuery({
+        topicId: topicId ? String(topicId) : ""
+      })}`
+    ),
+
+  voteSocialActivity: (activityId, optionIds, topicId) =>
+    ensureMemberForSocial().then(() =>
+      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/vote`, {
+        method: "POST",
+        data: memberBody({
+          optionIds: Array.isArray(optionIds) ? optionIds : [optionIds],
+          // 多主题投票必须带上当前主题，否则后端会落到第一个主题导致「选项不存在」
+          topicId: topicId ? String(topicId) : ""
+        })
+      })
+    ),
+
   getMySocialActivities: () =>
     ensureMemberForSocial().then(() =>
       profileRequest(`/api/social-activities/mine${memberQuery()}`)
     ),
 
-  createSocialActivity: (data) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest("/api/social-activities", {
-        method: "POST",
-        data: memberBody(data)
-      })
-    ),
-
-  updateSocialActivity: (activityId, data) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}`, {
-        method: "PUT",
-        data: memberBody(data)
-      })
-    ),
-
-  deleteSocialActivityImage: (activityId, imageIndex) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest(
-        `/api/social-activities/${encodeURIComponent(activityId)}/images/${encodeURIComponent(imageIndex)}${memberQuery()}`,
-        { method: "DELETE" }
-      )
-    ),
-
-  reorderSocialActivityImages: (activityId, indices) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/images/reorder`, {
-        method: "PUT",
-        data: memberBody({ indices })
-      })
-    ),
-
-  uploadSocialActivityImage: (activityId, filePath) =>
-    ensureMemberForSocial().then(() => uploadSocialActivityFile(activityId, filePath, true)),
-
   registerSocialActivity: (activityId, opts) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/register`, {
-        method: "POST",
-        data: memberBody({
-          note:
-            (opts && opts.note) ||
-            (typeof opts === "string" ? opts : "") ||
-            "",
-          groupId: (opts && opts.groupId) || ""
+    ensureMemberForSocial()
+      .then(() => ensureOpenidForPay().catch(() => ""))
+      .then(() =>
+        profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/register`, {
+          method: "POST",
+          data: memberBody({
+            note:
+              (opts && opts.note) ||
+              (typeof opts === "string" ? opts : "") ||
+              "",
+            groupId: (opts && opts.groupId) || ""
+          })
         })
+      ),
+
+  paySocialActivity: (activityId) =>
+    ensureMemberForSocial()
+      .then(() => ensureOpenidForPay())
+      .then(() =>
+        profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/pay`, {
+          method: "POST",
+          data: memberBody({})
+        })
+      ),
+
+  syncSocialActivityPay: (activityId, outTradeNo) =>
+    ensureMemberForSocial().then(() =>
+      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/pay/sync`, {
+        method: "POST",
+        data: memberBody({ outTradeNo: outTradeNo || "" })
+      })
+    ),
+
+  mockCompleteSocialActivityPay: (activityId, outTradeNo) =>
+    ensureMemberForSocial().then(() =>
+      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/pay/mock-complete`, {
+        method: "POST",
+        data: memberBody({ outTradeNo: outTradeNo || "" })
       })
     ),
 
@@ -671,17 +854,6 @@ module.exports = {
         data: memberBody({})
       })
     ),
-
-  revokeSocialActivity: (activityId) =>
-    ensureMemberForSocial().then(() =>
-      profileRequest(`/api/social-activities/${encodeURIComponent(activityId)}/revoke`, {
-        method: "POST",
-        data: memberBody({})
-      })
-    ),
-
-  uploadSocialActivityCover,
-  uploadSocialActivityImages,
 
   getSocialActivityFeed: (activityId) =>
     profileRequest(
@@ -782,22 +954,33 @@ module.exports = {
     return profileRequest(`/api/tuesday-match/micro-questions?phone=${encodeURIComponent(p)}`);
   },
 
-  tuesdayMatchEnroll: (payload = {}) =>
-    profileRequest("/api/tuesday-match/enroll", {
+  tuesdayMatchEnroll: (payload = {}) => {
+    const body = phoneBody(payload);
+    const phone = session.normalizePhone(body.phone || session.getPhone());
+    if (!phone) {
+      return Promise.reject(new Error("请先完成会员登记并填写手机号"));
+    }
+    body.phone = phone;
+    return profileRequest("/api/tuesday-match/enroll", {
       method: "POST",
-      data: phoneBody(payload)
-    }),
+      data: body,
+      retries: 2,
+      timeout: 60000
+    });
+  },
 
   tuesdayMatchSubmitMicroAnswers: (answers) =>
     profileRequest("/api/tuesday-match/micro-questions/submit", {
       method: "POST",
-      data: phoneBody({ answers: answers || [] })
+      data: phoneBody({ answers: answers || [] }),
+      retries: 1
     }),
 
   tuesdayMatchCancelEnrollment: () =>
     profileRequest("/api/tuesday-match/cancel-enrollment", {
       method: "POST",
-      data: phoneBody({})
+      data: phoneBody({}),
+      retries: 1
     }),
 
   tuesdayMatchSetAutoEnroll: (autoEnroll, weeklyMood) => {
@@ -806,14 +989,16 @@ module.exports = {
     if (mood) body.weeklyMood = mood.slice(0, 80);
     return profileRequest("/api/tuesday-match/preferences", {
       method: "POST",
-      data: phoneBody(body)
+      data: phoneBody(body),
+      retries: 1
     });
   },
 
   tuesdayMatchSaveWeeklyMood: (weeklyMood) =>
     profileRequest("/api/tuesday-match/preferences", {
       method: "POST",
-      data: phoneBody({ weeklyMood: String(weeklyMood || "").slice(0, 80) })
+      data: phoneBody({ weeklyMood: String(weeklyMood || "").slice(0, 80) }),
+      retries: 1
     }),
 
   tuesdayMatchConsent: (payload = {}) =>
@@ -834,6 +1019,15 @@ module.exports = {
       data: phoneBody(payload)
     }),
 
+  /**
+   * 周五专场周期时间（报名 → 匹配 → 结果 → 见面）。
+   * 以后台自定义时间为准，未自定义时后端返回内置周历规则。
+   */
+  tuesdayMatchSchedule: (weekKey) => {
+    const qs = weekKey ? `?weekKey=${encodeURIComponent(weekKey)}` : "";
+    return profileRequest(`/api/tuesday-match/schedule${qs}`);
+  },
+
   /** 现场座位清单：留座座位号 + 可选的落座座位号 */
   tuesdayMatchOnsiteSeats: (weekKey) => {
     const p = session.normalizePhone(session.getPhone());
@@ -842,6 +1036,23 @@ module.exports = {
       weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""
     }`;
     return profileRequest(`/api/tuesday-match/onsite/seats${qs}`);
+  },
+
+  /**
+   * 落座 / 离座。
+   * action: "sit" | "leave"
+   */
+  tuesdayMatchOnsiteSeat: (seatNo, weekKey, action = "sit") => {
+    const p = session.normalizePhone(session.getPhone());
+    if (!p) return Promise.reject(new Error("请先完成会员登记并填写手机号"));
+    const qs = `?phone=${encodeURIComponent(p)}&seatNo=${encodeURIComponent(
+      seatNo
+    )}&action=${encodeURIComponent(action)}${
+      weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""
+    }`;
+    return profileRequest(`/api/tuesday-match/onsite/seat${qs}`, {
+      method: "POST"
+    });
   },
 
   /**
@@ -868,9 +1079,9 @@ module.exports = {
     );
   },
 
-  /** @deprecated 周二匹配请使用 tuesdayMatchEnroll */
+  /** @deprecated 煤球派对请使用 tuesdayMatchEnroll */
   createTuesdayMatch: () =>
-    Promise.reject(new Error("请使用周二匹配页面报名，不再支持即时假匹配")),
+    Promise.reject(new Error("请使用煤球派对页面报名")),
 
   createRandomMatch: () => apiRequest("/api/matches/random", { method: "POST" }),
   updateMatchStatus: (id, status) =>
@@ -879,26 +1090,27 @@ module.exports = {
   sendFriendMessage: (matchId, content) =>
     apiRequest(`/api/matches/${matchId}/messages`, { method: "POST", data: { content } }),
   feedCoalBall: (message) => apiRequest("/api/feed", { method: "POST", data: { message } }),
-  chat: (message, history, level, levelTitle, extra) =>
-    apiRequest("/api/chat", {
+  chat: (message, history, level, levelTitle, extra) => {
+    const memberId =
+      (extra && extra.memberId) || session.getMemberId() || undefined;
+    const phone = (extra && extra.phone) || session.getPhone() || undefined;
+    return apiRequest("/api/chat", {
       method: "POST",
       data: {
         message,
         history,
         level,
         levelTitle,
-        memberId: extra && extra.memberId,
-        phone: extra && extra.phone
-      }
-    }),
-  getCoalChatPersona: (params) => {
-    const q = [];
-    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
-    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
-    if (params && params.level != null) q.push("level=" + encodeURIComponent(params.level));
-    if (params && params.levelTitle) q.push("levelTitle=" + encodeURIComponent(params.levelTitle));
-    const qs = q.length ? "?" + q.join("&") : "";
-    return apiRequest("/api/chat/persona" + qs);
+        memberId,
+        phone
+      },
+      timeout: 90000
+    });
+  },
+  getCoalChatPersona: () => {
+    // 已改为小程序本地 coal-ai-persona，不再请求 /api/chat/persona
+    console.warn("[api] getCoalChatPersona deprecated — use coalAi.buildLocalPersona");
+    return Promise.reject(new Error("PERSONA_LOCAL_ONLY"));
   },
   extractCoalChatInsights: (data) =>
     apiRequest("/api/chat/extract-insights", { method: "POST", data }),
@@ -918,6 +1130,14 @@ module.exports = {
     const qs = q.length ? "?" + q.join("&") : "";
     return apiRequest("/api/coal/usage" + qs);
   },
+  /** 库内择偶匹配池脱敏统计（软/强 + 同城/全国） */
+  getCoalMatchPoolSummary: (params) => {
+    const q = [];
+    if (params && params.memberId) q.push("memberId=" + encodeURIComponent(params.memberId));
+    if (params && params.phone) q.push("phone=" + encodeURIComponent(params.phone));
+    const qs = q.length ? "?" + q.join("&") : "";
+    return apiRequest("/api/coal/match-pool-summary" + qs, { timeout: 45000 });
+  },
   markCoalChatPromptUsed: (data) =>
     apiRequest("/api/coal/chat-prompt/used", {
       method: "POST",
@@ -931,6 +1151,12 @@ module.exports = {
     const qs = q.length ? "?" + q.join("&") : "";
     return apiRequest("/api/coal/growth" + qs);
   },
+  /** 本地发经验后，把等级/经验绝对值同步到服务端（只升不降） */
+  syncCoalGrowth: (data) =>
+    apiRequest("/api/coal/growth/sync", {
+      method: "POST",
+      data: data || {}
+    }),
   fortune: (mood, extra = {}) =>
     apiRequest("/api/fortune", { method: "POST", data: { mood, ...(extra || {}) } }),
   suggest: (suggestion, extra = {}) =>
@@ -969,13 +1195,22 @@ module.exports = {
         session.saveUserId(res.syncedUserId);
       }
       if (res && res.ok && res.member) {
-        return persistMemberResponse(res.member);
+        const member = persistMemberResponse(res.member);
+        return {
+          member,
+          updated: !!res.updated,
+          isNew: !res.updated
+        };
       }
       const member = (res && res.member) || res;
       if (!member || !member.memberId) {
         return Promise.reject(new Error((res && res.error) || "登记失败"));
       }
-      return persistMemberResponse(member);
+      return {
+        member: persistMemberResponse(member),
+        updated: !!(res && res.updated),
+        isNew: !(res && res.updated)
+      };
     });
   },
 
@@ -1022,45 +1257,352 @@ module.exports = {
         return member.assessment || null;
       }),
 
-  uploadMemberPhoto: (memberId, filePath, phone) =>
-    ensureMemberUploadAuth(memberId, phone).then(({ memberId: mid, phone: p, token }) =>
-      new Promise((resolve, reject) => {
-        const formData = { memberId: mid };
-        if (p) formData.phone = p;
-        if (token) formData.token = token;
-        wx.uploadFile({
-          url: `${getProfileApiBase()}/api/members/${encodeURIComponent(mid)}/photos`,
-          filePath,
-          name: "photos",
-          formData,
-          timeout: 120000,
-          header: {
-            ...profileHeaders()
-          },
-          success(res) {
-            let data = {};
-            try {
-              data = JSON.parse(res.data || "{}");
-            } catch (e) {}
-            if (res.statusCode >= 200 && res.statusCode < 300) {
-              resolve(data.photos || []);
-            } else {
-              reject(new Error((data && data.error) || "照片上传失败"));
-            }
-          },
-          fail(err) {
-            reject(formatRequestError(err, getProfileApiBase(), "/api/members/.../photos"));
+  uploadMemberPhoto: (memberId, filePath, phone) => {
+    const photoVerify = require("./photo-verify");
+    return photoVerify
+      .preparePhotoForUpload(filePath)
+      .then((preparedPath) =>
+        ensureMemberUploadAuth(memberId, phone).then(({ memberId: mid, phone: p, token }) =>
+          new Promise((resolve, reject) => {
+            const formData = { memberId: mid };
+            if (p) formData.phone = p;
+            if (token) formData.token = token;
+            const qs = [];
+            if (token) qs.push(`token=${encodeURIComponent(token)}`);
+            if (p) qs.push(`phone=${encodeURIComponent(p)}`);
+            const query = qs.length ? `?${qs.join("&")}` : "";
+            wx.uploadFile({
+              url: `${getProfileApiBase()}/api/members/${encodeURIComponent(mid)}/photos${query}`,
+              filePath: preparedPath,
+              name: "photos",
+              formData,
+              timeout: 120000,
+              header: uploadFileHeaders(),
+              success(res) {
+                let data = {};
+                try {
+                  data = JSON.parse(res.data || "{}");
+                } catch (e) {}
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                  resolve(data.photos || []);
+                  return;
+                }
+                const msg =
+                  (data && data.error) ||
+                  (res.statusCode === 401
+                    ? "无权上传照片，请重新保存资料后再试"
+                    : res.statusCode === 400 && !data.error
+                      ? "照片未上传成功，请换一张 JPG/PNG 照片再试"
+                      : "照片上传失败");
+                reject(new Error(msg));
+              },
+              fail(err) {
+                reject(formatRequestError(err, getProfileApiBase(), "/api/members/.../photos"));
+              }
+            });
+          })
+        )
+      );
+  },
+
+  deleteMemberPhoto: (memberId, photoId, phone) =>
+    ensureMemberUploadAuth(memberId, phone).then(({ memberId: mid, phone: p, token }) => {
+      const qs = [];
+      if (token) qs.push(`token=${encodeURIComponent(token)}`);
+      if (p) qs.push(`phone=${encodeURIComponent(p)}`);
+      const query = qs.length ? `?${qs.join("&")}` : "";
+      return memberRequest(
+        `/api/members/${encodeURIComponent(mid)}/photos/${encodeURIComponent(photoId)}${query}`,
+        { method: "DELETE" }
+      );
+    }),
+
+  /* ================================================================== */
+  /* 家庭版点餐                                                          */
+  /* ================================================================== */
+
+  /** 评级档位（拉完了 / 一般 / 普通 / 优质 / 绝美 / 夯） */
+  getFamilyDiningRatingLevels: () =>
+    apiRequest("/api/family-dining/rating-levels"),
+
+  /** 菜单列表 */
+  listFamilyDiningMenus: () =>
+    apiRequest("/api/family-dining/menus"),
+
+  /** 新建菜单 */
+  createFamilyDiningMenu: (data) =>
+    apiRequest("/api/family-dining/menus", {
+      method: "POST",
+      data: memberBody(data || {})
+    }),
+
+  /** 修改菜单 */
+  updateFamilyDiningMenu: (menuId, data) =>
+    apiRequest(`/api/family-dining/menus/${encodeURIComponent(menuId)}`, {
+      method: "PUT",
+      data: memberBody(data || {})
+    }),
+
+  /** 删除菜单 */
+  deleteFamilyDiningMenu: (menuId) =>
+    apiRequest(`/api/family-dining/menus/${encodeURIComponent(menuId)}`, {
+      method: "DELETE"
+    }),
+
+  /** 菜单下的菜品 */
+  listFamilyDiningDishes: (menuId) =>
+    apiRequest(`/api/family-dining/menus/${encodeURIComponent(menuId)}/dishes`),
+
+  /** 新增菜品（可带成品图） */
+  createFamilyDiningDish: (menuId, data, filePath) => {
+    const payload = memberBody(data || {});
+    if (!filePath) {
+      return apiRequest(`/api/family-dining/menus/${encodeURIComponent(menuId)}/dishes`, {
+        method: "POST",
+        data: payload
+      });
+    }
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: `${getApiBase()}/api/family-dining/menus/${encodeURIComponent(menuId)}/dishes`,
+        filePath,
+        name: "image",
+        formData: payload,
+        timeout: 120000,
+        header: { ...authHeaders() },
+        success(res) {
+          let data = {};
+          try {
+            data = JSON.parse(res.data || "{}");
+          } catch (e) {}
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(data);
+          } else {
+            reject(new Error((data && data.error) || "新增菜品失败"));
           }
-        });
-      })
-    )
+        },
+        fail(err) {
+          reject(formatRequestError(err, getApiBase(), "/api/family-dining/menus/.../dishes"));
+        }
+      });
+    });
+  },
+
+  /** 修改菜品 */
+  updateFamilyDiningDish: (dishId, data) =>
+    apiRequest(`/api/family-dining/dishes/${encodeURIComponent(dishId)}`, {
+      method: "PUT",
+      data: memberBody(data || {})
+    }),
+
+  /** 删除菜品 */
+  deleteFamilyDiningDish: (dishId) =>
+    apiRequest(`/api/family-dining/dishes/${encodeURIComponent(dishId)}`, {
+      method: "DELETE"
+    }),
+
+  /** 下单点餐 */
+  createFamilyDiningOrder: (data) =>
+    apiRequest("/api/family-dining/orders", {
+      method: "POST",
+      data: memberBody(data || {})
+    }),
+
+  /**
+   * 历史订单
+   * @param {number|string} [limit]
+   * @param {object} [filters] { date: 'YYYY-MM-DD', dish: '菜名关键词' }
+   */
+  listFamilyDiningOrders: (limit, filters) => {
+    const params = [];
+    if (limit) params.push(`limit=${encodeURIComponent(limit)}`);
+    const f = filters || {};
+    if (f.date) params.push(`date=${encodeURIComponent(f.date)}`);
+    if (f.dish) params.push(`dish=${encodeURIComponent(f.dish)}`);
+    const qs = params.length ? `?${params.join("&")}` : "";
+    return apiRequest(`/api/family-dining/orders${qs}`);
+  },
+
+  /** 订单详情 */
+  getFamilyDiningOrder: (orderId) =>
+    apiRequest(`/api/family-dining/orders/${encodeURIComponent(orderId)}`),
+
+  /** 删除历史订单（订单与点评一并删除） */
+  deleteFamilyDiningOrder: (orderId) =>
+    apiRequest(`/api/family-dining/orders/${encodeURIComponent(orderId)}`, {
+      method: "DELETE"
+    }),
+
+  /** 某道菜的历史点评 */
+  listFamilyDiningDishReviews: (dishId) =>
+    apiRequest(`/api/family-dining/dishes/${encodeURIComponent(dishId)}/reviews`),
+
+  /**
+   * 上传单张成品图，返回 fileName。
+   * 提交点评时通过 imageFiles 引用这些 fileName，从而支持一次提交多张图。
+   */
+  uploadFamilyDiningReviewImage: (orderId, dishId, filePath) => {
+    const payload = memberBody({});
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: `${getApiBase()}/api/family-dining/reviews/${encodeURIComponent(
+          orderId
+        )}/${encodeURIComponent(dishId)}/images`,
+        filePath,
+        name: "image",
+        formData: payload,
+        timeout: 120000,
+        header: { ...authHeaders() },
+        success(res) {
+          let data = {};
+          try {
+            data = JSON.parse(res.data || "{}");
+          } catch (e) {}
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(data);
+          } else {
+            reject(new Error((data && data.error) || "上传成品图失败"));
+          }
+        },
+        fail(err) {
+          reject(
+            formatRequestError(err, getApiBase(), "/api/family-dining/reviews/.../images")
+          );
+        }
+      });
+    });
+  },
+
+  /** 提交 / 更新菜品点评（评级 + 点评 + 成品图） */
+  submitFamilyDiningReview: (data, filePaths) => {
+    const payload = memberBody(data || {});
+    const files = Array.isArray(filePaths) ? filePaths.filter(Boolean) : [];
+    if (!files.length) {
+      return apiRequest("/api/family-dining/reviews", {
+        method: "POST",
+        data: payload
+      });
+    }
+    // 逐张上传成品图，拿到 fileName 后一并提交点评
+    const orderId = payload.orderId;
+    const dishId = payload.dishId;
+    // ⚠️ 这里必须用 module.exports.xxx，不能写 api.xxx：
+    // 本文件是 `module.exports = { ... }` 的对象字面量，
+    // 里面并不存在名为 `api` 的变量，写 api.xxx 会直接抛
+    // "api is not defined"，导致带成品图的点评永远提交失败。
+    const uploadOne = (path) =>
+      module.exports
+        .uploadFamilyDiningReviewImage(orderId, dishId, path)
+        .then((r) => r.fileName);
+    return files
+      .reduce(
+        (chain, path) =>
+          chain.then((acc) =>
+            uploadOne(path).then((name) => acc.concat(name ? [name] : []))
+          ),
+        Promise.resolve([])
+      )
+      .then((imageFiles) =>
+        apiRequest("/api/family-dining/reviews", {
+          method: "POST",
+          data: { ...payload, imageFiles }
+        })
+      );
+  },
+
+  /** 删除菜品点评 */
+  deleteFamilyDiningReview: (orderId, dishId) =>
+    apiRequest(
+      `/api/family-dining/reviews/${encodeURIComponent(orderId)}/${encodeURIComponent(dishId)}`,
+      { method: "DELETE" }
+    ),
+
+  /* ---------------- 订单级点评（点评针对整个订单） ---------------- */
+
+  /**
+   * 上传订单点评成品图，返回 fileName。
+   * 落地目录：uploads/family-dining/order-reviews/<orderId>/
+   */
+  uploadFamilyDiningOrderReviewImage: (orderId, filePath) => {
+    const payload = memberBody({});
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: `${getApiBase()}/api/family-dining/order-reviews/${encodeURIComponent(
+          orderId
+        )}/images`,
+        filePath,
+        name: "image",
+        formData: payload,
+        timeout: 120000,
+        header: { ...authHeaders() },
+        success(res) {
+          let data = {};
+          try {
+            data = JSON.parse(res.data || "{}");
+          } catch (e) {}
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(data);
+          } else {
+            reject(new Error((data && data.error) || "上传成品图失败"));
+          }
+        },
+        fail(err) {
+          reject(
+            formatRequestError(
+              err,
+              getApiBase(),
+              "/api/family-dining/order-reviews/.../images"
+            )
+          );
+        }
+      });
+    });
+  },
+
+  /** 提交 / 更新订单点评（整单点评 + 成品图） */
+  submitFamilyDiningOrderReview: (data, filePaths) => {
+    const payload = memberBody(data || {});
+    const files = Array.isArray(filePaths) ? filePaths.filter(Boolean) : [];
+    if (!files.length) {
+      return apiRequest("/api/family-dining/order-reviews", {
+        method: "POST",
+        data: payload
+      });
+    }
+    const orderId = payload.orderId;
+    // ⚠️ 必须用 module.exports.xxx（见 submitFamilyDiningReview 的注释）
+    const uploadOne = (path) =>
+      module.exports
+        .uploadFamilyDiningOrderReviewImage(orderId, path)
+        .then((r) => r.fileName);
+    return files
+      .reduce(
+        (chain, path) =>
+          chain.then((acc) =>
+            uploadOne(path).then((name) => acc.concat(name ? [name] : []))
+          ),
+        Promise.resolve([])
+      )
+      .then((imageFiles) =>
+        apiRequest("/api/family-dining/order-reviews", {
+          method: "POST",
+          data: { ...payload, imageFiles }
+        })
+      );
+  },
+
+  /** 删除订单点评 */
+  deleteFamilyDiningOrderReview: (orderId) =>
+    apiRequest(`/api/family-dining/order-reviews/${encodeURIComponent(orderId)}`, {
+      method: "DELETE"
+    })
 };
 
 function ensureMemberUploadAuth(memberId, phone) {
   const mid = String(memberId || session.getMemberId() || "").trim();
   const p = session.normalizePhone(phone || session.getPhone());
   let token = session.getMemberToken();
-  if (mid && token && p) {
+  if (mid && p && (token || p)) {
     return Promise.resolve({ memberId: mid, phone: p, token });
   }
   if (!mid) {

@@ -1,0 +1,65 @@
+# ============================================================
+# AI Service 统一配置（application.yml）
+# ============================================================
+# 说明：
+#   1. 敏感信息（API Key）优先从环境变量读取，YAML 中留空即可
+#   2. 修改此文件后自动热加载（无需重启服务）
+#   3. 环境变量优先级高于 YAML
+#
+# 环境变量对照：
+#   AI_PROVIDER          → ai.provider
+#   AI_API_KEY           → ai.apiKey（通用，向后兼容 MATCH_AI_API_KEY）
+#   AI_BASE_URL          → ai.baseUrl
+#   AI_MODEL             → ai.model
+#   AI_TEMPERATURE       → ai.temperature
+#   AI_MAX_TOKENS        → ai.maxTokens
+#   AI_TIMEOUT_MS        → ai.timeoutMs
+#   AI_RETRY_MAX         → ai.retryMax
+#   AI_RETRY_DELAY_MS    → ai.retryDelayMs
+#
+# Provider 专用 Key（任选其一，优先级高于通用 AI_API_KEY）：
+#   DEEPSEEK_API_KEY / QWEN_API_KEY / KIMI_API_KEY / OPENAI_API_KEY / HUNYUAN_API_KEY / ZHIPU_API_KEY
+
+ai:
+  # 当前激活 Provider：hunyuan | deepseek | qwen | kimi | openai | zhipu
+  provider: zhipu
+
+  # 通用配置（可被 Provider 专用 env 覆盖）
+  apiKey: ""
+  baseUrl: ""
+  model: ""
+  temperature: 0.2
+  maxTokens: 4096
+  timeoutMs: 60000
+  retryMax: 2
+  retryDelayMs: 1000
+
+  # JSON 模式：chat/generate 默认尝试 response_format=json_object
+  jsonMode: true
+
+  # 日志：是否输出详细请求日志（不含 API Key）
+  verboseLog: false
+
+  # 各 Provider 默认端点与模型（apiKey 从环境变量读取）
+  providers:
+    hunyuan:
+      baseUrl: "https://api.hunyuan.cloud.tencent.com/v1"
+      model: "hunyuan-lite"
+    deepseek:
+      baseUrl: "https://api.deepseek.com/v1"
+      model: "deepseek-chat"
+    qwen:
+      baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      model: "qwen-plus"
+    kimi:
+      baseUrl: "https://api.moonshot.cn/v1"
+      model: "moonshot-v1-8k"
+    openai:
+      baseUrl: "https://api.openai.com/v1"
+      model: "gpt-4o-mini"
+    zhipu:
+      baseUrl: "https://open.bigmodel.cn/api/paas/v4"
+      model: "glm-4.7-flash"
+      fallbackModel: "glm-4-flash"
+      primaryConcurrency: 1
+      dualModelEnabled: true

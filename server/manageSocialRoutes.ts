@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { query } from "./db.js";
 import * as socialActivities from "./socialActivitiesService.js";
 import * as socialCommunity from "./socialActivityCommunityService.js";
+import * as socialActivityHosts from "./socialActivityHostsService.js";
 import { socialActivityImageUpload } from "./socialActivityUpload.js";
 
 const router = Router();
@@ -29,6 +30,53 @@ async function requireAdminPin(req: Request, res: Response, next: NextFunction) 
 }
 
 router.use(requireAdminPin);
+
+router.get("/social-activity-hosts", async (req, res) => {
+  try {
+    res.json(await socialActivityHosts.listHosts(req.query as Record<string, unknown>));
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "加载主理人失败" });
+  }
+});
+
+router.post("/social-activity-hosts", async (req, res) => {
+  try {
+    const result = await socialActivityHosts.addHost(req.body || {});
+    if ("error" in result && result.error) {
+      const status = "notFound" in result && result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "添加主理人失败" });
+  }
+});
+
+router.put("/social-activity-hosts/:id", async (req, res) => {
+  try {
+    const result = await socialActivityHosts.updateHost(req.params.id, req.body || {});
+    if ("error" in result && result.error) {
+      const status = "notFound" in result && result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "更新主理人失败" });
+  }
+});
+
+router.delete("/social-activity-hosts/:id", async (req, res) => {
+  try {
+    const result = await socialActivityHosts.removeHost(req.params.id);
+    if ("error" in result && result.error) {
+      const status = "notFound" in result && result.notFound ? 404 : 400;
+      return res.status(status).json(result);
+    }
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "移除主理人失败" });
+  }
+});
 
 router.get("/social-activities/stats", async (_req, res) => {
   try {

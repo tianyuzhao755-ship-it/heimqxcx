@@ -543,6 +543,8 @@ function classifySeeking(raw) {
   if (/结婚|成家|婚姻/.test(s)) return 'marriage';
   if (/长期|稳定|认真/.test(s)) return 'longTerm';
   if (/恋爱/.test(s)) return 'love';
+  // 「积极社交」= 主动结识新朋友（偏轻社交）；「煤球随缘，不设限」= 完全开放
+  if (/积极社交|主动|广交/.test(s)) return 'casual';
   if (/交朋友|社交|随缘|不设限/.test(s)) return 'casual';
   return 'unknown';
 }

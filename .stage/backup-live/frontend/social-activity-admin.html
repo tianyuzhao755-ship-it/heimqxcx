@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fdbb0d">
+  <script src="admin-embed.js" data-admin-page="social-activity-admin"></script>
+  <title>活动管理 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member.css">
+  <link rel="stylesheet" href="member-features.css">
+  <style>
+    .sa-admin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .sa-admin-toolbar .mq-input,
+    .sa-admin-toolbar select {
+      flex: 1;
+      min-width: 120px;
+      min-height: 42px;
+    }
+    .sa-pending-chip {
+      position: relative;
+      border-color: rgba(255,159,67,.5);
+      background: rgba(255,159,67,.12);
+      color: #c2410c;
+      font-weight: 700;
+    }
+    .sa-pending-chip.on {
+      background: #ff9f43;
+      color: #fff;
+      border-color: #ff9f43;
+    }
+    .sa-admin-table-wrap { overflow-x: auto; }
+    .sa-admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .sa-admin-table th,
+    .sa-admin-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .sa-admin-table th { white-space: nowrap; color: #666; font-weight: 600; }
+    .sa-admin-table tbody tr.sa-row-clickable {
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .sa-admin-table tbody tr.sa-row-clickable:hover {
+      background: rgba(255,196,0,.08);
+    }
+    .sa-admin-table tbody tr.sa-row-pending {
+      border-left: 3px solid #ff9f43;
+    }
+    .sa-admin-table tbody tr.sa-row-pending td:first-child {
+      padding-left: 5px;
+    }
+    .sa-admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sa-admin-actions .btn-mini { min-height: 32px; padding: 0 10px; font-size: 0.76rem; }
+    .sa-status {
+      display: inline-flex;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sa-status.upcoming { background: rgba(59,130,246,.12); color: #1d4ed8; }
+    .sa-status.ongoing { background: rgba(234,179,8,.18); color: #854d0e; }
+    .sa-status.ended { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-status.open { background: rgba(59,130,246,.12); color: #1d4ed8; }
+    .sa-status.closed { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-status.draft { background: rgba(234,179,8,.15); color: #854d0e; }
+    .sa-status.cancelled { background: rgba(239,68,68,.12); color: #b91c1c; }
+    .sa-status.pending_review { background: rgba(255,159,67,.18); color: #c2410c; }
+    .sa-review-panel {
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,159,67,.35);
+      background: rgba(255,159,67,.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .sa-review-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .sa-review-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sa-review-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #ff9f43;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .sa-review-head-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sa-review-list {
+      display: grid;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .sa-review-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    }
+    .sa-review-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sa-review-card-inner {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .sa-review-cover {
+      flex: 0 0 72px;
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f3f4f6;
+    }
+    .sa-review-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-review-cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #bbb;
+    }
+    .sa-review-body { flex: 1; min-width: 0; }
+    .sa-review-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+    .sa-review-meta {
+      font-size: 0.76rem;
+      color: #666;
+      line-height: 1.55;
+    }
+    .sa-review-desc {
+      font-size: 0.76rem;
+      color: #444;
+      line-height: 1.5;
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sa-review-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sa-review-actions .btn-mini { flex: 1; min-width: 0; justify-content: center; }
+    .btn-approve {
+      background: rgba(34,197,94,.15);
+      color: #15803d;
+      border: 1px solid rgba(34,197,94,.35);
+    }
+    .btn-approve:hover { background: rgba(34,197,94,.25); }
+    .btn-reject {
+      background: rgba(239,68,68,.12);
+      color: #b91c1c;
+      border: 1px solid rgba(239,68,68,.35);
+    }
+    .btn-reject:hover { background: rgba(239,68,68,.2); }
+    .sa-edit-drawer { width: min(520px, 100vw); }
+    .sa-drawer-pending-banner {
+      padding: 10px 16px;
+      background: rgba(255,159,67,.15);
+      border-bottom: 1px solid rgba(255,159,67,.3);
+      font-size: 0.82rem;
+      color: #9a3412;
+      line-height: 1.5;
+    }
+    .sa-form-section {
+      grid-column: 1 / -1;
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #888;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sa-editor-grid {
+      display: grid;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .sa-editor-grid.two-col { grid-template-columns: 1fr 1fr; }
+    }
+    .sa-cover-field {
+      grid-column: 1 / -1;
+    }
+    .sa-cover-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (min-width: 520px) {
+      .sa-cover-gallery { grid-template-columns: repeat(4, 1fr); }
+    }
+    .sa-cover-gallery-item {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(0,0,0,.04);
+      aspect-ratio: 4 / 3;
+      cursor: zoom-in;
+      border: 2px solid transparent;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .sa-cover-gallery-item.is-cover {
+      border-color: #ffc400;
+      box-shadow: 0 0 0 1px rgba(255,196,0,.35);
+    }
+    .sa-cover-gallery-item.is-selected {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59,130,246,.25);
+    }
+    .sa-cover-gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-cover-gallery-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      z-index: 1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      background: rgba(0,0,0,.55);
+      color: #ffc400;
+    }
+    .sa-cover-gallery-actions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      display: flex;
+      gap: 4px;
+      padding: 6px;
+      background: linear-gradient(transparent, rgba(0,0,0,.55));
+    }
+    .sa-cover-gallery-actions .btn-mini {
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 0.68rem;
+      flex: 1;
+    }
+    .sa-cover-gallery-del {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 1;
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 0.68rem;
+    }
+    .sa-cover-gallery-empty {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #888;
+    }
+    .sa-upload-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0 12px;
+    }
+    .sa-upload-btn {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sa-upload-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
+    }
+    .sa-cover-preview-wrap {
+      margin-top: 8px;
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+    .sa-cover-preview-wrap img {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 10px;
+      display: block;
+      object-fit: contain;
+    }
+    .sa-cover-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-height: 28px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+    .sa-reg-list {
+      margin-top: 12px;
+      max-height: 200px;
+      overflow: auto;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 10px;
+    }
+    .sa-reg-list table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .sa-reg-list th, .sa-reg-list td { padding: 8px; border-bottom: 1px solid rgba(0,0,0,.05); }
+    .sa-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(12px);
+      z-index: 900;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      max-width: min(90vw, 420px);
+      text-align: center;
+    }
+    .sa-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .sa-toast.ok { background: #15803d; color: #fff; }
+    .sa-toast.err { background: #b91c1c; color: #fff; }
+    .sa-toast.info { background: #111; color: #ffc400; }
+    .sa-drawer-foot-pending .btn-approve { flex: 1.2; }
+    /* 粗门风扩展 */
+    .sa-stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .sa-stats-row { grid-template-columns: repeat(4, 1fr); }
+    }
+    .sa-stat-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .sa-stat-card strong {
+      display: block;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      color: #111;
+    }
+    .sa-stat-card span {
+      font-size: 0.76rem;
+      color: #888;
+    }
+    .sa-stat-card.pending strong { color: #c2410c; }
+    button.sa-stat-card.pending {
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+      width: 100%;
+    }
+    button.sa-stat-card.pending:hover {
+      border-color: rgba(255,159,67,.45);
+      box-shadow: 0 4px 14px rgba(255,159,67,.12);
+    }
+    .sa-time-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sa-chip {
+      border: 1px solid rgba(0,0,0,.1);
+      background: #fff;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .sa-chip.on {
+      background: #111;
+      color: #ffc400;
+      border-color: #111;
+      font-weight: 700;
+    }
+    .sa-view-toggle {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .sa-view-toggle button.on {
+      background: rgba(255,196,0,.25);
+      border-color: #ffc400;
+    }
+    .sa-card-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 640px) {
+      .sa-card-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 960px) {
+      .sa-card-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .sa-event-card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: box-shadow .15s, transform .15s;
+    }
+    .sa-event-card:hover {
+      box-shadow: 0 8px 24px rgba(0,0,0,.08);
+      transform: translateY(-1px);
+    }
+    .sa-event-card-cover {
+      position: relative;
+      height: 140px;
+      background: linear-gradient(135deg, #1a1a1a, #333);
+    }
+    .sa-event-card-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-event-card-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0,0,0,.55);
+      color: #ffc400;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .sa-event-card-body { padding: 12px; }
+    .sa-event-card-body h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+    .sa-event-card-meta {
+      font-size: 0.76rem;
+      color: #666;
+      line-height: 1.5;
+    }
+    .sa-event-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.76rem;
+    }
+    .sa-avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+    .sa-avatar-stack span {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffc400;
+      color: #111;
+      font-size: 0.65rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      margin-left: -6px;
+    }
+    .sa-avatar-stack span:first-child { margin-left: 0; }
+    .sa-drawer-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 16px 12px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      overflow-x: auto;
+    }
+    .sa-drawer-tab {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #666;
+    }
+    .sa-drawer-tab.on {
+      background: rgba(255,196,0,.2);
+      color: #111;
+      font-weight: 700;
+    }
+    .sa-tab-panel { display: none; }
+    .sa-tab-panel.on { display: block; }
+    .sa-feed-list, .sa-album-grid { margin-top: 8px; }
+    .sa-feed-item {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .sa-feed-item-body { flex: 1; min-width: 0; }
+    .sa-feed-item-body strong { font-size: 0.82rem; }
+    .sa-feed-item-body p {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #333;
+    }
+    .sa-feed-item time {
+      font-size: 0.72rem;
+      color: #999;
+    }
+    .sa-album-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .sa-album-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: #f3f4f6;
+      cursor: zoom-in;
+    }
+    .sa-album-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sa-album-item .btn-mini {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 1;
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 0.68rem;
+    }
+    .sa-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,.82);
+      padding: 24px 16px;
+    }
+    .sa-lightbox[hidden] { display: none !important; }
+    .sa-lightbox-inner {
+      position: relative;
+      max-width: min(96vw, 920px);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .sa-lightbox-inner img {
+      max-width: 100%;
+      max-height: calc(88vh - 64px);
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.4);
+      background: #111;
+    }
+    .sa-lightbox-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      font-size: 0.84rem;
+    }
+    .sa-lightbox-toolbar .btn-secondary,
+    .sa-lightbox-toolbar .btn-primary {
+      min-height: 34px;
+    }
+    .sa-lightbox-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .sa-album-item .btn-mini {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 0.68rem;
+    }
+    .sa-host-card {
+      background: rgba(255,196,0,.1);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+    .sa-host-card h4 { margin: 0 0 6px; }
+    .sa-host-card p { margin: 0; font-size: 0.82rem; color: #555; line-height: 1.5; }
+    .sa-main-tabs {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .sa-main-tabs .sa-review-count {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      margin-left: 4px;
+      font-size: 0.72rem;
+    }
+    .sa-pending-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .sa-pending-toolbar .mq-input {
+      flex: 1;
+      min-width: 180px;
+      min-height: 42px;
+    }
+    #panelSaPending .sa-review-list {
+      margin-top: 8px;
+    }
+    .sa-list-loading {
+      text-align: center;
+      padding: 32px 16px;
+      color: #888;
+      font-size: 0.88rem;
+    }
+    .sa-list-loading::before {
+      content: '';
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      margin-right: 8px;
+      border: 2px solid rgba(255,196,0,.3);
+      border-top-color: #ffc400;
+      border-radius: 50%;
+      vertical-align: middle;
+      animation: sa-spin .7s linear infinite;
+    }
+    @keyframes sa-spin { to { transform: rotate(360deg); } }
+    .sa-page-size-select {
+      min-height: 36px;
+      min-width: 88px;
+      font-size: 0.82rem;
+    }
+    .sa-host-status {
+      display: inline-flex;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .sa-host-status.active { background: rgba(34,197,94,.14); color: #15803d; }
+    .sa-host-status.disabled { background: rgba(100,116,139,.12); color: #475569; }
+    .sa-host-modal {
+      width: min(560px, calc(100vw - 24px));
+      max-height: calc(100dvh - 28px);
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+    }
+    .sa-host-modal.hidden { display: none !important; }
+    #addHostBackdrop { z-index: 1090; }
+    .sa-host-modal .mq-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .sa-host-pick-list {
+      border: 1px solid rgba(0,0,0,.08);
+      border-radius: 10px;
+      max-height: min(280px, 36vh);
+      overflow-y: auto;
+      background: #fafafa;
+    }
+    .sa-host-pick-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      background: transparent;
+      padding: 10px 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .sa-host-pick-item:last-child { border-bottom: none; }
+    .sa-host-pick-item:hover { background: rgba(255,196,0,.12); }
+    .sa-host-pick-item.on {
+      background: rgba(255,196,0,.22);
+      box-shadow: inset 3px 0 0 #ffc400;
+    }
+    .sa-host-pick-avatar {
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #111;
+      color: #ffc400;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .sa-host-pick-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .sa-host-pick-body { flex: 1; min-width: 0; }
+    .sa-host-pick-body strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+    .sa-host-pick-meta {
+      font-size: 0.76rem;
+      color: #666;
+      line-height: 1.45;
+    }
+    .sa-host-selected {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255,196,0,.12);
+      border: 1px solid rgba(255,196,0,.35);
+    }
+    .sa-host-selected-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #854d0e;
+      margin-bottom: 6px;
+    }
+    .sa-host-modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body class="mq-admin" data-admin-page="social-activity-admin">
+  <header class="mq-admin-hero mq-admin-hero--flat">
+    <img src="assets/logo-admin-flat.png" alt="嘿！MeetU · 嘿！煤球" class="mq-logo mq-logo-admin-flat" width="280" height="auto">
+  </header>
+  <main class="mq-admin-body">
+    <div class="container mq-manage-wrap">
+      <div class="mq-admin-intro">
+        <h1 class="mq-admin-title">社交活动管理</h1>
+        <p>粗门风活动后台：审核、报名、动态与影集一站式管理，与小程序发现页数据同步</p>
+        <div id="adminNavMount"></div>
+      </div>
+
+      <div class="mq-card" id="pinGate">
+        <h2>🔐 管理 PIN</h2>
+        <p class="hint">请输入管理员 PIN</p>
+        <div class="mq-pin-gate">
+          <input type="password" id="pinInput" maxlength="16" inputmode="numeric" placeholder="••••" class="mq-pin-gate-input" autocomplete="off">
+          <button type="button" class="btn-primary" style="margin-top:12px;width:100%;min-height:48px" id="btnPinLogin">进入活动管理</button>
+          <div class="error" id="pinError"></div>
+        </div>
+      </div>
+
+      <div id="adminMain" hidden>
+        <div class="sa-stats-row" id="statsRow">
+          <div class="sa-stat-card"><strong id="statTotal">—</strong><span>全部活动</span></div>
+          <button type="button" class="sa-stat-card pending" id="statPendingCard" title="查看待审核">
+            <strong id="statPending">—</strong><span>待审核</span>
+          </button>
+          <div class="sa-stat-card"><strong id="statToday">—</strong><span>今日活动</span></div>
+          <div class="sa-stat-card"><strong id="statRegs">—</strong><span>总报名</span></div>
+        </div>
+
+        <nav class="mq-tabs sa-main-tabs" id="saMainTabs">
+          <button type="button" class="mq-tab on" data-tab="all">全部活动</button>
+          <button type="button" class="mq-tab" data-tab="pending">
+            待审核 <span class="sa-review-count" id="pendingTabCount">0</span>
+          </button>
+          <button type="button" class="mq-tab" data-tab="hosts">活动主理人</button>
+        </nav>
+
+        <section class="mq-tab-panel on" id="panelSaAll">
+        <div class="sa-time-chips" id="timeChips">
+          <button type="button" class="sa-chip on" data-when="">全部时间</button>
+          <button type="button" class="sa-chip" data-when="today">今天</button>
+          <button type="button" class="sa-chip" data-when="week">本周</button>
+          <button type="button" class="sa-chip" data-when="weekend">周末</button>
+        </div>
+
+        <div class="sa-admin-toolbar">
+          <input type="search" class="mq-input" id="searchInput" placeholder="搜索标题 / 地点 / 发起人">
+          <select class="mq-input" id="statusFilter">
+            <option value="">全部状态</option>
+            <option value="upcoming">报名中</option>
+            <option value="ongoing">进行中</option>
+            <option value="ended">活动结束</option>
+            <option value="draft">草稿</option>
+            <option value="cancelled">已取消</option>
+          </select>
+          <select class="mq-input" id="categoryFilter">
+            <option value="">全部分类</option>
+          </select>
+          <button type="button" class="btn-secondary" id="btnRefresh">刷新</button>
+          <button type="button" class="btn-primary" id="btnCreate">新建活动</button>
+          <div class="sa-view-toggle">
+            <button type="button" class="btn-secondary btn-mini" id="btnViewCards" aria-pressed="false">卡片</button>
+            <button type="button" class="btn-secondary btn-mini on" id="btnViewTable" aria-pressed="true">列表</button>
+          </div>
+        </div>
+
+        <p class="hint" id="listSummary">—</p>
+        <div class="sa-list-loading" id="listLoading" hidden>加载中…</div>
+        <div class="sa-card-grid" id="cardGrid" hidden></div>
+        <div class="sa-admin-table-wrap" id="tableWrap">
+          <table class="sa-admin-table">
+            <thead>
+              <tr>
+                <th>活动</th>
+                <th>分类</th>
+                <th>发布时间</th>
+                <th>活动时间</th>
+                <th>地点</th>
+                <th>报名</th>
+                <th>发起人</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="activityTableBody"></tbody>
+          </table>
+        </div>
+        <div class="mq-admin-pagination" id="activityPagination" hidden>
+          <span class="hint" id="activityPageInfo">第 1 / 1 页</span>
+          <div class="mq-admin-pagination-btns">
+            <select class="mq-input sa-page-size-select" id="pageSizeSelect" aria-label="每页条数">
+              <option value="20" selected>20 条/页</option>
+              <option value="50">50 条/页</option>
+            </select>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnActivityPrev">上一页</button>
+            <button type="button" class="btn-secondary mq-btn-sm" id="btnActivityNext">下一页</button>
+          </div>
+        </div>
+        </section>
+
+        <section class="mq-tab-panel" id="panelSaPending" hidden>
+          <div class="sa-pending-toolbar">
+            <input type="search" class="mq-input" id="pendingSearchInput" placeholder="搜索待审核：标题 / 地点 / 发起人 / 手机">
+            <button type="button" class="btn-secondary btn-mini btn-approve" id="btnApproveAll" hidden>全部通过</button>
+          </div>
+          <p class="hint" id="pendingSummary">—</p>
+          <div class="sa-list-loading" id="pendingLoading" hidden>加载中…</div>
+          <div class="sa-review-list" id="pendingList"></div>
+          <div class="mq-admin-pagination" id="pendingPagination" hidden>
+            <span class="hint" id="pendingPageInfo">第 1 / 1 页</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnPendingPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnPendingNext">下一页</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="mq-tab-panel" id="panelSaHosts" hidden>
+          <p class="hint" style="margin-bottom:12px">
+            开通主理人后，该会员可在小程序社交活动页发起活动；提交后进入「待审核」，通过后公开展示。
+          </p>
+          <div class="sa-admin-toolbar">
+            <input type="search" class="mq-input" id="hostSearchInput" placeholder="搜索姓名 / 手机 / 会员ID / 备注">
+            <select class="mq-input" id="hostStatusFilter">
+              <option value="">全部状态</option>
+              <option value="active">已开通</option>
+              <option value="disabled">已停用</option>
+            </select>
+            <button type="button" class="btn-secondary" id="btnRefreshHosts">刷新</button>
+            <button type="button" class="btn-primary" id="btnOpenAddHost">添加主理人</button>
+          </div>
+          <p class="hint" id="hostListSummary">—</p>
+          <div class="sa-list-loading" id="hostListLoading" hidden>加载中…</div>
+          <div class="sa-admin-table-wrap">
+            <table class="sa-admin-table">
+              <thead>
+                <tr>
+                  <th>主理人</th>
+                  <th>手机</th>
+                  <th>会员ID</th>
+                  <th>已办活动</th>
+                  <th>待审</th>
+                  <th>累计报名</th>
+                  <th>状态</th>
+                  <th>备注</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="hostTableBody"></tbody>
+            </table>
+          </div>
+          <div class="mq-admin-pagination" id="hostPagination" hidden>
+            <span class="hint" id="hostPageInfo">第 1 / 1 页</span>
+            <div class="mq-admin-pagination-btns">
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnHostPrev">上一页</button>
+              <button type="button" class="btn-secondary mq-btn-sm" id="btnHostNext">下一页</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 添加主理人弹框 -->
+  <div class="mq-modal-backdrop hidden" id="addHostBackdrop"></div>
+  <div class="mq-modal sa-host-modal hidden" id="addHostModal" role="dialog" aria-modal="true" aria-labelledby="addHostTitle">
+    <div class="mq-modal-head">
+      <h2 id="addHostTitle">添加活动主理人</h2>
+      <button type="button" class="mq-drawer-close" id="btnCloseAddHost" aria-label="关闭">✕</button>
+    </div>
+    <p class="hint" style="margin:0 0 10px">搜索并选择会员资料，开通后可在小程序发起活动</p>
+    <div class="mq-field" style="margin-bottom:10px">
+      <label for="hostMemberSearch">搜索会员</label>
+      <input type="search" class="mq-input" id="hostMemberSearch" placeholder="姓名 / 手机号 / 后四位 / 会员ID" autocomplete="off">
+    </div>
+    <div class="sa-host-pick-list" id="hostMemberPickList">
+      <p class="hint" style="text-align:center;padding:16px">输入关键词搜索会员</p>
+    </div>
+    <div class="sa-host-selected" id="hostSelectedBox" hidden>
+      <div class="sa-host-selected-label">已选会员</div>
+      <div id="hostSelectedCard"></div>
+    </div>
+    <div class="mq-field" style="margin-top:12px">
+      <label for="hostAddNote">备注（选填）</label>
+      <input type="text" class="mq-input" id="hostAddNote" placeholder="如：粗门风主理人 / 周末活动" maxlength="80">
+    </div>
+    <div class="error" id="hostAddError" style="margin-top:8px"></div>
+    <div class="sa-host-modal-foot">
+      <button type="button" class="btn-secondary" id="btnCancelAddHost">取消</button>
+      <button type="button" class="btn-primary" id="btnConfirmAddHost" disabled>确认开通</button>
+    </div>
+  </div>
+
+  <!-- 活动编辑抽屉 -->
+  <div class="mq-drawer-backdrop hidden" id="editDrawerBackdrop"></div>
+  <aside class="mq-drawer sa-edit-drawer hidden" id="editDrawer" aria-hidden="true">
+    <div class="mq-drawer-head">
+      <div>
+        <h2 id="editorTitle">编辑活动</h2>
+        <p id="editorSub">—</p>
+      </div>
+      <button type="button" class="mq-drawer-close" id="btnCloseEditor" aria-label="关闭">✕</button>
+    </div>
+    <div class="sa-drawer-pending-banner hidden" id="drawerPendingBanner">
+      此活动待审核，修改后可直接「保存并通过」，或单独「通过」/「拒绝」
+    </div>
+    <div class="sa-drawer-tabs" id="drawerTabs">
+      <button type="button" class="sa-drawer-tab on" data-tab="edit">编辑</button>
+      <button type="button" class="sa-drawer-tab" data-tab="regs">报名</button>
+      <button type="button" class="sa-drawer-tab" data-tab="feed">动态</button>
+      <button type="button" class="sa-drawer-tab" data-tab="album">活动瞬间</button>
+      <button type="button" class="sa-drawer-tab" data-tab="host">主理人</button>
+    </div>
+    <div class="mq-drawer-body">
+      <div class="sa-tab-panel on" id="tabEdit">
+      <form id="editorForm" class="sa-editor-grid two-col">
+        <p class="sa-form-section">基本信息</p>
+        <div class="mq-field">
+          <label>活动标题</label>
+          <input class="mq-input" id="editTitle" required maxlength="80">
+        </div>
+        <div class="mq-field">
+          <label>活动分类</label>
+          <select class="mq-input" id="editCategory" required></select>
+        </div>
+        <div class="mq-field">
+          <label>发布状态</label>
+          <select class="mq-input" id="editStatus">
+            <option value="published">已发布（按时间自动显示报名中/进行中/结束）</option>
+            <option value="draft">草稿</option>
+            <option value="cancelled">已取消</option>
+          </select>
+        </div>
+        <div class="mq-field">
+          <label>人数上限（0=不限）</label>
+          <input class="mq-input" id="editMax" type="number" min="0" max="999">
+        </div>
+        <div class="mq-field">
+          <label>报名费用（元，0=免费）</label>
+          <input class="mq-input" id="editFeeYuan" type="number" min="0" max="9999" step="0.01" value="0">
+        </div>
+        <p class="sa-form-section">时间地点</p>
+        <div class="mq-field">
+          <label>开始时间</label>
+          <input class="mq-input" id="editStartAt" type="datetime-local" required>
+        </div>
+        <div class="mq-field">
+          <label>结束时间</label>
+          <input class="mq-input" id="editEndAt" type="datetime-local">
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>地点</label>
+          <input class="mq-input" id="editLocation" maxlength="120">
+        </div>
+        <p class="sa-form-section">发起人</p>
+        <div class="mq-field">
+          <label>发起人姓名</label>
+          <input class="mq-input" id="editCreatorName" maxlength="40">
+        </div>
+        <div class="mq-field">
+          <label>发起人手机</label>
+          <input class="mq-input" id="editCreatorPhone" inputmode="numeric" maxlength="11">
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>联系方式</label>
+          <input class="mq-input" id="editContact" maxlength="80">
+        </div>
+        <p class="sa-form-section">详情</p>
+        <div class="mq-field sa-cover-field">
+          <label>活动封面 / 图集 <small style="font-weight:400;color:var(--mq-muted,#888)">点击预览 · 可设任意一张为封面 · 最多 9 张</small></label>
+          <div class="sa-upload-row">
+            <label class="btn-secondary sa-upload-btn" for="editCover">
+              选择 / 上传图片
+              <input type="file" id="editCover" accept="image/jpeg,image/png,image/webp" multiple>
+            </label>
+            <span class="hint" id="coverUploadHint">新建时可先选图，创建后自动上传；编辑时选完即传</span>
+          </div>
+          <div class="sa-cover-gallery" id="coverGalleryGrid"></div>
+          <p class="sa-cover-gallery-empty" id="coverGalleryEmpty">暂无图片，点击上方按钮上传</p>
+        </div>
+        <div class="mq-field" style="grid-column:1/-1">
+          <label>活动介绍</label>
+          <textarea class="mq-input" id="editDescription" rows="4" maxlength="2000"></textarea>
+        </div>
+        <div class="error" id="editorError" style="grid-column:1/-1"></div>
+      </form>
+      </div>
+      <div class="sa-tab-panel" id="tabRegs">
+      <div id="registrationsPanel">
+        <h3 style="font-size:0.92rem;margin:16px 0 8px;display:flex;align-items:center;gap:8px">
+          报名名单 <span class="sa-review-count" id="regCountBadge" style="min-width:24px;height:24px;font-size:0.76rem">0</span>
+        </h3>
+        <div class="sa-reg-list">
+          <table>
+            <thead>
+              <tr><th>姓名</th><th>手机</th><th>分组/费用</th><th>备注</th><th>报名时间</th><th>收款</th><th>签到</th></tr>
+            </thead>
+            <tbody id="regTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+      <div class="sa-tab-panel" id="tabFeed">
+        <p class="hint">活动动态（与小程序活动详情页同步）</p>
+        <div class="sa-feed-list" id="feedList"><p class="hint">选择活动后加载</p></div>
+      </div>
+      <div class="sa-tab-panel" id="tabAlbum">
+        <p class="hint">活动瞬间（与小程序活动详情影集同步，最多 30 张）</p>
+        <div class="sa-upload-row" id="albumUploadRow">
+          <label class="btn-secondary sa-upload-btn" for="albumUpload">
+            上传活动瞬间
+            <input type="file" id="albumUpload" accept="image/jpeg,image/png,image/webp" multiple>
+          </label>
+          <span class="hint" id="albumUploadHint">请先创建活动后再上传</span>
+        </div>
+        <div class="sa-album-grid" id="albumGrid"><p class="hint">选择活动后加载</p></div>
+      </div>
+      <div class="sa-tab-panel" id="tabHost">
+        <div class="sa-host-card" id="hostCard"><p class="hint">主理人信息加载中…</p></div>
+      </div>
+    </div>
+    <div class="mq-drawer-foot" id="drawerFoot">
+      <button type="button" class="btn-secondary danger" id="btnDelete" hidden>删除</button>
+      <button type="button" class="btn-secondary btn-reject" id="btnDrawerReject" hidden>拒绝</button>
+      <button type="button" class="btn-secondary" id="btnDrawerSave">保存</button>
+      <button type="button" class="btn-primary btn-approve" id="btnDrawerApprove" hidden>通过</button>
+      <button type="button" class="btn-primary" id="btnDrawerSaveApprove" hidden>保存并通过</button>
+      <button type="button" class="btn-primary" id="btnDrawerCreate" hidden>创建活动</button>
+    </div>
+  </aside>
+
+  <div class="sa-lightbox" id="saLightbox" hidden>
+    <button type="button" class="sa-lightbox-close" id="saLightboxClose" aria-label="关闭预览">✕</button>
+    <div class="sa-lightbox-inner">
+      <img id="saLightboxImg" alt="预览">
+      <div class="sa-lightbox-toolbar">
+        <button type="button" class="btn-secondary btn-mini" id="saLightboxPrev">上一张</button>
+        <span id="saLightboxCounter">1 / 1</span>
+        <button type="button" class="btn-secondary btn-mini" id="saLightboxNext">下一张</button>
+        <button type="button" class="btn-primary btn-mini" id="saLightboxSetCover" hidden>设为封面</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sa-toast" id="saToast" role="status" aria-live="polite"></div>
+
+  <script src="admin-auth-session.js"></script>
+  <script src="admin-pin-session.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="social-activity-api.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="social-activity-admin.js"></script>
+</body>
+</html>

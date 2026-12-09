@@ -1,4 +1,5 @@
 const theme = require("../utils/theme");
+const config = require("../utils/config");
 
 const HINT_VISIBLE_MS = 3000;
 const HINT_CYCLE_MS = 15000;
@@ -11,9 +12,11 @@ Component({
     showHint: false,
     hintAnim: "",
     hintCycleStopped: false,
+    cabinEnabled: config.isCabinEnabled(),
     accentColor: theme.DEFAULT_COLOR,
     tabBarStyle: theme.toTabBarStyle(theme.DEFAULT_COLOR),
-    coalMain: theme.getCoalBallImage(theme.DEFAULT_COLOR)
+    coalMain: theme.getCoalBallImage(theme.DEFAULT_COLOR),
+    uiTheme: theme.getUiTheme()
   },
 
   lifetimes: {
@@ -22,8 +25,14 @@ Component({
       this.setData({
         accentColor: color,
         tabBarStyle: theme.toTabBarStyle(color),
-        coalMain: theme.getCoalBallImage(color)
+        coalMain: theme.getCoalBallImage(color),
+        uiTheme: theme.getUiTheme()
       });
+      if (!this.data.cabinEnabled) {
+        // 小屋已隐藏：不启动长按提示轮播
+        this.setData({ hintCycleStopped: true });
+        return;
+      }
       this.startHintCycle();
     },
     detached() {
@@ -38,7 +47,8 @@ Component({
       this.setData({
         accentColor: color,
         tabBarStyle: theme.toTabBarStyle(color),
-        coalMain: theme.getCoalBallImage(color)
+        coalMain: theme.getCoalBallImage(color),
+        uiTheme: theme.getUiTheme()
       });
     }
   },
@@ -117,6 +127,7 @@ Component({
     onCenterTouchStart() {
       this._centerLongPressed = false;
       this.clearCenterTimer();
+      if (!this.data.cabinEnabled) return;
       this._centerTimer = setTimeout(() => {
         this._centerLongPressed = true;
         this.stopHintCycle();
@@ -128,7 +139,7 @@ Component({
       this.clearCenterTimer();
       if (this._centerLongPressed) return;
 
-      this.setData({ selected: 0 });
+      this.setData({ selected: 1 });
 
       const pages = getCurrentPages();
       const current = pages[pages.length - 1];

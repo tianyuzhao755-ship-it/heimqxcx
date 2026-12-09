@@ -1,6 +1,18 @@
 const session = require("./session");
 const memberCache = require("./member-cache");
 
+/**
+ * 判定是否为「该手机号尚未登记会员档案」类错误。
+ * 后端 /api/tuesday-match/* 在 members 表查不到该手机号时返回
+ * { error: '未找到该手机号' }（400）或 { error: '未找到该手机号会员' }（404）。
+ */
+function isPhoneNotRegisteredError(err) {
+  const msg = String((err && err.message) || "");
+  const code = err && err.statusCode;
+  if (code !== 400 && code !== 404) return false;
+  return /未找到.{0,6}手机号|手机号.{0,6}未找到|该手机号尚未登记|未登记|请先完成资料登记/.test(msg);
+}
+
 function isMemberNotFoundError(err) {
   const msg = String((err && err.message) || "");
   const code = err && err.statusCode;
@@ -68,6 +80,7 @@ async function resolveMember(api) {
 
 module.exports = {
   isMemberNotFoundError,
+  isPhoneNotRegisteredError,
   isValidMember,
   persistMember,
   resolveMember

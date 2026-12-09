@@ -253,6 +253,131 @@
 
   async function refreshAll() {
     await Promise.all([loadActivities(), loadPendingReviews(), loadStats()]);
+    if (currentPageTab === 'hosts') await loadHosts();
+  }
+
+  let currentPageTab = 'activities';
+  let hostsCache = [];
+
+  function setPageTab(tab) {
+    currentPageTab = tab === 'hosts' ? 'hosts' : 'activities';
+    document.querySelectorAll('.sa-page-tab').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.page === currentPageTab);
+    });
+    const pageActivities = document.getElementById('pageActivities');
+    const pageHosts = document.getElementById('pageHosts');
+    if (pageActivities) pageActivities.hidden = currentPageTab !== 'activities';
+    if (pageHosts) pageHosts.hidden = currentPageTab !== 'hosts';
+    if (currentPageTab === 'hosts') loadHosts();
+  }
+
+  function renderHosts() {
+    const tbody = document.getElementById('hostTableBody');
+    const summary = document.getElementById('hostListSummary');
+    if (!tbody) return;
+    const list = hostsCache || [];
+    if (summary) {
+      summary.textContent = list.length
+        ? `共 ${list.length} 位主理人 · 启用 ${list.filter((h) => h.enabled).length} 人`
+        : '暂无主理人，请用手机号或会员编号添加';
+    }
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="hint">暂无主理人</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map((h) => `
+      <tr data-host-id="${esc(h.id)}">
+        <td><strong>${esc(h.displayName || '—')}</strong></td>
+        <td>${esc(h.phone || '—')}</td>
+        <td style="font-size:0.78rem;color:#666">${esc(h.memberId || '—')}</td>
+        <td>${esc(h.activityCount ?? 0)}</td>
+        <td>${esc(h.note || '—')}</td>
+        <td><span class="sa-host-status ${h.enabled ? 'on' : 'off'}">${h.enabled ? '已启用' : '已停用'}</span></td>
+        <td>
+          <button type="button" class="btn-secondary btn-mini" data-host-action="toggle" data-id="${esc(h.id)}" data-enabled="${h.enabled ? '0' : '1'}">
+            ${h.enabled ? '停用' : '启用'}
+          </button>
+          <button type="button" class="btn-secondary btn-mini" data-host-action="remove" data-id="${esc(h.id)}">移除</button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-host-action="toggle"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (busy) return;
+        try {
+          setBusy(true);
+          await ManageAPI.updateSocialActivityHost(btn.dataset.id, {
+            enabled: btn.dataset.enabled === '1',
+          });
+          showToast(btn.dataset.enabled === '1' ? '已启用主理人' : '已停用主理人');
+          await loadHosts();
+        } catch (err) {
+          showToast(err.message || '操作失败', 'err');
+        } finally {
+          setBusy(false);
+        }
+      });
+    });
+    tbody.querySelectorAll('[data-host-action="remove"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (busy) return;
+        if (!window.confirm('确定移除该主理人？移除后将无法在小程序发起活动。')) return;
+        try {
+          setBusy(true);
+          await ManageAPI.removeSocialActivityHost(btn.dataset.id);
+          showToast('已移除主理人');
+          await loadHosts();
+        } catch (err) {
+          showToast(err.message || '移除失败', 'err');
+        } finally {
+          setBusy(false);
+        }
+      });
+    });
+  }
+
+  async function loadHosts() {
+    const q = document.getElementById('hostSearchInput')?.value?.trim() || '';
+    try {
+      const data = await ManageAPI.listSocialActivityHosts({ q });
+      hostsCache = data.hosts || [];
+      renderHosts();
+    } catch (err) {
+      hostsCache = [];
+      const tbody = document.getElementById('hostTableBody');
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7">${esc(err.message || '加载失败')}</td></tr>`;
+      showToast(err.message || '加载主理人失败', 'err');
+    }
+  }
+
+  async function addHostFromForm() {
+    const raw = document.getElementById('hostPhoneOrId')?.value?.trim() || '';
+    const note = document.getElementById('hostNote')?.value?.trim() || '';
+    if (!raw) {
+      showToast('请填写手机号或会员编号', 'err');
+      return;
+    }
+    const payload = { note };
+    if (/^1\d{10}$/.test(raw.replace(/\D/g, ''))) {
+      payload.phone = raw.replace(/\D/g, '');
+    } else {
+      payload.memberId = raw;
+    }
+    try {
+      setBusy(true);
+      const result = await ManageAPI.addSocialActivityHost(payload);
+      showToast(result.updated ? '已更新并启用主理人' : '已添加主理人');
+      const phoneOrId = document.getElementById('hostPhoneOrId');
+      const noteEl = document.getElementById('hostNote');
+      if (phoneOrId) phoneOrId.value = '';
+      if (noteEl) noteEl.value = '';
+      await loadHosts();
+    } catch (err) {
+      showToast(err.message || '添加失败', 'err');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function loadStats() {
@@ -826,6 +951,19 @@
   document.getElementById('btnRefresh')?.addEventListener('click', () => refreshAll());
   document.getElementById('btnCreate')?.addEventListener('click', () => openEditor(null));
   document.getElementById('btnCloseEditor')?.addEventListener('click', closeDrawer);
+  document.getElementById('pageTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.sa-page-tab');
+    if (!btn) return;
+    setPageTab(btn.dataset.page);
+  });
+  document.getElementById('btnAddHost')?.addEventListener('click', () => addHostFromForm());
+  document.getElementById('btnRefreshHosts')?.addEventListener('click', () => loadHosts());
+  document.getElementById('hostSearchInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loadHosts();
+  });
+  document.getElementById('hostPhoneOrId')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addHostFromForm();
+  });
   editDrawerBackdrop?.addEventListener('click', (e) => {
     if (e.target === editDrawerBackdrop) closeDrawer();
   });

@@ -4,7 +4,6 @@
       <image class="brand-logo" src="{{coalBallImage}}" mode="aspectFill" />
       <text class="brand-name text-accent">嘿！煤球</text>
     </view>
-    <view class="icon-btn home-profile-btn" bindtap="goProfile">👤</view>
   </view>
 
   <view class="home-body">
@@ -24,12 +23,22 @@
           <text class="bubble-text">"{{quote}}"</text>
           <view class="bubble-tail" />
         </view>
-        <view class="hero-ball-wrap {{bubbleOpen ? 'bubble-shift' : ''}}" bindtap="onBallTap">
-          <view class="hero-ball-shell {{ballAnim ? 'tapping' : ''}}">
-            <view class="hero-ball-frame">
-              <image class="hero-ball" src="{{coalBallImage}}" mode="aspectFill" />
+        <view
+          class="hero-ball-wrap {{bubbleOpen ? 'bubble-shift' : ''}} {{slideAnim}}"
+          bindtouchstart="onBallTouchStart"
+          bindtouchmove="onBallTouchMove"
+          bindtouchend="onBallTouchEnd"
+          bindtouchcancel="onBallTouchCancel"
+          bindtap="onBallTap"
+        >
+          <view class="hero-ball-drag" style="{{slideStyle}}">
+            <view class="hero-ball-shell {{ballAnim ? 'tapping' : ''}}">
+              <view class="hero-ball-frame">
+                <image class="hero-ball" src="{{coalBallImage}}" mode="aspectFill" />
+              </view>
             </view>
           </view>
+          <text class="hero-swipe-hint">左右滑动煤球 · 换一种焰色</text>
         </view>
       </view>
     </view>
@@ -37,16 +46,39 @@
     <view class="action-list">
       <view class="card-gradient action-card" bindtap="goMatching">
         <view class="action-left">
-          <text class="action-tag text-accent">WEEKLY RADAR</text>
+          <text class="action-tag text-accent">COAL PARTY</text>
           <view class="action-title-row">
-            <text class="action-title">周二匹配</text>
+            <text class="action-title">煤球派对</text>
             <view class="live-dot" />
           </view>
-          <text class="action-desc text-muted">周三 9:00 报名 · 周二 9:00 公布 · 24h 内处理</text>
+          <view class="action-desc text-muted">
+            <text class="action-desc-line">{{partyEnrollText || '报名时段以后台为准'}}</text>
+            <text class="action-desc-line">{{partyMeetingText || '线下见面时间以后台为准'}}</text>
+          </view>
         </view>
-        <view class="action-icon primary">♥</view>
+        <view class="action-icon primary tuesday-heart-icon">
+          <image class="action-icon-img" src="/assets/match-trio-heart.png" mode="aspectFit" />
+        </view>
+      </view>
+
+      <view class="card-gradient action-card action-card-heart" bindtap="goSelect">
+        <view class="action-left">
+          <text class="action-tag text-accent">COAL PARTNER</text>
+          <view class="action-title-row">
+            <text class="action-title">煤球伙伴</text>
+            <view class="title-spacer" />
+          </view>
+          <text class="action-desc text-muted">现场编号选煤球伙伴</text>
+        </view>
+        <view class="action-icon primary heart-pick-icon">
+          <view class="mutual-pick-glyph" aria-hidden="true">
+            <view class="mutual-pick-arrow top" />
+            <view class="mutual-pick-arrow bottom" />
+          </view>
+        </view>
       </view>
     </view>
   </view>
 </view>
+<heartpick-entry-sheet show="{{showHeartpickEntry}}" bind:close="onHeartpickEntryClose" />
 <privacy-popup show="{{showPrivacyPopup}}" />

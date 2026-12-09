@@ -2,13 +2,14 @@ const api = require("../../utils/api");
 const theme = require("../../utils/theme");
 const nav = require("../../utils/nav");
 const session = require("../../utils/session");
+const authState = require("../../utils/auth-state");
 const {
   DEFAULT_CATEGORIES,
   mapActivityForList,
   getFallbackCover
 } = require("../../utils/social-activity");
 const {
-  requestUserLocation,
+  ensureUserLocation,
   getCachedUserLocation,
   attachDistanceFields,
   sortByDistance,
@@ -18,24 +19,21 @@ const {
 } = require("../../utils/location");
 const mediaUrl = require("../../utils/media-url");
 
+const FORCE_AUTH_SHEET_KEY = "coal_force_auth_sheet";
+
 const PHASE_TABS = [
-  { id: "upcoming", label: "报名中" },
-  { id: "ongoing", label: "进行中" }
+  { id: "ongoing", label: "进行中", hint: "现场互动" },
+  { id: "history", label: "精彩回顾", hint: "往期活动" }
 ];
 
-const TIME_FILTERS = [
-  { id: "all", label: "全部时间" },
-  { id: "today", label: "今天" },
-  { id: "weekend", label: "本周末" },
-  { id: "week", label: "7天内" }
-];
+const TIME_FILTERS = [];
 
 const PAGE_SIZE = 12;
 
 Page({
   data: {
     phaseTabs: PHASE_TABS,
-    selectedPhase: "upcoming",
+    selectedPhase: "ongoing",
     categories: ["全部", ...DEFAULT_CATEGORIES],
     timeFilters: TIME_FILTERS,
     selectedCategory: "全部",
@@ -43,6 +41,9 @@ Page({
     searchQuery: "",
     events: [],
     displayEvents: [],
+    showEntrySheet: false,
+    entryActivityId: "",
+    entryActivityTitle: "",
     loading: true,
     loadingMore: false,
     page: 1,
@@ -52,6 +53,7 @@ Page({
     resultHintText: "",
     pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
     customColor: theme.DEFAULT_COLOR,
+    uiTheme: theme.getUiTheme(),
     navStyle: "",
     heroPadStyle: "",
     needsMember: false,
@@ -106,12 +108,8 @@ Page({
 
   buildResultHint(count) {
     const parts = [];
-    const phase = this.data.selectedPhase === "ongoing" ? "进行中" : "报名中";
+    const phase = this.data.selectedPhase === "ongoing" ? "进行中" : "精彩回顾";
     parts.push(phase);
-    if (this.data.selectedWhen !== "all") {
-      const row = TIME_FILTERS.find((f) => f.id === this.data.selectedWhen);
-      if (row) parts.push(row.label);
-    }
     if (this.data.selectedCategory !== "全部") {
       parts.push(this.data.selectedCategory);
     }
@@ -135,6 +133,7 @@ Page({
       });
       this.applyBrowseView(this.data.events);
     }
+    // 全局共享定位：授权与坐标只取一次，重复进入本页不再重复申请
     this.refreshLocation({ silent: true });
   },
 
@@ -144,7 +143,7 @@ Page({
     if (!options.silent) {
       wx.showLoading({ title: mockLabel ? "使用假定位…" : "定位中…", mask: true });
     }
-    return requestUserLocation({ nativeAuth: true })
+    return ensureUserLocation({ nativeAuth: true })
       .then((loc) => {
         this._userLocation = loc;
         this.setData({
@@ -207,13 +206,11 @@ Page({
     const category =
       this.data.selectedCategory === "全部" ? undefined : this.data.selectedCategory;
     const q = (this.data.searchQuery || "").trim() || undefined;
-    const when = this.data.selectedWhen === "all" ? undefined : this.data.selectedWhen;
     return {
       category,
       q,
-      when,
       phase: this.data.selectedPhase,
-      sort: "soon",
+      sort: this.data.selectedPhase === "history" ? "ended" : "soon",
       page: page || 1,
       pageSize: PAGE_SIZE
     };
@@ -333,7 +330,14 @@ Page({
   selectPhase(e) {
     const phase = e.currentTarget.dataset.phase;
     if (!phase || phase === this.data.selectedPhase) return;
-    this.setData({ selectedPhase: phase });
+    this._lastBrowseLoad = 0;
+    this.setData({
+      selectedPhase: phase,
+      events: [],
+      displayEvents: [],
+      resultCount: -1,
+      resultHintText: ""
+    });
     this.loadBrowse(true);
   },
 
@@ -383,26 +387,93 @@ Page({
     wx.navigateTo({ url: "/pages/profile-edit/profile-edit" });
   },
 
-  openDetail(e) {
+  /** 未登录（缺手机号/微信会话）时跳转「我的」并自动弹出登录弹窗 */
+  ensureLoggedInOrGoProfile() {
+    const phone = session.normalizePhone(session.getPhone());
+    if (authState.isLoggedIn() && /^1\d{10}$/.test(phone)) {
+      return true;
+    }
+    try {
+      wx.setStorageSync(FORCE_AUTH_SHEET_KEY, "1");
+    } catch (e) {}
+    wx.switchTab({ url: "/pages/profile/profile" });
+    return false;
+  },
+
+  /**
+   * 是否已进场：优先用服务端返回的 hasEntered（跨设备一致），
+   * 本地缓存仅作兜底（服务端字段缺失时）。
+   */
+  hasEnteredActivity(activityId) {
+    if (!activityId) return false;
+    const item = (this.data.displayEvents || []).find(
+      (a) => String(a.activityId) === String(activityId)
+    );
+    if (item && typeof item.hasEntered === "boolean") {
+      return item.hasEntered;
+    }
+    return this.hasEnteredLocal(activityId);
+  },
+
+  hasEnteredLocal(activityId) {
+    if (!activityId) return false;
+    try {
+      const map = wx.getStorageSync("activity_entered_map") || {};
+      return !!map[activityId];
+    } catch (e) {
+      return false;
+    }
+  },
+
+  markEnteredLocal(activityId) {
+    if (!activityId) return;
+    try {
+      const map = wx.getStorageSync("activity_entered_map") || {};
+      map[activityId] = Date.now();
+      wx.setStorageSync("activity_entered_map", map);
+    } catch (e) {}
+  },
+
+  openEntrySheet(e) {
     const id = e.currentTarget.dataset.id;
+    const title = e.currentTarget.dataset.title || "";
     if (!id) return;
-    wx.navigateTo({
-      url: `/pages/event-detail/event-detail?id=${encodeURIComponent(id)}&from=browse`
+    this.setData({
+      showEntrySheet: true,
+      entryActivityId: id,
+      entryActivityTitle: title
     });
   },
 
-  goCreate() {
-    if (!session.getMemberId()) {
-      wx.showModal({
-        title: "需要会员登记",
-        content: "请先完成会员资料登记后再发布活动",
-        confirmText: "去登记",
-        success: (res) => {
-          if (res.confirm) this.goProfileEdit();
-        }
-      });
+  closeEntrySheet() {
+    this.setData({ showEntrySheet: false, entryActivityId: "", entryActivityTitle: "" });
+  },
+
+  onEntrySuccess(e) {
+    const detail = (e && e.detail) || {};
+    const id = detail.activityId || this.data.entryActivityId;
+    this.markEnteredLocal(id);
+    wx.showToast({ title: "已进入现场", icon: "success" });
+    this.setData({ showEntrySheet: false, entryActivityId: "", entryActivityTitle: "" });
+    if (!id) return;
+    wx.navigateTo({
+      url: `/pages/event-detail/event-detail?id=${encodeURIComponent(id)}&from=live&entered=1&tab=vote`
+    });
+  },
+
+  openDetail(e) {
+    const id = e.currentTarget.dataset.id;
+    const title = e.currentTarget.dataset.title || "";
+    const owner = e.currentTarget.dataset.owner === "1";
+    if (!id) return;
+    // 未登录：自动跳转登录（「我的」页自动弹出登录弹窗）
+    if (!this.ensureLoggedInOrGoProfile()) return;
+    if (this.data.selectedPhase === "ongoing" && !owner && !this.hasEnteredActivity(id)) {
+      this.openEntrySheet({ currentTarget: { dataset: { id, title } } });
       return;
     }
-    wx.navigateTo({ url: "/pages/event-create/event-create" });
+    wx.navigateTo({
+      url: `/pages/event-detail/event-detail?id=${encodeURIComponent(id)}&from=${this.data.selectedPhase === "history" ? "history" : "live"}`
+    });
   }
 });

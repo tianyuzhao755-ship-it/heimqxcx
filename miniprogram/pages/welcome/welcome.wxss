@@ -9,8 +9,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--page-bg, linear-gradient(180deg, #0a0a0a 0%, #09090b 100%));
-  color: var(--page-text, #f2f2f2);
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 255, 255, 0.72) 0%, transparent 42%),
+    radial-gradient(ellipse at 12% 88%, rgba(201, 190, 20, 0.12) 0%, transparent 46%),
+    radial-gradient(ellipse at 92% 72%, rgba(255, 200, 140, 0.18) 0%, transparent 40%),
+    var(--welcome-page-bg, #FFE8C4);
+  color: var(--page-text, #3D2A1F);
   text-align: center;
   transition: opacity 0.12s ease;
 }
@@ -26,7 +30,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* 段间距：52rpx × 130% ≈ 68rpx，再按 φ 分为 68 : 110 */
   --gap-sm: 68rpx;
   --gap-lg: 110rpx;
 }
@@ -40,35 +43,38 @@
 .welcome-badge {
   display: inline-flex;
   align-items: center;
-  padding: 8rpx 20rpx;
+  padding: 10rpx 22rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
   font-weight: 600;
-  letter-spacing: 1rpx;
-  color: var(--accent-color, #d9ff00);
-  background: rgba(245, 158, 11, 0.1);
-  border: 1rpx solid rgba(245, 158, 11, 0.2);
+  letter-spacing: 1.5rpx;
+  color: #8A6A28;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1rpx solid rgba(201, 190, 20, 0.32);
+  backdrop-filter: blur(8px);
 }
 
 .welcome-title-wrap {
-  margin-top: 20rpx;
+  margin-top: 22rpx;
 }
 
 .welcome-title {
   display: block;
-  font-size: 88rpx;
-  font-weight: 900;
-  color: var(--accent-color, #d9ff00);
-  letter-spacing: 4rpx;
-  line-height: 1.15;
+  font-size: 84rpx;
+  font-weight: 860;
+  color: var(--welcome-title-color, #3D2A1F);
+  letter-spacing: 6rpx;
+  line-height: 1.12;
+  text-shadow: 0 6rpx 24rpx rgba(180, 100, 60, 0.12);
 }
 
 .welcome-subtitle {
   display: block;
-  margin-top: 10rpx;
+  margin-top: 12rpx;
   font-size: 24rpx;
-  color: var(--text-muted, rgba(255, 255, 255, 0.45));
-  letter-spacing: 4rpx;
+  color: rgba(92, 64, 48, 0.62);
+  letter-spacing: 5rpx;
+  font-weight: 500;
 }
 
 .welcome-hero {
@@ -81,10 +87,10 @@
 
 .welcome-glow {
   position: absolute;
-  inset: 0;
+  inset: -12rpx;
   border-radius: 50%;
-  filter: blur(40rpx);
-  opacity: 0.85;
+  filter: blur(36rpx);
+  opacity: 0.9;
   animation: glow-pulse 2.8s ease-in-out infinite;
 }
 
@@ -94,8 +100,9 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 4rpx solid rgba(217, 255, 0, 0.3);
+  border: 4rpx solid rgba(201, 190, 20, 0.38);
   box-sizing: border-box;
+  background: #1a1a1a;
 }
 
 .welcome-hey-tag {
@@ -106,12 +113,12 @@
   display: flex;
   align-items: center;
   gap: 4rpx;
-  padding: 10rpx 18rpx;
+  padding: 12rpx 20rpx;
   border-radius: 999rpx;
-  background: var(--accent-color, #d9ff00);
-  color: var(--btn-on-accent, #0a0a0a);
+  background: var(--accent-color, #5C1818);
+  color: var(--btn-on-accent, #FFF8F0);
   font-size: 20rpx;
-  font-weight: 900;
+  font-weight: 800;
   animation: hey-float 2.2s ease-in-out infinite;
   transform-origin: center bottom;
 }
@@ -130,34 +137,37 @@
 .welcome-slogan {
   display: block;
   font-family: "STKaiti", "KaiTi", "PingFang SC", serif;
-  font-size: 44rpx;
+  font-size: 40rpx;
   font-weight: 400;
   line-height: 1.65;
-  letter-spacing: 3rpx;
-  color: var(--accent-color, #d9ff00);
+  letter-spacing: 2rpx;
+  color: var(--welcome-slogan-color, #5C4030);
   margin-top: -28rpx;
-  margin-bottom: 36rpx;
+  margin-bottom: 40rpx;
+  opacity: 0.92;
 }
 
 .welcome-slogan.font-ready {
   font-family: "STKaiti", "KaiTi", "PingFang SC", cursive;
-  font-size: 48rpx;
-  letter-spacing: 5rpx;
+  font-size: 44rpx;
+  letter-spacing: 4rpx;
 }
 
 .welcome-enter-btn {
   width: 100%;
   height: 96rpx;
-  border-radius: 24rpx;
-  background: var(--accent-color, #d9ff00);
-  color: var(--btn-on-accent, #0a0a0a);
-  font-size: 28rpx;
+  border-radius: 48rpx;
+  background: var(--accent-color, #5C1818);
+  color: var(--btn-on-accent, #FFF8F2);
+  font-size: 30rpx;
   font-weight: 800;
+  letter-spacing: 2rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8rpx;
   border: none;
+  box-shadow: 0 14rpx 36rpx var(--accent-border-soft, rgba(92, 24, 24, 0.22));
 }
 
 .welcome-enter-btn::after {

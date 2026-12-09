@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffc400">
+  <title>登录 / 注册 · 嘿！煤球</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="member-login.css?v=20260708-132528">
+</head>
+<body class="mq-body mq-login-body" data-member-page="login">
+  <div class="mq-page-wrap mq-login-wrap">
+    <header class="mq-login-header">
+      <img src="assets/logo-480.webp" srcset="assets/logo-480.webp 480w, assets/logo-960.webp 960w" sizes="(max-width: 278px) 72vw, 200px" width="480" height="244" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none'">
+      <h1>嘿！煤球</h1>
+      <p class="mq-login-sub">登录后可完善资料、参与测评与周五专场</p>
+    </header>
+
+    <div id="memberNavMount"></div>
+
+    <div class="mq-offline-banner" id="offlineBanner" hidden role="alert"></div>
+
+    <section class="mq-login-card" id="loggedInCard" hidden>
+      <div class="mq-login-user">
+        <img src="assets/mascot-160.webp" srcset="assets/mascot-160.webp 160w, assets/mascot-320.webp 320w" sizes="72px" alt="" width="56" height="56">
+        <div>
+          <strong id="loggedInName">—</strong>
+          <span id="loggedInPhone">—</span>
+        </div>
+      </div>
+      <p class="mq-login-bound" id="wechatBoundHint" hidden>已绑定微信</p>
+      <div class="mq-login-actions">
+        <a class="mq-btn mq-btn-primary" href="member-register.html" id="btnGoProfile">完善资料</a>
+        <button type="button" class="mq-btn mq-btn-ghost" id="btnLogout">退出登录</button>
+      </div>
+      <button type="button" class="mq-btn mq-btn-wechat" id="btnBindWechatLogged" hidden>绑定微信</button>
+    </section>
+
+    <section class="mq-login-card" id="authCard">
+      <div class="mq-login-tabs" role="tablist">
+        <button type="button" class="mq-login-tab is-active" data-tab="login" role="tab" aria-selected="true">登录</button>
+        <button type="button" class="mq-login-tab" data-tab="register" role="tab" aria-selected="false">注册</button>
+      </div>
+
+      <form id="loginForm" class="mq-login-form">
+        <label class="mq-field">
+          <span>手机号</span>
+          <input type="tel" id="loginPhone" maxlength="11" inputmode="numeric" placeholder="11 位手机号" autocomplete="tel">
+        </label>
+        <button type="submit" class="mq-btn mq-btn-primary mq-btn-block" id="btnLogin">登录</button>
+      </form>
+
+      <form id="registerForm" class="mq-login-form" hidden>
+        <label class="mq-field">
+          <span>姓名</span>
+          <input type="text" id="regName" maxlength="32" placeholder="您的姓名" autocomplete="name">
+        </label>
+        <label class="mq-field">
+          <span>手机号</span>
+          <input type="tel" id="regPhone" maxlength="11" inputmode="numeric" placeholder="11 位手机号" autocomplete="tel">
+        </label>
+        <label class="mq-field">
+          <span>微信号 <em class="mq-optional">选填</em></span>
+          <input type="text" id="regWechat" maxlength="64" placeholder="便于主理人联系（可稍后在资料页填写）">
+        </label>
+        <button type="submit" class="mq-btn mq-btn-primary mq-btn-block" id="btnRegister">注册</button>
+      </form>
+
+      <p class="mq-login-error" id="authError" hidden role="alert"></p>
+      <p class="mq-login-msg" id="authMsg" hidden role="status"></p>
+
+      <div class="mq-login-wechat" id="wechatSection" hidden>
+        <div class="mq-login-divider"><span>或</span></div>
+        <button type="button" class="mq-btn mq-btn-wechat mq-btn-block" id="btnWechatLogin">微信登录</button>
+        <button type="button" class="mq-btn mq-btn-wechat-outline mq-btn-block" id="btnWechatBind" hidden>绑定微信到当前账号</button>
+        <p class="mq-login-wechat-hint" id="wechatHint"></p>
+      </div>
+
+      <p class="mq-login-foot">
+        注册即表示同意资料仅用于煤球匹配服务。
+        已有完整资料？<a href="member-register.html">去完善资料</a>
+      </p>
+    </section>
+  </div>
+
+  <script src="site-footer.js"></script>
+  <script src="member-api.js"></script>
+  <script src="member-nav.js"></script>
+  <script src="member-login.js?v=20260708-132528"></script>
+</body>
+</html>

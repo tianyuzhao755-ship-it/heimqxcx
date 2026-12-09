@@ -1,0 +1,212 @@
+<!-- 煤球派对 · 本地测试面板（仅开发者工具 + 本地 API 时渲染） -->
+<view wx:if="{{visible}}" class="fdv-root">
+  <!-- 收起时的悬浮入口 -->
+  <view wx:if="{{!open}}" class="fdv-fab" bindtap="onToggle">
+    <text class="fdv-fab-text">测试</text>
+  </view>
+
+  <!-- 展开的面板 -->
+  <view wx:else class="fdv-panel">
+    <view class="fdv-header">
+      <text class="fdv-title">煤球派对 · 本地测试面板</text>
+      <view class="fdv-close" bindtap="onToggle">✕</view>
+    </view>
+
+    <scroll-view scroll-y class="fdv-body">
+      <!-- 0. 完整流程快捷入口（放在最上面：用户最想要的就是这条） -->
+      <view class="fdv-sec">
+        <text class="fdv-sec-title">★ 完整流程（报名 → 匹配 → 确认 → 见面 → 反馈）</text>
+        <view class="fdv-row">
+          <view class="fdv-btn-small is-primary {{busy ? 'is-disabled' : ''}}" bindtap="onPrepareFullFlow">
+            一键准备（解封·清数据·报名·匹配·切结果）
+          </view>
+          <view class="fdv-btn-small is-warn {{busy ? 'is-disabled' : ''}}" bindtap="onResetFlowData">
+            重置本期数据
+          </view>
+        </view>
+        <text class="fdv-tip">
+          「一键准备」后两个号都停在「① 确认留座」，剩下四步在小程序里手动点。
+          测完想重来，点「重置本期数据」清掉意向/到场/反馈记录。
+          前提：后台 .env 的 TUESDAY_MATCH_TEST_MODE=1，小程序 config.TUESDAY_MATCH_TEST_MODE=true。
+        </text>
+      </view>
+
+      <!-- 0. 管理 PIN（其它功能都依赖它，放最上面） -->
+      <view class="fdv-sec">
+        <text class="fdv-sec-title">⓪ 管理 PIN</text>
+        <view class="fdv-row">
+          <input
+            class="fdv-input"
+            value="{{adminPin}}"
+            password
+            placeholder="后台管理 PIN（本地）"
+            bindinput="onAdminPinInput"
+          />
+          <view class="fdv-btn-small" bindtap="onSaveAdminPin">保存</view>
+        </view>
+        <text wx:if="{{!adminPin}}" class="fdv-tip">
+          先填 PIN（后端 .env 里的 ADMIN_PIN），下面的功能才能用
+        </text>
+      </view>
+
+      <!-- 1. 期次时间 -->
+      <view class="fdv-sec">
+        <text class="fdv-sec-title">① 期次时间</text>
+        <view class="fdv-row">
+          <input
+            class="fdv-input"
+            value="{{weekKey}}"
+            placeholder="期次标识（见面日）"
+            bindinput="onWeekKeyInput"
+          />
+        </view>
+        <!-- 后台期次快捷选择 -->
+        <view wx:if="{{periodOptions.length}}" class="fdv-chips">
+          <view
+            wx:for="{{periodOptions}}"
+            wx:key="weekKey"
+            class="fdv-chip {{item.weekKey === weekKey ? 'is-active' : ''}}"
+            data-weekkey="{{item.weekKey}}"
+            bindtap="onPickPeriod"
+          >
+            {{item.label}}{{item.active ? ' · 当前' : ''}}
+          </view>
+        </view>
+        <view class="fdv-row">
+          <view
+            wx:for="{{phases}}"
+            wx:key="key"
+            class="fdv-btn {{busy ? 'is-disabled' : ''}}"
+            data-phase="{{item.key}}"
+            bindtap="onPickPhase"
+          >
+            <text class="fdv-btn-label">{{item.label}}</text>
+            <text class="fdv-btn-desc">{{item.desc}}</text>
+          </view>
+        </view>
+        <view class="fdv-row">
+          <view class="fdv-btn-small" bindtap="onBackupOnly">仅备份</view>
+          <view class="fdv-btn-small {{hasBackup ? '' : 'is-disabled'}}" bindtap="onRestore">
+            还原排期{{hasBackup ? '（' + backupAt + '）' : ''}}
+          </view>
+        </view>
+        <text wx:if="{{hasBackup}}" class="fdv-tip">已备份，测完请点「还原排期」</text>
+      </view>
+
+      <!-- 2. 匹配与报名 -->
+      <view class="fdv-sec">
+        <text class="fdv-sec-title">② 匹配 / 报名</text>
+        <view class="fdv-row">
+          <view class="fdv-btn-small {{busy ? 'is-disabled' : ''}}" bindtap="onRunMatch">立即跑匹配</view>
+          <view class="fdv-btn-small {{busy ? 'is-disabled' : ''}}" bindtap="onEnroll">代报名当前号</view>
+          <view class="fdv-btn-small {{busy ? 'is-disabled' : ''}}" bindtap="onCancel">取消当前号</view>
+        </view>
+      </view>
+
+      <!-- 3. 账号切换 -->
+      <view class="fdv-sec">
+        <text class="fdv-sec-title">③ 账号切换</text>
+
+        <!-- 当前账号的本期状态摘要 -->
+        <view wx:if="{{currentStatus}}" class="fdv-status">
+          <view class="fdv-status-head">
+            <text class="fdv-current">当前：{{currentPhone}}{{currentName ? ' · ' + currentName : ''}}</text>
+            <text class="fdv-badge {{currentStatus.blocked || currentStatus.adminBanned ? 'is-bad' : (currentStatus.enrolled ? 'is-good' : '')}}">
+              {{currentStatus.blocked || currentStatus.adminBanned ? '被禁配' : (currentStatus.enrolled ? '已报名' : '未报名')}}
+            </text>
+          </view>
+          <text class="fdv-status-line">
+            阶段：{{currentStatus.phaseLabel || currentStatus.phase || '-'}}
+            {{currentStatus.matched ? ' · 已配对' + (currentStatus.partnerName ? '（' + currentStatus.partnerName + '）' : '') : ''}}
+          </text>
+          <text wx:if="{{currentStatus.blocked || currentStatus.adminBanned}}" class="fdv-status-line is-bad">
+            {{currentStatus.blockedMessage || '该账号被后台禁配'}}
+          </text>
+          <view wx:if="{{currentStatus.blocked || currentStatus.adminBanned}}" class="fdv-row">
+            <view class="fdv-btn-small is-warn {{busy ? 'is-disabled' : ''}}" data-phone="{{currentPhone}}" bindtap="onRestoreNormal">
+              解封该账号
+            </view>
+          </view>
+        </view>
+        <view wx:else class="fdv-row">
+          <text class="fdv-current">当前：{{currentPhone || '未登录'}}</text>
+        </view>
+
+        <!-- 已收藏的账号 -->
+        <view wx:for="{{accounts}}" wx:key="phone" class="fdv-account">
+          <view class="fdv-account-main" data-phone="{{item.phone}}" data-name="{{item.name}}" bindtap="onSwitchAccount">
+            <view class="fdv-account-line">
+              <text class="fdv-account-phone">{{item.phone}}</text>
+              <text class="fdv-account-name">{{item.name}}</text>
+              <text wx:if="{{accountStatus[item.phone]}}" class="fdv-badge {{accountStatus[item.phone].blocked || accountStatus[item.phone].adminBanned ? 'is-bad' : (accountStatus[item.phone].enrolled ? 'is-good' : '')}}">
+                {{accountStatus[item.phone].blocked || accountStatus[item.phone].adminBanned ? '被禁配' : (accountStatus[item.phone].enrolled ? '已报名' : '未报名')}}
+              </text>
+            </view>
+            <text wx:if="{{accountStatus[item.phone] && (accountStatus[item.phone].blocked || accountStatus[item.phone].adminBanned)}}" class="fdv-status-line is-bad">
+              {{accountStatus[item.phone].blockedMessage}}
+            </text>
+          </view>
+          <view class="fdv-account-side">
+            <view wx:if="{{accountStatus[item.phone] && (accountStatus[item.phone].blocked || accountStatus[item.phone].adminBanned)}}" class="fdv-mini is-warn" data-phone="{{item.phone}}" catchtap="onRestoreNormal">解封</view>
+            <view wx:if="{{accountStatus[item.phone] && !accountStatus[item.phone].enrolled}}" class="fdv-mini" data-phone="{{item.phone}}" catchtap="onEnroll">报名</view>
+            <view wx:if="{{accountStatus[item.phone] && accountStatus[item.phone].enrolled}}" class="fdv-mini" data-phone="{{item.phone}}" catchtap="onCancel">退报</view>
+            <view class="fdv-account-del" data-phone="{{item.phone}}" catchtap="onRemoveAccount">删</view>
+          </view>
+          <!-- 流程进度 + 代点按钮 -->
+          <view wx:if="{{flowSteps[item.phone]}}" class="fdv-flow">
+            <text class="fdv-flow-step">{{flowSteps[item.phone].label}}</text>
+            <view
+              wx:if="{{flowSteps[item.phone].step === 'consent' || flowSteps[item.phone].step === 'waiting_partner'}}"
+              class="fdv-mini"
+              data-phone="{{item.phone}}"
+              data-action="consent"
+              catchtap="onFlowAction"
+            >代点确认留座</view>
+            <view
+              wx:if="{{flowSteps[item.phone].step === 'pairing' || flowSteps[item.phone].step === 'waiting_arrival'}}"
+              class="fdv-mini"
+              data-phone="{{item.phone}}"
+              data-action="arrival"
+              catchtap="onFlowAction"
+            >代点确认到场</view>
+          </view>
+        </view>
+
+        <!-- 手动输入手机号 -->
+        <view class="fdv-row">
+          <input
+            class="fdv-input"
+            value="{{newPhone}}"
+            placeholder="手机号"
+            bindinput="onNewPhoneInput"
+          />
+          <input
+            class="fdv-input fdv-input-short"
+            value="{{newName}}"
+            placeholder="备注名"
+            bindinput="onNewNameInput"
+          />
+          <view class="fdv-btn-small" bindtap="onAddAccount">加入</view>
+        </view>
+
+        <!-- 后台会员快捷选择 -->
+        <text wx:if="{{memberOptions.length}}" class="fdv-subtitle">从后台会员中挑一个加入：</text>
+        <view wx:if="{{memberOptions.length}}" class="fdv-chips">
+          <view
+            wx:for="{{memberOptions}}"
+            wx:key="phone"
+            class="fdv-chip"
+            data-phone="{{item.phone}}"
+            data-name="{{item.name}}"
+            bindtap="onPickMember"
+          >
+            {{item.name}} · {{item.phone}}
+          </view>
+        </view>
+      </view>
+
+      <!-- 状态 -->
+      <view wx:if="{{message}}" class="fdv-msg fdv-msg-{{messageKind}}">{{message}}</view>
+    </scroll-view>
+  </view>
+</view>

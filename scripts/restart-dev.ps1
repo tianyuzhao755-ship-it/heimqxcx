@@ -1,5 +1,5 @@
-# 仅重启 hey煤球 Node 开发服务，不停止 Docker / WSL 相关进程。
-# 8080 端口可能同时被 com.docker.backend、wslrelay、node 占用，禁止按端口盲杀。
+# 停止 hey煤球 server.ts，避免与本地 8080（心动互选 frontend）冲突。
+# 本地管理/API：在「心动互选匹配」运行 启动服务.bat → http://localhost:8080
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -14,9 +14,10 @@ if ($serverProcs) {
     Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
   }
   Start-Sleep -Seconds 2
+  Write-Host "server.ts stopped."
 } else {
-  Write-Host "No server.ts node process found (nothing to stop)."
+  Write-Host "No server.ts node process found."
 }
 
-Write-Host "Starting npm run dev ..."
-npm run dev
+Write-Host "Local admin/API: http://127.0.0.1:8080 (心动互选 frontend -> backend:3457)"
+Write-Host "Web shell only:   npm run dev  (do not run while 8080 is in use)"

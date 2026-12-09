@@ -1,0 +1,27 @@
+{
+  "version": "beauty-engine-v2.0.0",
+  "beautyFusion": {
+    "facialHarmony": 0.22,
+    "facialSymmetry": 0.12,
+    "faceProportion": 0.14,
+    "skinQuality": 0.10,
+    "expression": 0.08,
+    "hairstyle": 0.08,
+    "style": 0.12,
+    "photoQuality": 0.14
+  },
+  "photoQualitySub": {
+    "sharpness": 0.18,
+    "lighting": 0.14,
+    "exposure": 0.10,
+    "contrast": 0.08,
+    "faceSize": 0.14,
+    "frontal": 0.10,
+    "resolution": 0.06,
+    "composition": 0.10,
+    "backgroundClean": 0.10
+  },
+  "faceEmbeddingBlend": 0.18,
+  "confidencePenaltyBelow": 60,
+  "minPhotosForTrimmedMean": 3
+}

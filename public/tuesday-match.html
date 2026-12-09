@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#ffc400">
-  <title>周二心动配对 · 嘿！煤球</title>
+  <title>周五心动配对 · 嘿！煤球</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="mobile.css">
   <link rel="stylesheet" href="member.css?v=20260630-223054">
@@ -510,8 +510,8 @@
 
     <header class="mq-header">
       <img src="assets/logo.png" alt="嘿！煤球" class="mq-logo" onerror="this.style.display='none'">
-      <p class="mq-slogan-rotator"><em>每周一位 · 稳定匹配</em></p>
-      <span class="mq-badge online">周二心动配对</span>
+      <p class="mq-slogan-rotator"><em>每周一位 · 周五专场活动</em></p>
+      <span class="mq-badge online">周五心动配对</span>
     </header>
 
     <div id="memberNavMount"></div>
@@ -521,12 +521,14 @@
     <div id="formWrap">
       <div class="mq-card tdm-card">
         <div class="mq-quote tdm-quote">
-          <strong>周二心动配对</strong>
-          每周一位同频推荐，双方同意后再交换联系方式。
+          <strong>周五专场活动</strong>
+          每周一期线下专场，双方同意后再交换联系方式。
           <div class="tdm-quote-rules">
-            <span>每周三 9:00 – 下周一 23:00 可报名</span>
-            <span>周二 9:00 公布配对结果，24 小时内确认（超时未处理降权匹配）</span>
-            <span>需先完成<a href="member-assessment.html">三观测评</a>和<a href="member-register.html">资料填写</a>，资料越完整匹配越精准</span>
+            <span>系统自动匹配：周一 23:00 – 周二 8:00</span>
+            <span>查看结果 + 24h 处理：周二 9:00 – 周三 9:00</span>
+            <span>见面：周五 18:00 – 20:00</span>
+            <span>报名下一周期：周五 21:00 – 下周一 22:00</span>
+            <span>需先完成<a href="member-assessment.html">三观测评</a>和<a href="member-register.html">资料填写</a></span>
           </div>
         </div>
         <p class="tdm-enroll-hint" id="enrollHint"></p>
@@ -551,7 +553,7 @@
         <p class="tdm-meta" id="matchWeekLabel" style="margin-top:0;margin-bottom:8px;text-align:left"></p>
         <div class="tdm-pending-banner hidden" id="pendingBanner"></div>
         <div class="tdm-reveal" id="matchRevealBlock">
-          <p id="revealGreeting">你好！本周二匹配结果已出：</p>
+          <p id="revealGreeting">你好！本周五专场结果已出：</p>
           <p id="revealObject"></p>
           <p id="revealScore"></p>
           <p id="revealPartnerMood" class="tdm-reveal-mood hidden"></p>
@@ -565,7 +567,7 @@
           <div id="feedbackConsent">
             <div class="tdm-feedback-head">
               <h3>是否愿意继续了解？</h3>
-              <p>双方均同意后可填写约会反馈 · 24 小时内未处理将自动拒绝并暂停匹配</p>
+              <p>双方均同意后可填写派对反馈 · 24 小时内未处理将自动拒绝并暂停参与</p>
             </div>
             <div class="tdm-feedback-actions">
               <button type="button" class="mq-btn mq-btn-primary" id="btnConsentAccept">同意</button>
@@ -574,7 +576,7 @@
           </div>
           <div id="feedbackDateForm" class="hidden">
             <div class="tdm-feedback-head">
-              <h3>约会反馈</h3>
+              <h3>派对反馈</h3>
               <p>双方已同意并交换联系方式，请如实填写本次见面感受</p>
             </div>
             <div class="tdm-feedback-form">
@@ -584,9 +586,9 @@
               </div>
               <div class="tdm-feedback-section">
                 <span class="tdm-label">是否愿意继续了解？</span>
-                <p class="hint" style="margin:0 0 8px;font-size:0.78rem">选择「继续了解」将自动停止后续每周匹配</p>
+                <p class="hint" style="margin:0 0 8px;font-size:0.78rem">选择「继续了解」将自动停止后续每周周五专场</p>
                 <label class="tdm-reason-item"><input type="radio" name="continueInterest" value="yes"> 愿意，继续了解</label>
-                <label class="tdm-reason-item"><input type="radio" name="continueInterest" value="no" checked> 暂不确定，先保持匹配</label>
+                <label class="tdm-reason-item"><input type="radio" name="continueInterest" value="no" checked> 暂不确定，先保持参与</label>
               </div>
               <div class="tdm-feedback-section">
                 <span class="tdm-label">外貌吸引力 <small style="font-weight:400">选填</small></span>
@@ -601,17 +603,17 @@
                 <div class="tdm-score-row" data-dim="scoreValues"></div>
               </div>
               <div class="tdm-feedback-section">
-                <label for="interestedPoints">约会中让您感兴趣的点</label>
+                <label for="interestedPoints">派对中让您感兴趣的点</label>
                 <textarea class="mq-input" id="interestedPoints" rows="2" maxlength="300" placeholder="选填"></textarea>
               </div>
               <div class="tdm-feedback-section">
-                <label for="concernPoints">约会中让您感到顾虑的点</label>
+                <label for="concernPoints">派对中让您感到顾虑的点</label>
                 <textarea class="mq-input" id="concernPoints" rows="2" maxlength="300" placeholder="选填"></textarea>
               </div>
             </div>
             <div class="tdm-feedback-toolbar">
               <button type="button" class="tdm-report-btn" data-report-from="date">举报</button>
-              <button type="button" class="mq-btn mq-btn-primary" id="btnSubmitDateFeedback" style="flex:1;min-height:44px">提交约会反馈</button>
+              <button type="button" class="mq-btn mq-btn-primary" id="btnSubmitDateFeedback" style="flex:1;min-height:44px">提交派对反馈</button>
             </div>
           </div>
           <div id="feedbackDone" class="hidden">
@@ -638,8 +640,8 @@
       </div>
       <div class="mq-card tdm-card" id="blockedCard" style="display:none">
         <div class="tdm-waiting">
-          <p class="tdm-blocked-card-title">匹配资格已暂停</p>
-          <p id="blockedText">您的匹配资格已暂停</p>
+          <p class="tdm-blocked-card-title">专场参与资格已暂停</p>
+          <p id="blockedText">您的专场参与资格已暂停</p>
           <p class="tdm-meta" id="blockedMeta"></p>
         </div>
       </div>
@@ -653,15 +655,15 @@
   <div class="tdm-modal-backdrop hidden" id="rejectModal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle">
     <div class="tdm-modal tdm-reject-modal">
       <h4 id="rejectModalTitle">请选择拒绝原因</h4>
-      <p>请如实选择，将影响本期配对及后续匹配安排</p>
+      <p>请如实选择，将影响本期配对及后续周五专场活动安排</p>
       <div class="tdm-reject-options">
         <button type="button" class="tdm-reject-option" data-reject-type="no_rematch">
-          <strong>不再匹配对方</strong>
+          <strong>不再安排与对方见面</strong>
           <span>以后不再与 TA 配对，后台将永久记录</span>
         </button>
         <button type="button" class="tdm-reject-option" data-reject-type="busy">
           <strong>有事无法赴约</strong>
-          <span>本期暂无法继续了解，不影响后续参与匹配</span>
+          <span>本期暂无法继续了解，不影响后续参与周五专场活动</span>
         </button>
       </div>
       <div class="tdm-modal-actions">
@@ -673,7 +675,7 @@
   <div class="tdm-modal-backdrop hidden" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
     <div class="tdm-modal">
       <h4 id="reportModalTitle">举报对方</h4>
-      <p>请描述具体情况，提交后进入投诉审核。恶意举报可能影响您的匹配资格。</p>
+      <p>请描述具体情况，提交后进入投诉审核。恶意举报可能影响您的参与资格。</p>
       <textarea class="mq-input" id="reportModalText" rows="4" maxlength="800" placeholder="请填写举报理由"></textarea>
       <div class="tdm-modal-actions">
         <button type="button" class="mq-btn mq-btn-ghost" id="btnReportCancel">取消</button>

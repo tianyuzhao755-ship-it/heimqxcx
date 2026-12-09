@@ -699,6 +699,8 @@ module.exports = {
   CHINA_REGIONS,
   CHINA_CITIES,
   HOMETOWN_CANONICAL,
+  CITY_TO_PROVINCE,
+  cityCoreName,
   normalizeChinaCity,
   normalizeChinaHometown,
   validateProfileCities,

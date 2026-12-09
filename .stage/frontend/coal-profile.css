@@ -1,0 +1,382 @@
+:root {
+  --coal-accent: #D9FF00;
+  --coal-bg: #0a0a0a;
+  --coal-card: #141416;
+  --coal-border: #2c2c2e;
+  --coal-text: #f2f2f2;
+  --coal-muted: #888;
+}
+
+.coal-profile-body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--coal-bg);
+  color: var(--coal-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.coal-profile-page {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px);
+  box-sizing: border-box;
+}
+
+.coal-profile-body .mq-member-nav {
+  margin-bottom: 12px;
+}
+
+.coal-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--coal-border);
+  margin-bottom: 16px;
+}
+
+.coal-profile-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.coal-back-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #1c1c1e;
+  color: #ccc;
+  text-decoration: none;
+  border: none;
+  font-size: 18px;
+}
+
+.coal-back-placeholder {
+  visibility: hidden;
+}
+
+.coal-offline {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.coal-login-card {
+  text-align: center;
+  background: linear-gradient(180deg, #18181b, #0a0a0a);
+  border: 1px solid var(--coal-border);
+  border-radius: 24px;
+  padding: 28px 20px;
+}
+
+.coal-mascot {
+  display: block;
+  margin: 0 auto 16px;
+}
+
+.coal-login-card h2 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.coal-login-hint {
+  font-size: 13px;
+  color: var(--coal-muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.coal-login-error {
+  margin-top: 12px;
+  color: #f87171;
+  font-size: 13px;
+}
+
+.coal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.coal-complete-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(28, 28, 30, 0.85);
+  border: 1px solid var(--coal-border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  font-size: 14px;
+  color: #ccc;
+}
+
+.coal-complete-banner strong {
+  font-size: 24px;
+  color: var(--coal-accent);
+}
+
+.coal-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--coal-muted);
+  margin-bottom: 8px;
+}
+
+.coal-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.coal-input,
+.coal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #1c1c1e;
+  border: 1px solid var(--coal-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+}
+
+.coal-input:focus,
+.coal-textarea:focus {
+  border-color: color-mix(in srgb, var(--coal-accent) 50%, #666);
+}
+
+.coal-textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.coal-age-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.coal-age-btn {
+  border: 1px solid var(--coal-border);
+  background: #1c1c1e;
+  color: #888;
+  border-radius: 12px;
+  padding: 10px 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coal-age-btn.active {
+  background: var(--coal-accent);
+  border-color: var(--coal-accent);
+  color: #0a0a0a;
+}
+
+.coal-color-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.coal-color-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.coal-color-dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-sizing: border-box;
+}
+
+.coal-color-item.active .coal-color-dot {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 0 0 6px var(--coal-accent);
+  transform: scale(1.05);
+}
+
+.coal-color-label {
+  font-size: 11px;
+  color: #888;
+  line-height: 1.2;
+}
+
+.coal-color-item.active .coal-color-label {
+  color: var(--coal-accent);
+  font-weight: 700;
+}
+
+.coal-btn-primary {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--coal-accent);
+  color: #0a0a0a;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.coal-btn-primary:disabled {
+  opacity: 0.6;
+}
+
+.coal-submit {
+  margin-top: 4px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--coal-accent) 25%, transparent);
+}
+
+.coal-form-msg {
+  text-align: center;
+  font-size: 13px;
+}
+
+.coal-form-msg.success {
+  color: #86efac;
+}
+
+.coal-form-msg.error {
+  color: #f87171;
+}
+
+/* Admin table */
+.mq-admin .coal-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mq-admin .coal-admin-toolbar .coal-input {
+  flex: 1 1 180px;
+}
+
+.mq-admin .btn-secondary {
+  background: #1c1c1e;
+  color: #f2f2f2;
+  border: 1px solid var(--coal-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mq-admin .btn-mini {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.mq-admin .btn-mini.danger {
+  color: #f87171;
+}
+
+.mq-admin .coal-admin-summary {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 10px;
+}
+
+.mq-admin .coal-admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--coal-border);
+  border-radius: 16px;
+  background: #121214;
+}
+
+.mq-admin .coal-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.mq-admin .coal-admin-table th,
+.mq-admin .coal-admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mq-admin .coal-admin-table th {
+  color: #888;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mq-admin .coal-admin-empty {
+  text-align: center;
+  color: #666;
+  padding: 28px !important;
+}
+
+.mq-admin .coal-admin-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mq-admin .coal-admin-theme i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.mq-admin .coal-admin-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mq-admin .coal-admin-editor {
+  margin-top: 16px;
+}
+
+.mq-admin .coal-admin-editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mq-admin .coal-admin-form .coal-field label {
+  color: #666;
+}
+
+.mq-admin .coal-input,
+.mq-admin .coal-textarea {
+  background: #fff;
+  color: #111;
+  border-color: #ddd;
+}
+
+.mq-admin .coal-age-btn {
+  background: #f4f4f4;
+  color: #666;
+}
+
+.mq-admin .coal-age-btn.active {
+  color: #0a0a0a;
+}
+
+.mq-admin .coal-btn-primary {
+  color: #0a0a0a;
+}

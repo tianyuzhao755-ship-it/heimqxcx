@@ -72,7 +72,7 @@ router.get("/users", async (req: Request, res: Response) => {
     const q = String(req.query.q || "").trim();
     let sql = `
       SELECT u.*,
-        (SELECT COUNT(*) FROM event_participants ep WHERE ep.user_id = u.id) AS events_joined,
+        (SELECT COUNT(*) FROM legacy_event_participants ep WHERE ep.user_id = u.id) AS events_joined,
         (SELECT COUNT(*) FROM matches m WHERE m.user_id = u.id AND m.status = 'accepted') AS matches_success
       FROM users u
     `;
@@ -105,7 +105,7 @@ router.get("/users/:id", async (req: Request, res: Response) => {
     }
     const statsResult = await query(
       `SELECT
-        (SELECT COUNT(*) FROM event_participants WHERE user_id = $1) AS events_joined,
+        (SELECT COUNT(*) FROM legacy_event_participants WHERE user_id = $1) AS events_joined,
         (SELECT COUNT(*) FROM matches WHERE user_id = $1 AND status = 'accepted') AS matches_success`,
       [id]
     );

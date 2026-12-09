@@ -1,4 +1,4 @@
-<view class="tab-page profile-page" style="{{pageStyle}}">
+<view class="tab-page profile-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-header page-header--tab" style="{{navStyle}}">
     <text class="page-header-title">我的</text>
   </view>
@@ -8,7 +8,7 @@
   <view class="profile-content">
     <view class="profile-hero">
       <view class="bind-banner" wx:if="{{needsPhone}}" catchtap="openBindModal">
-        <text class="bind-banner-text">📱 微信登录 / 注册，同步煤球会员资料</text>
+        <text class="bind-banner-text">📱 手机号快捷登录 / 注册，同步煤球会员资料</text>
         <text class="bind-banner-arrow">›</text>
       </view>
 
@@ -55,6 +55,46 @@
               <view class="fx-cozy-ripple r1" />
               <view class="fx-cozy-ripple r2" />
             </view>
+            <view class="fx-flame-field">
+              <view class="fx-flame-core" />
+              <view class="fx-flame-tongue" style="--i:0" />
+              <view class="fx-flame-tongue" style="--i:1" />
+              <view class="fx-flame-tongue" style="--i:2" />
+              <view class="fx-flame-tongue" style="--i:3" />
+              <view class="fx-flame-tongue" style="--i:4" />
+              <view class="fx-flame-tongue" style="--i:5" />
+              <view class="fx-flame-tongue" style="--i:6" />
+              <view class="fx-flame-tongue" style="--i:7" />
+              <view class="fx-flame-ember" style="--i:0" />
+              <view class="fx-flame-ember" style="--i:1" />
+              <view class="fx-flame-ember" style="--i:2" />
+              <view class="fx-flame-ember" style="--i:3" />
+              <view class="fx-flame-ember" style="--i:4" />
+              <view class="fx-flame-ember" style="--i:5" />
+            </view>
+            <view class="fx-radiance-field">
+              <view class="fx-radiance-bloom" />
+              <view class="fx-radiance-ring r1" />
+              <view class="fx-radiance-ring r2" />
+              <view class="fx-radiance-ray" style="--i:0" />
+              <view class="fx-radiance-ray" style="--i:1" />
+              <view class="fx-radiance-ray" style="--i:2" />
+              <view class="fx-radiance-ray" style="--i:3" />
+              <view class="fx-radiance-ray" style="--i:4" />
+              <view class="fx-radiance-ray" style="--i:5" />
+              <view class="fx-radiance-ray" style="--i:6" />
+              <view class="fx-radiance-ray" style="--i:7" />
+              <view class="fx-radiance-ray" style="--i:8" />
+              <view class="fx-radiance-ray" style="--i:9" />
+              <view class="fx-radiance-ray" style="--i:10" />
+              <view class="fx-radiance-ray" style="--i:11" />
+              <view class="fx-radiance-spark" style="--i:0" />
+              <view class="fx-radiance-spark" style="--i:1" />
+              <view class="fx-radiance-spark" style="--i:2" />
+              <view class="fx-radiance-spark" style="--i:3" />
+              <view class="fx-radiance-spark" style="--i:4" />
+              <view class="fx-radiance-spark" style="--i:5" />
+            </view>
             <view class="outer-glow-ring {{frameBurnPulse ? 'pulse' : ''}}">
               <view class="ring-halo-soft" />
             </view>
@@ -82,6 +122,7 @@
 
       <view class="profile-name-row" bindtap="goProfileEdit">
         <text class="profile-name">{{needsPhone ? '嘿！煤球君' : name}}</text>
+        <text wx:if="{{!needsPhone && memberNo}}" class="member-no-tag">#{{memberNo}}</text>
         <view class="level-badge">
           <text class="level-tag">Lv.{{coalLevel}}</text>
           <text class="level-title-short">{{levelEmoji}} {{levelTitleShort}}</text>
@@ -102,15 +143,24 @@
       </view>
 
       <view class="stats" wx:if="{{!needsPhone}}">
-        <view class="stat-item stat-item-single">
+        <view class="stat-item" bindtap="onEventsJoinedTap">
+          <text class="stat-num">{{stats.eventsJoined}}</text>
+          <text class="stat-label">参与活动</text>
+        </view>
+        <view class="stat-item border-x stat-item-focus">
+          <text class="stat-num text-accent">{{stats.peopleMet}}</text>
+          <text class="stat-label">认识的人</text>
+        </view>
+        <view class="stat-item">
           <text class="stat-num">{{stats.matchesSuccess}}</text>
-          <text class="text-muted text-small">匹配成功</text>
+          <text class="stat-label">煤球派对</text>
         </view>
       </view>
+
     </view>
 
-    <view class="profile-body">
-      <view class="menu-section">
+    <scroll-view scroll-y class="profile-body" enable-back-to-top>
+      <view class="menu-section menu-section--compact">
         <text class="menu-section-title">我的服务</text>
         <view class="menu-card">
           <view class="menu-row menu-row-highlight" bindtap="goProfileEdit">
@@ -119,9 +169,46 @@
             </view>
             <view class="menu-row-body">
               <text class="menu-row-title">资料完善度</text>
-              <text class="menu-row-desc">完善资料，匹配与活动推荐更准</text>
+              <text class="menu-row-desc">完善资料，专场与活动推荐更贴你</text>
             </view>
             <text class="menu-row-extra text-accent">{{profileCompleteRate}}%</text>
+            <text class="menu-row-arrow">›</text>
+          </view>
+
+          <view class="menu-divider" />
+
+          <view class="menu-row menu-row-skin">
+            <view class="menu-icon-wrap">
+              <view class="menu-icon menu-icon-skin" />
+            </view>
+            <view class="menu-row-body">
+              <text class="menu-row-title">界面主题</text>
+              <text class="menu-row-desc">毛绒金 / 经典黑，随时切换</text>
+            </view>
+            <view class="skin-switch" catchtap="noop">
+              <view
+                class="skin-switch-opt {{uiTheme === 'yellow' ? 'active' : ''}}"
+                data-skin="yellow"
+                catchtap="onSelectUiTheme"
+              >金</view>
+              <view
+                class="skin-switch-opt {{uiTheme === 'dark' ? 'active' : ''}}"
+                data-skin="dark"
+                catchtap="onSelectUiTheme"
+              >黑</view>
+            </view>
+          </view>
+
+          <view class="menu-divider" />
+
+          <view class="menu-row" bindtap="goMyActivities">
+            <view class="menu-icon-wrap">
+              <view class="menu-icon menu-icon-calendar" />
+            </view>
+            <view class="menu-row-body">
+              <text class="menu-row-title">我的活动</text>
+              <text class="menu-row-desc">查看已报名的活动</text>
+            </view>
             <text class="menu-row-arrow">›</text>
           </view>
 
@@ -140,12 +227,15 @@
           </view>
         </view>
       </view>
-    </view>
+
+      <view class="profile-body-spacer" />
+    </scroll-view>
   </view>
 
   <view
     wx:if="{{glowSheetVisible}}"
     class="glow-sheet-mask {{glowSheetAnim}}"
+    style="{{pageStyle}}"
     catchtap="closeGlowSheet"
     catchtouchmove="noop"
   >
@@ -178,6 +268,7 @@
   <view
     wx:if="{{logoutSheetVisible}}"
     class="logout-sheet-mask {{logoutSheetAnim}}"
+    style="{{pageStyle}}"
     catchtap="closeLogoutSheet"
     catchtouchmove="noop"
   >

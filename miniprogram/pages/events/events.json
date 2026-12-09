@@ -1,5 +1,7 @@
 {
   "navigationStyle": "custom",
   "enablePullDownRefresh": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "activity-entry-sheet": "/components/activity-entry-sheet/activity-entry-sheet"
+  }
 }

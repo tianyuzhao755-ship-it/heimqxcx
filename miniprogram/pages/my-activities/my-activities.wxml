@@ -1,22 +1,9 @@
-<view class="my-activities-page" style="{{pageStyle}}">
+<view class="my-activities-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-top-fixed">
     <view class="page-header" style="{{navStyle}}">
       <view class="icon-btn" bindtap="goBack">←</view>
       <text class="page-header-title">我的活动</text>
       <view class="icon-btn placeholder" />
-    </view>
-
-    <view class="activity-tabs">
-      <view
-        class="activity-tab {{activeTab === 'published' ? 'active' : ''}}"
-        data-tab="published"
-        bindtap="switchTab"
-      >我发起的</view>
-      <view
-        class="activity-tab {{activeTab === 'joined' ? 'active' : ''}}"
-        data-tab="joined"
-        bindtap="switchTab"
-      >我参加的</view>
     </view>
   </view>
 
@@ -25,49 +12,10 @@
       <text class="text-muted">加载中…</text>
     </view>
 
-    <view wx:elif="{{activeTab === 'published' && published.length === 0}}" class="empty-state">
-      <text class="empty-title">还没有发起的活动</text>
-      <text class="text-muted text-small">去活动页发起一场自己的局吧</text>
-      <view class="empty-btn" bindtap="goBrowse">浏览活动</view>
-    </view>
-
-    <view wx:elif="{{activeTab === 'joined' && joined.length === 0}}" class="empty-state">
+    <view wx:elif="{{joined.length === 0}}" class="empty-state">
       <text class="empty-title">还没有参加的活动</text>
       <text class="text-muted text-small">去活动页看看感兴趣的局</text>
       <view class="empty-btn" bindtap="goBrowse">浏览活动</view>
-    </view>
-
-    <view wx:elif="{{activeTab === 'published'}}" class="activities-list">
-      <view class="activity-card {{item.phase === 'ongoing' ? 'ongoing' : ''}}" wx:for="{{published}}" wx:key="activityId">
-        <view class="activity-main" bindtap="openDetail" data-id="{{item.activityId}}" data-type="published">
-          <view class="activity-cover-wrap">
-            <image class="activity-cover" src="{{item.image}}" mode="aspectFill" binderror="onCoverError" data-id="{{item.activityId}}" data-type="published" />
-            <view class="activity-cover-mask" />
-            <text class="activity-category-tag">{{item.category}}</text>
-            <text class="activity-status-tag {{item.phase === 'pending_review' ? 'review' : ''}} {{item.phase === 'ongoing' ? 'ongoing' : ''}}">{{item.statusLabel}}</text>
-          </view>
-          <view class="activity-info">
-            <text class="activity-title">{{item.title}}</text>
-            <text class="activity-meta">📅 {{item.date}}</text>
-            <text class="activity-meta">📍 {{item.locationDisplay || item.location || '待定'}}</text>
-            <text class="activity-meta">👥 {{item.capacity}}</text>
-          </view>
-        </view>
-        <view wx:if="{{item.canEdit || item.canCancelActivity}}" class="activity-actions row-actions">
-          <view
-            wx:if="{{item.canEdit}}"
-            class="edit-btn"
-            data-id="{{item.activityId}}"
-            catchtap="goEdit"
-          >编辑活动</view>
-          <view
-            wx:if="{{item.canCancelActivity}}"
-            class="cancel-btn"
-            data-id="{{item.activityId}}"
-            catchtap="cancelPublished"
-          >取消活动</view>
-        </view>
-      </view>
     </view>
 
     <view wx:else class="activities-list">
@@ -77,7 +25,7 @@
             <image class="activity-cover" src="{{item.image}}" mode="aspectFill" binderror="onCoverError" data-id="{{item.activityId}}" data-type="joined" />
             <view class="activity-cover-mask" />
             <text class="activity-category-tag">{{item.category}}</text>
-            <text class="activity-status-tag joined">已报名</text>
+            <text class="activity-status-tag {{item.pendingPayment ? 'pending' : 'joined'}}">{{item.pendingPayment ? '待确认' : '已报名'}}</text>
           </view>
           <view class="activity-info">
             <text class="activity-title">{{item.title}}</text>

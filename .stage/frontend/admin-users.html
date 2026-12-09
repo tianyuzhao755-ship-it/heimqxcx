@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>账号管理 · 管理后台</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="member.css?v=20260709-rbac-v4">
+  <script src="admin-build.js"></script>
+  <script src="admin-embed.js" data-admin-page="admin-users"></script>
+</head>
+<body class="mq-admin" data-admin-page="admin-users">
+  <main class="mq-admin-body mq-admin-users-page">
+    <header class="mq-admin-users-head">
+      <div>
+        <h1>账号管理</h1>
+        <p class="hint">创建后台账号，分配角色与数据范围</p>
+      </div>
+      <button type="button" class="btn-primary" id="btnOpenCreateUser">+ 新增用户</button>
+    </header>
+
+    <section class="mq-card mq-admin-users-card">
+      <div id="userTableWrap"><p class="hint">加载中…</p></div>
+    </section>
+
+    <section class="mq-card mq-admin-audit-card">
+      <div class="mq-admin-audit-head">
+        <div>
+          <h2>操作审计</h2>
+          <p class="hint">默认每页 10 条，可按账号 / 操作类型 / 资源筛选</p>
+        </div>
+      </div>
+      <div class="mq-admin-audit-toolbar">
+        <input type="search" id="auditSearch" class="mq-input mq-admin-audit-search" placeholder="搜账号、操作、资源…" autocomplete="off">
+        <select id="auditActionFilter" class="mq-input mq-admin-audit-action" aria-label="操作类型">
+          <option value="">全部操作</option>
+          <option value="login_success">登录成功</option>
+          <option value="login_failed">登录失败</option>
+          <option value="change_password">修改密码</option>
+          <option value="change_admin_pin">修改 PIN</option>
+          <option value="create_admin_user">创建账号</option>
+          <option value="update_admin_user">更新账号</option>
+          <option value="purge_member">永久删除会员</option>
+        </select>
+        <button type="button" class="btn-primary mq-btn-sm" id="auditSearchBtn">查询</button>
+        <button type="button" class="btn-secondary mq-btn-sm" id="auditClearBtn">重置</button>
+      </div>
+      <div id="auditLogWrap"><p class="hint">加载中…</p></div>
+      <div class="mq-admin-audit-pager hidden" id="auditPager" aria-label="审计分页"></div>
+    </section>
+  </main>
+
+  <div class="mq-admin-user-modal-backdrop hidden" id="userModalBackdrop" aria-hidden="true"></div>
+  <div class="mq-admin-user-modal hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="mq-admin-user-modal-head">
+      <h2 id="userModalTitle">新增用户</h2>
+      <button type="button" class="mq-drawer-close" id="userModalClose" aria-label="关闭">✕</button>
+    </div>
+    <form id="userModalForm" class="mq-admin-user-modal-body">
+      <input type="hidden" id="editAdminId" value="">
+      <div class="mq-field" id="fieldUsername">
+        <label class="mq-label" for="modalUsername">登录账号</label>
+        <input type="text" id="modalUsername" class="mq-input" autocomplete="off" placeholder="英文或数字，用于登录">
+      </div>
+      <div class="mq-field">
+        <label class="mq-label" for="modalDisplayName">显示名称</label>
+        <input type="text" id="modalDisplayName" class="mq-input" autocomplete="off" placeholder="如：前台小王">
+      </div>
+      <div class="mq-field hidden" id="fieldStatus">
+        <label class="mq-label" for="modalStatus">状态</label>
+        <select id="modalStatus" class="mq-input">
+          <option value="active">正常</option>
+          <option value="disabled">已停用</option>
+        </select>
+      </div>
+      <div class="mq-field">
+        <label class="mq-label" for="modalPassword" id="modalPasswordLabel">初始密码</label>
+        <input type="password" id="modalPassword" class="mq-input" autocomplete="new-password" placeholder="至少 8 位，含字母和数字">
+        <p class="hint mq-field-hint" id="modalPasswordHint"></p>
+      </div>
+
+      <div class="mq-admin-perm-section" id="permSection">
+        <div class="mq-field">
+          <span class="mq-label">分配角色</span>
+          <div id="rbacRolesWrap" class="mq-rbac-role-list"><p class="hint">加载角色…</p></div>
+          <p class="hint mq-field-hint">可多选；菜单可见范围由角色决定</p>
+        </div>
+        <div class="mq-field">
+          <span class="mq-label">会员数据范围</span>
+          <div class="mq-admin-scope-row" id="memberScopeRow">
+            <label class="mq-admin-scope-opt"><input type="radio" name="memberScope" value="all"> 全部会员</label>
+            <label class="mq-admin-scope-opt"><input type="radio" name="memberScope" value="own"> 仅自己录入的会员</label>
+          </div>
+        </div>
+      </div>
+
+      <p class="error" id="userModalError"></p>
+      <div class="mq-admin-user-modal-foot">
+        <button type="button" class="btn-secondary" id="userModalCancel">取消</button>
+        <button type="submit" class="btn-primary" id="userModalSubmit">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="admin-auth-session.js"></script>
+  <script src="admin-session-restore.js"></script>
+  <script src="api.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js?v=20260709-rbac-v4"></script>
+  <script src="admin-permissions.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="admin-users.js?v=20260709-rbac-v4"></script>
+</body>
+</html>

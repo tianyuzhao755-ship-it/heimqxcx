@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   const SLOGANS = [
     '三观契合、生活方式契合 —— 煤球最看重这些',
     '先同频，再心动；条件只是基础门槛',
@@ -89,7 +89,11 @@
   function isValidBirthYearMonth(year, month) {
     const y = parseBirthYearNum(year);
     const m = parseInt(month, 10);
-    return !!(y && m >= 1 && m <= 12);
+    if (!y || !(m >= 1 && m <= 12)) return false;
+    const nowY = new Date().getFullYear();
+    const minYear = nowY - BIRTH_AGE_MAX;
+    const maxYear = nowY - BIRTH_AGE_MIN;
+    return y >= minYear && y <= maxYear;
   }
 
   function sanitizeBirthNumericInput(el, maxLen) {
@@ -134,6 +138,8 @@
     step3: [
       ['occupation', '请填写职业'],
       ['income', '请选择年收入区间'],
+      ['workPace', '请选择工作节奏'],
+      ['careerLovePriority', '请选择事业与感情优先级'],
       ['marital', '请选择婚姻状况'],
     ],
     step4: [
@@ -148,14 +154,94 @@
       ['petAttitude', '请选择宠物态度'],
       ['socialHabit', '请选择社交习惯'],
     ],
-    step6: [
-      ['acceptLongDistance', '请选择是否接受异地'],
-      ['marriagePlan', '请填写长期关系计划'],
-      ['wantChildren', '请选择关于孩子的意愿'],
-      ['familyBoundary', '请选择家庭边界'],
-      ['moneyStyle', '请选择金钱安排'],
-    ],
+    step6: [],
   };
+
+  const SEEKING_FIELD_MSG = {
+    loveExperience: '请选择恋爱经历',
+    sincerityStyle: '请选择对真诚相处的期待',
+    communicationPace: '请选择沟通与相处节奏',
+    acceptLongDistance: '请选择是否接受异地',
+    marriagePlan: '请填写长期关系计划',
+    wantChildren: '请选择关于孩子的意愿',
+    familyBoundary: '请选择家庭边界',
+    moneyStyle: '请选择金钱安排',
+  };
+
+  function currentSeekingType() {
+    return val('seekingType');
+  }
+
+  function applySeekingModeUI() {
+    const SM = window.SeekingMode;
+    if (!SM) return;
+    const seeking = currentSeekingType();
+    const vis = SM.getVisibility(seeking);
+    const meta = SM.getSeekingMeta(seeking);
+    const hintEl = document.getElementById('seekingModeHint');
+    if (hintEl) {
+      hintEl.textContent = seeking
+        ? meta.hint
+        : '选好频率后，后面的问题会按你的目标自动展开或收起。';
+    }
+
+    document.querySelectorAll('[data-seek-group]').forEach((el) => {
+      const group = el.getAttribute('data-seek-group');
+      const show = !group || vis[group] !== false;
+      el.classList.toggle('mq-seek-hidden', !show);
+      el.querySelectorAll('input, select, textarea').forEach((input) => {
+        if (!show) {
+          input.removeAttribute('required');
+          return;
+        }
+        const id = input.id;
+        if (id && SM.isFieldRequired(seeking, id)) {
+          input.setAttribute('required', 'required');
+        } else {
+          input.removeAttribute('required');
+        }
+      });
+    });
+
+    const labels = SM.getPlanLabels(seeking);
+    const setLabel = (id, text) => {
+      const node = document.getElementById(id);
+      if (node && text) node.textContent = text;
+    };
+    setLabel('labelAcceptLongDistance', labels.acceptLongDistance);
+    setLabel('labelMarriagePlan', labels.marriagePlan);
+    setLabel('labelCommunicationPace', labels.communicationPace);
+  }
+
+  function validateSeekingDrivenFields(stepId) {
+    const SM = window.SeekingMode;
+    if (!SM) return '';
+    const seeking = currentSeekingType();
+    const step4Fields = ['loveExperience', 'sincerityStyle'];
+    const step6Fields = [
+      'communicationPace',
+      'acceptLongDistance',
+      'marriagePlan',
+      'wantChildren',
+      'familyBoundary',
+      'moneyStyle',
+    ];
+    const fields = stepId === 'step4' ? step4Fields : stepId === 'step6' ? step6Fields : [];
+    for (let i = 0; i < fields.length; i++) {
+      const id = fields[i];
+      if (!SM.isFieldRequired(seeking, id)) continue;
+      if (!val(id)) return SEEKING_FIELD_MSG[id] || ('请完善：' + id);
+    }
+    if (stepId === 'step6') {
+      if (SM.isFieldRequired(seeking, 'loveLanguage') && selectedLoveLanguages.size !== TAG_LIMITS.loveLanguage) {
+        return `请选择 ${TAG_LIMITS.loveLanguage} 种情感表达方式`;
+      }
+      if (SM.isFieldRequired(seeking, 'conflictStyle') && selectedConflictStyles.size !== TAG_LIMITS.conflictStyle) {
+        return `请选择 ${TAG_LIMITS.conflictStyle} 种冲突处理方式`;
+      }
+    }
+    return '';
+  }
 
   function getCityStepIndex() {
     return STEPS.findIndex((s) => s.id === 'step2');
@@ -758,12 +844,15 @@
 
   const BIRTH_ITEM_H = 44;
   const BIRTH_LIST_MAX_H = 264;
-  const BIRTH_YEAR_MIN = 1950;
+  const BIRTH_AGE_MIN = 18;
+  const BIRTH_AGE_MAX = 41;
 
   function buildBirthYearOptions() {
-    const max = new Date().getFullYear();
+    const nowY = new Date().getFullYear();
+    const maxYear = nowY - BIRTH_AGE_MIN;
+    const minYear = nowY - BIRTH_AGE_MAX;
     const out = [];
-    for (let y = max; y >= BIRTH_YEAR_MIN; y -= 1) {
+    for (let y = maxYear; y >= minYear; y -= 1) {
       out.push({ value: String(y), label: String(y) });
     }
     return out;
@@ -1555,7 +1644,9 @@
     if (!y && !m) return '请填写出生日期';
     if (!y) return '请填写出生年份';
     if (!m) return '请填写出生月份';
-    if (!isValidBirthYearMonth(y, m)) return '请填写有效的出生年月（月份为 1～12）';
+    if (!isValidBirthYearMonth(y, m)) {
+      return `请填写 ${BIRTH_AGE_MIN}～${BIRTH_AGE_MAX} 岁对应的有效出生年月`;
+    }
     return null;
   }
 
@@ -1821,20 +1912,14 @@
     }
     const requiredErr = validateRequiredFieldsForStep(stepId);
     if (requiredErr) return requiredErr;
+    const seekingErr = validateSeekingDrivenFields(stepId);
+    if (seekingErr) return seekingErr;
     if (stepId === 'step5' && photoCount() < 1) {
       return '请上传至少 1 张本人生活照';
     }
     if (n === getCityStepIndex()) {
       const cityErr = validateCityFields();
       if (cityErr) return cityErr;
-    }
-    if (stepId === 'step6') {
-      if (selectedLoveLanguages.size !== TAG_LIMITS.loveLanguage) {
-        return `请选择 ${TAG_LIMITS.loveLanguage} 种情感表达方式`;
-      }
-      if (selectedConflictStyles.size !== TAG_LIMITS.conflictStyle) {
-        return `请选择 ${TAG_LIMITS.conflictStyle} 种冲突处理方式`;
-      }
     }
     if (n === STEPS.length - 1) {
       syncPartnerAgeHidden();
@@ -1921,6 +2006,9 @@
       occupation: val('occupation'),
       industry: val('industry'),
       income: val('income'),
+      workPace: val('workPace'),
+      careerLovePriority: val('careerLovePriority'),
+      nearTermFocus: val('nearTermFocus'),
       marital: val('marital'),
       children: val('children'),
       housing: val('housing'),
@@ -1935,12 +2023,21 @@
       mbti: val('mbti'),
       personalityTags: [...selectedTags],
       personalityDesc: val('personalityDesc'),
+      feelsLovedDesc: val('feelsLovedDesc'),
+      feelsInsecureDesc: val('feelsInsecureDesc'),
+      loveExperience: val('loveExperience'),
+      sincerityStyle: val('sincerityStyle'),
+      relationshipInsight: val('relationshipInsight'),
+      idealRelationship: val('idealRelationship'),
       hobbies: collectHobbiesValue(),
       loveLanguage: joinDelimitedValue([...selectedLoveLanguages]),
       conflictStyle: joinDelimitedValue([...selectedConflictStyles]),
+      communicationPace: val('communicationPace'),
       familyBoundary: val('familyBoundary'),
       moneyStyle: val('moneyStyle'),
-      seekingType: val('seekingType'),
+      seekingType: window.SeekingMode
+        ? window.SeekingMode.canonicalizeSeekingType(val('seekingType'))
+        : val('seekingType'),
       acceptLongDistance: val('acceptLongDistance'),
       ageRange: buildAgeRangeText(partnerPrefs.ageMin, partnerPrefs.ageMax),
       marriagePlan: val('marriagePlan'),
@@ -2000,6 +2097,9 @@
     setVal('occupation', p.occupation);
     setSelectVal('industry', p.industry);
     setVal('income', p.income);
+    setSelectVal('workPace', p.workPace);
+    setSelectVal('careerLovePriority', p.careerLovePriority);
+    setSelectVal('nearTermFocus', p.nearTermFocus);
     setVal('marital', p.marital);
     setSelectVal('children', p.children);
     setVal('housing', p.housing);
@@ -2013,12 +2113,22 @@
     setSelectVal('socialHabit', p.socialHabit);
     setSelectVal('mbti', p.mbti);
     setVal('personalityDesc', v.personalityDesc);
+    setVal('feelsLovedDesc', v.feelsLovedDesc);
+    setVal('feelsInsecureDesc', v.feelsInsecureDesc);
+    setSelectVal('loveExperience', v.loveExperience);
+    setSelectVal('sincerityStyle', v.sincerityStyle);
+    setVal('relationshipInsight', v.relationshipInsight);
+    setVal('idealRelationship', v.idealRelationship);
     fillHobbiesFromString(v.hobbies);
     fillLoveLanguageFromValue(v.loveLanguage);
     fillConflictStyleFromValue(v.conflictStyle);
+    setSelectVal('communicationPace', v.communicationPace);
     setSelectVal('familyBoundary', v.familyBoundary);
     setSelectVal('moneyStyle', v.moneyStyle);
-    setVal('seekingType', m.seekingType);
+    setVal('seekingType', window.SeekingMode
+      ? window.SeekingMode.canonicalizeSeekingType(m.seekingType)
+      : m.seekingType);
+    applySeekingModeUI();
     setVal('acceptLongDistance', m.acceptLongDistance);
     setVal('marriagePlan', m.marriagePlan);
     setVal('wantChildren', m.wantChildren);
@@ -2397,6 +2507,8 @@
     initPartnerPrefsValidation();
     initPartnerRangePrefs();
     document.getElementById('gender')?.addEventListener('change', refreshAppearancePrefGrid);
+    document.getElementById('seekingType')?.addEventListener('change', applySeekingModeUI);
+    applySeekingModeUI();
     renderPhotoGrid();
     showStep(0);
     showOfflineBanner();

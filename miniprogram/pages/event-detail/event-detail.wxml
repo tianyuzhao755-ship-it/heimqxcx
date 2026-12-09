@@ -1,8 +1,7 @@
-<view class="detail-page" style="{{pageStyle}}">
+<view class="detail-page {{isHistory ? 'is-history' : 'is-live'}}" style="{{pageStyle}}">
   <view class="page-header detail-header" style="{{navStyle}}">
     <view class="icon-btn" bindtap="goBack">←</view>
-    <text class="page-header-title">活动详情</text>
-    <view class="icon-btn" bindtap="onShare">↗</view>
+    <text class="page-header-title">{{isHistory ? '精彩回顾' : '活动详情'}}</text>
   </view>
 
   <view wx:if="{{loading}}" class="detail-loading">
@@ -15,45 +14,77 @@
   </view>
 
   <block wx:else>
-    <swiper
-      wx:if="{{activity.imageUrls.length}}"
-      class="detail-gallery"
-      indicator-dots
-      circular
-      autoplay="{{false}}"
+    <scroll-view
+      scroll-y
+      class="detail-scroll"
+      enhanced
+      show-scrollbar="{{false}}"
+      bindscroll="onDetailScroll"
     >
-      <swiper-item wx:for="{{activity.imageUrls}}" wx:for-index="slideIndex" wx:key="slideIndex">
-        <image class="detail-cover" src="{{item}}" mode="aspectFill" bindtap="previewImages" data-index="{{slideIndex}}" />
-      </swiper-item>
-    </swiper>
-    <image wx:else class="detail-cover solo" src="{{activity.image}}" mode="aspectFill" />
+      <!-- 封面：随内容一起上滑 -->
+      <swiper
+        wx:if="{{activity.imageUrls.length}}"
+        id="detailCover"
+        class="detail-gallery"
+        indicator-dots
+        circular
+        autoplay="{{false}}"
+      >
+        <swiper-item wx:for="{{activity.imageUrls}}" wx:for-index="slideIndex" wx:key="slideIndex">
+          <image class="detail-cover" src="{{item}}" mode="aspectFill" bindtap="previewImages" data-index="{{slideIndex}}" />
+        </swiper-item>
+      </swiper>
+      <image wx:else id="detailCover" class="detail-cover solo" src="{{activity.image}}" mode="aspectFill" />
 
-    <view class="detail-tabs">
-      <view
-        class="detail-tab {{activeTab === 'info' ? 'active' : ''}}"
-        data-tab="info"
-        bindtap="switchTab"
-      >详情</view>
-      <view
-        class="detail-tab {{activeTab === 'album' ? 'active' : ''}}"
-        data-tab="album"
-        bindtap="switchTab"
-      >影集 {{albumCount ? albumCount : ''}}</view>
-    </view>
+      <!-- 页签栏：上滑到此处后吸顶固定 -->
+      <view class="detail-tabs {{tabsStuck ? 'stuck' : ''}}">
+        <view
+          class="detail-tab {{activeTab === 'info' ? 'active' : ''}}"
+          data-tab="info"
+          bindtap="switchTab"
+        >{{isHistory ? '回顾' : '详情'}}</view>
+        <view
+          wx:if="{{isVoteActivity && isLive}}"
+          class="detail-tab {{activeTab === 'vote' ? 'active' : ''}}"
+          data-tab="vote"
+          bindtap="switchTab"
+        >
+          <text class="detail-tab-label">投票{{vote.totalVoters ? ' ' + vote.totalVoters : ''}}</text>
+          <view wx:if="{{voteDirty}}" class="detail-tab-dot" />
+        </view>
+        <view
+          class="detail-tab {{activeTab === 'album' ? 'active' : ''}}"
+          data-tab="album"
+          bindtap="switchTab"
+        >活动瞬间 {{albumCount ? albumCount : ''}}</view>
+      </view>
 
-    <scroll-view scroll-y class="detail-scroll" enhanced show-scrollbar="{{false}}">
-      <!-- 详情 -->
+      <!-- 详情 / 回顾 -->
       <view wx:if="{{activeTab === 'info'}}" class="detail-panel">
         <view class="detail-tags">
           <text class="detail-tag">{{activity.category}}</text>
-          <text class="detail-tag status">{{activity.statusLabel}}</text>
-          <text wx:if="{{activity.isOwner}}" class="detail-tag joined">我发布的</text>
-          <text wx:elif="{{activity.joined}}" class="detail-tag joined">已报名</text>
-          <text wx:if="{{activity.isFull}}" class="detail-tag full">已满员</text>
+          <text class="detail-tag {{isHistory ? 'history' : 'live'}}">{{isHistory ? '精彩回顾' : '现场进行中'}}</text>
+          <text wx:if="{{isVoteActivity}}" class="detail-tag method">{{activity.participationLabel || '投票活动'}}</text>
+          <text wx:if="{{activity.isOwner}}" class="detail-tag owner">我发起</text>
         </view>
         <text class="detail-title">{{activity.title}}</text>
 
-        <view
+        <view wx:if="{{isHistory}}" class="recap-stats">
+          <view class="recap-stat">
+            <text class="recap-stat-num">{{activity.participantCount || 0}}</text>
+            <text class="recap-stat-label">现场参与</text>
+          </view>
+          <view class="recap-stat">
+            <text class="recap-stat-num">{{vote.totalVoters || 0}}</text>
+            <text class="recap-stat-label">参与投票</text>
+          </view>
+          <view class="recap-stat">
+            <text class="recap-stat-num">{{albumCount || 0}}</text>
+            <text class="recap-stat-label">活动瞬间</text>
+          </view>
+        </view>
+
+        <!-- <view
           wx:if="{{activity.creatorName}}"
           class="host-card"
           bindtap="goHost"
@@ -61,12 +92,12 @@
           <view class="host-avatar">主</view>
           <view class="host-info">
             <text class="host-name">{{activity.creatorName}}</text>
-            <text class="host-sub text-muted text-small">活动主理人</text>
+            <text class="host-sub text-muted text-small">{{isHistory ? '本场主理人' : '现场主理人'}}</text>
           </view>
           <view class="host-side">
             <text class="host-arrow">›</text>
           </view>
-        </view>
+        </view> -->
 
         <view class="info-rows">
           <text class="info-row">📅 {{activity.dateRange}}</text>
@@ -74,66 +105,73 @@
             wx:if="{{activity.hasMap}}"
             class="info-row location-link"
             bindtap="openMapNavigation"
-          >📍 {{activity.locationDisplay}}<text wx:if="{{activity.distanceText}}"> · {{activity.distanceText}}</text> · 导航</text>
+          >📍 {{activity.locationDisplay}} · 导航</text>
           <text wx:else class="info-row">📍 {{activity.locationDisplay || '待定'}}</text>
-          <text class="info-row">👥 {{activity.capacity}}</text>
+          <text class="info-row">👥 {{activity.participantCount || 0}} 人参与{{isLive ? ' · 现场' : ''}}</text>
         </view>
 
-        <view wx:if="{{registrationGroups.length}}" class="group-status-section">
-          <view class="group-status-head">
-            <text class="group-status-title">报名情况</text>
-            <text class="group-status-total text-muted text-small">{{activity.registrationCount || 0}} 人已报</text>
+        <view wx:if="{{isLive && activity.entryCode}}" class="entry-code-card">
+          <view class="entry-code-main">
+            <text class="entry-code-label">现场码 · 出示给参与者</text>
+            <text class="entry-code-value">{{activity.entryCode}}</text>
           </view>
-          <text wx:if="{{participantsError}}" class="group-members-error text-muted text-small">{{participantsError}}</text>
-          <view class="group-status-list">
-            <view
-              class="group-status-card {{item.isFull ? 'full' : ''}}"
-              wx:for="{{registrationGroups}}"
-              wx:key="id"
-            >
-              <view class="group-status-row">
-                <view class="group-status-main">
-                  <text class="group-status-name">{{item.name}}</text>
-                </view>
-                <view class="group-status-side">
-                  <text class="group-status-count">{{item.quotaLabel}}</text>
-                  <text class="group-status-remain {{item.isFull ? 'full' : ''}}">{{item.remainingText}}</text>
-                </view>
-              </view>
+          <view class="entry-code-copy" bindtap="copyEntryCode">复制</view>
+        </view>
 
-              <view wx:if="{{participantsLoading && !item.members.length}}" class="group-members-loading text-muted text-small">加载中…</view>
-              <view wx:else class="group-members-grid">
-                <view
-                  class="participant-item"
-                  wx:for="{{item.members}}"
-                  wx:for-item="member"
-                  wx:key="key"
-                  data-member-id="{{member.memberId}}"
-                  data-phone="{{member.phone}}"
-                  data-preview="{{member.previewOnly}}"
-                  bindtap="openParticipantProfile"
-                >
-                  <view class="participant-avatar-wrap">
-                    <image class="participant-avatar" src="{{member.avatar}}" mode="aspectFill" />
-                    <view wx:if="{{activity.canViewCheckInStatus && member.checkedIn}}" class="participant-check">✓</view>
-                  </view>
-                  <text class="participant-name">{{member.name}}</text>
-                  <text wx:if="{{member.isSelf}}" class="participant-self">我</text>
-                </view>
-                <view
-                  wx:for="{{item.emptySlots}}"
-                  wx:for-item="slot"
-                  wx:key="*this"
-                  class="group-empty-slot"
-                >
-                  <text class="group-empty-plus">+</text>
-                </view>
+        <view wx:if="{{activity.description}}" class="detail-desc-block">
+          <text class="section-title">{{isHistory ? '活动回顾' : '活动介绍'}}</text>
+          <text class="detail-desc">{{activity.description}}</text>
+        </view>
+
+        <view wx:if="{{isHistory && vote.options.length}}" class="recap-vote">
+          <view class="section-head">
+            <text class="section-title">{{vote.title || '当时的现场投票'}}</text>
+            <text class="section-side">{{vote.totalVoters || 0}} 人参与</text>
+          </view>
+          <text wx:if="{{vote.description}}" class="recap-vote-desc">{{vote.description}}</text>
+          <view class="recap-vote-options">
+            <view
+              wx:for="{{vote.options}}"
+              wx:key="id"
+              class="recap-vote-option {{item.selected ? 'selected' : ''}}"
+            >
+              <view class="recap-vote-row">
+                <text class="recap-vote-text">{{item.text}}</text>
+                <text class="recap-vote-count">{{item.count || 0}} 票 · {{item.percent || 0}}%</text>
+              </view>
+              <view class="recap-vote-bar">
+                <view class="recap-vote-fill" style="width:{{item.percent || 0}}%"></view>
               </view>
             </view>
           </view>
         </view>
 
-        <text wx:if="{{activity.description}}" class="detail-desc">{{activity.description}}</text>
+        <view wx:if="{{isLive && isVoteActivity}}" class="live-vote-entry" bindtap="goVoteTab">
+          <view class="live-vote-entry-main">
+            <text class="live-vote-kicker">现场投票</text>
+            <text class="live-vote-title">{{vote.title || '本场投票'}}</text>
+            <text class="live-vote-sub">{{vote.totalVoters || 0}} 人已投{{isEntered ? ' · 点击参与' : ' · 需现场码'}}</text>
+          </view>
+          <text class="live-vote-arrow">›</text>
+        </view>
+
+        <view wx:if="{{isHistory && albumList.length}}" class="recap-album">
+          <view class="section-head">
+            <text class="section-title">活动瞬间</text>
+            <text class="section-side" bindtap="goAlbumTab">全部 {{albumCount}} 张 ›</text>
+          </view>
+          <view class="recap-album-grid">
+            <image
+              wx:for="{{albumPreview}}"
+              wx:key="id"
+              class="recap-album-photo"
+              src="{{item.url}}"
+              mode="aspectFill"
+              bindtap="previewAlbum"
+              data-index="{{index}}"
+            />
+          </view>
+        </view>
 
         <map
           wx:if="{{activity.hasMap}}"
@@ -142,7 +180,6 @@
           longitude="{{activity.longitude}}"
           markers="{{activity.mapMarkers}}"
           scale="15"
-          show-location="{{locationReady}}"
           enable-scroll="{{false}}"
           enable-zoom="{{false}}"
           bindtap="openMapNavigation"
@@ -153,15 +190,95 @@
         </view>
       </view>
 
-      <!-- 影集 -->
+      <!-- 现场投票 -->
+      <view wx:elif="{{activeTab === 'vote'}}" class="detail-panel">
+        <view wx:if="{{!isEntered}}" class="vote-lock">
+          <text class="vote-lock-icon">🔒</text>
+          <text class="vote-lock-title">输入现场码后参与投票</text>
+          <text class="vote-lock-sub">现场码由主理人在活动现场公布，6 位数字</text>
+          <view class="vote-lock-btn" bindtap="openEntrySheet">输入现场码</view>
+        </view>
+
+        <block wx:else>
+          <view wx:if="{{voteTopics.length > 1}}" class="vote-topic-tabs">
+            <view
+              wx:for="{{voteTopics}}"
+              wx:key="id"
+              class="vote-topic-tab {{item.id === vote.topicId ? 'active' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="switchVoteTopic"
+            >
+              <text class="vote-topic-tab-title">{{item.title}}</text>
+              <text class="vote-topic-tab-meta">{{item.totalVoters || 0}} 人已投</text>
+            </view>
+          </view>
+
+          <view class="vote-card">
+            <text class="vote-kicker">LIVE VOTE · 现场投票</text>
+            <text class="vote-title">{{vote.title || '本场投票'}}</text>
+            <text wx:if="{{vote.description}}" class="vote-desc">{{vote.description}}</text>
+            <view class="vote-meta">
+              <text>{{vote.totalVoters || 0}} 人已投</text>
+              <text>{{vote.multiSelect ? '最多选 ' + vote.maxChoices + ' 项' : '单选'}}</text>
+            </view>
+
+            <view class="vote-options">
+              <view
+                wx:for="{{vote.options}}"
+                wx:key="id"
+                class="vote-option {{item.selected ? 'selected' : ''}} {{vote.hasVoted && !vote.allowChange ? 'locked' : ''}}"
+                data-id="{{item.id}}"
+                bindtap="selectVoteOption"
+              >
+                <view class="vote-option-row">
+                  <view class="vote-check {{item.selected ? 'on' : ''}}">
+                    <text wx:if="{{item.selected}}">✓</text>
+                  </view>
+                  <view class="vote-option-main">
+                    <text class="vote-option-text">{{item.text}}</text>
+                    <text wx:if="{{item.description}}" class="vote-option-desc">{{item.description}}</text>
+                  </view>
+                  <text wx:if="{{item.count !== null}}" class="vote-option-count">{{item.count}} 票</text>
+                </view>
+                <view wx:if="{{item.count !== null}}" class="vote-bar">
+                  <view class="vote-bar-fill" style="width:{{item.percent || 0}}%"></view>
+                </view>
+              </view>
+            </view>
+
+            <view wx:if="{{vote.hasVoted}}" class="vote-done">
+              <text class="vote-done-icon">✓</text>
+              <text>已投票{{vote.allowChange ? ' · 可修改选择' : ''}}</text>
+            </view>
+
+            <view
+              wx:if="{{vote.canVote}}"
+              class="vote-submit {{voteSelections.length ? '' : 'disabled'}}"
+              bindtap="submitVote"
+            >{{voteSubmitting ? '提交中…' : (vote.hasVoted ? '更新投票' : '提交投票')}}</view>
+            <view wx:elif="{{!vote.voteOpen}}" class="vote-closed">投票已结束</view>
+            <view wx:elif="{{!vote.allowChange && vote.hasVoted}}" class="vote-closed">本次投票每位参与者仅可提交一次</view>
+            <text wx:if="{{voteError}}" class="vote-error">{{voteError}}</text>
+          </view>
+
+          <view class="vote-howto">
+            <text class="section-title">现场玩法</text>
+            <text class="vote-howto-line">1. 向主理人获取 6 位现场码，进入活动</text>
+            <text class="vote-howto-line">2. 选择你心动的选项，提交投票</text>
+            <text class="vote-howto-line">3. 去「活动瞬间」上传现场照片，留住今晚</text>
+          </view>
+        </block>
+      </view>
+
+      <!-- 活动瞬间 -->
       <view wx:else class="detail-panel">
         <view wx:if="{{communitySupported === false}}" class="empty-block">
-          <text class="empty-title">影集功能暂不可用</text>
+          <text class="empty-title">活动瞬间暂不可用</text>
           <text class="text-muted text-small">请确认线上服务 https://heimq.cn 可用，或检查网络连接</text>
         </view>
         <block wx:else>
         <view wx:if="{{communityError}}" class="empty-block">
-          <text class="empty-title">影集加载失败</text>
+          <text class="empty-title">活动瞬间加载失败</text>
           <text class="text-muted text-small">{{communityError}}</text>
           <view class="retry-btn" data-tab="album" bindtap="retryCommunity">重试</view>
         </view>
@@ -169,13 +286,14 @@
         <view wx:if="{{canUploadAlbum}}" class="album-actions">
           <view class="album-upload-btn" bindtap="chooseAlbumPhoto">+ 上传现场照片</view>
         </view>
-        <view wx:elif="{{albumPhase === 'upcoming'}}" class="feed-hint text-muted text-small">活动开始后可上传影集</view>
-        <view wx:else class="feed-hint text-muted text-small">报名后可在活动现场上传影集</view>
+        <view wx:elif="{{isLive && !isEntered}}" class="feed-hint text-muted text-small">输入现场码进入活动后，可上传活动瞬间</view>
+        <view wx:elif="{{isLive}}" class="feed-hint text-muted text-small">已进入现场，可以上传活动瞬间</view>
+        <view wx:else class="feed-hint text-muted text-small">这场活动的精彩瞬间，已经被好好收藏</view>
 
-        <view wx:if="{{albumLoading}}" class="empty-block text-muted">加载影集中…</view>
+        <view wx:if="{{albumLoading}}" class="empty-block text-muted">加载中…</view>
         <view wx:elif="{{!albumList.length}}" class="empty-block">
-          <text class="empty-title">影集还是空的</text>
-          <text class="text-muted text-small">活动结束后上传精彩瞬间，留住这次出门的记忆</text>
+          <text class="empty-title">{{isHistory ? '这场活动还没有照片' : '活动瞬间还是空的'}}</text>
+          <text class="text-muted text-small">{{isHistory ? '下次活动记得一起留下照片' : '上传现场照片，留住这次出门的记忆'}}</text>
         </view>
         <view wx:else class="album-grid">
           <view class="album-item" wx:for="{{albumList}}" wx:key="id">
@@ -204,90 +322,43 @@
       <view class="scroll-bottom-spacer" />
     </scroll-view>
 
-    <view class="detail-footer">
-      <view
-        wx:if="{{activity.canCheckIn}}"
-        class="btn-primary footer-btn checkin"
-        bindtap="confirmCheckIn"
-      >{{checkInSubmitting ? '提交中…' : '确认到场'}}</view>
-      <view
-        wx:elif="{{activity.isOwner && activity.canEdit}}"
-        class="btn-primary footer-btn"
-        bindtap="goEdit"
-      >编辑活动</view>
-      <view
-        wx:elif="{{activity.isOwner}}"
-        class="btn-primary footer-btn disabled"
-      >{{activity.registrationClosedReason || '活动已开始'}}</view>
-      <view
-        wx:elif="{{activity.checkedIn}}"
-        class="btn-secondary footer-btn disabled"
-      >✓ 已确认到场</view>
-      <view
-        wx:elif="{{activity.canRegister}}"
-        class="btn-primary footer-btn"
-        bindtap="toggleJoin"
-      >立即报名</view>
-      <view
-        wx:elif="{{activity.joined && activity.canCancel}}"
-        class="btn-primary footer-btn joined"
-        bindtap="toggleJoin"
-      >取消报名</view>
-      <view
-        wx:elif="{{activity.joined}}"
-        class="btn-primary footer-btn disabled"
-      >{{activity.registrationClosedReason || '已报名'}}</view>
-      <view
-        wx:elif="{{activity.isFull}}"
-        class="btn-primary footer-btn disabled"
-      >名额已满</view>
-      <view wx:else class="btn-primary footer-btn disabled">
-        {{activity.registrationClosedReason || '活动已开始'}}
+    <!-- <view wx:if="{{isLive}}" class="detail-footer"> -->
+    <view wx:if="{{false}}" class="detail-footer">
+      <view wx:if="{{!isEntered}}" class="btn-primary footer-btn" bindtap="openEntrySheet">
+        输入现场码参与
+      </view>
+      <view wx:elif="{{isVoteActivity && vote.canVote}}" class="btn-primary footer-btn" bindtap="goVoteTab">
+        {{vote.hasVoted ? '修改投票' : '参与现场投票'}}
+      </view>
+      <view wx:else class="btn-primary footer-btn" bindtap="goAlbumTab">
+        上传活动瞬间
       </view>
     </view>
   </block>
 
-  <view wx:if="{{showRegisterSheet}}" class="sheet-mask" catchtap="closeRegisterSheet">
-    <view class="sheet-panel" catchtap="noop">
-      <text class="sheet-title">确认报名</text>
-      <text class="sheet-sub text-muted text-small">{{activity.title}}</text>
-      <view class="sheet-meta">
-        <text>📅 {{activity.date}}</text>
-        <text>👥 {{activity.capacity}}</text>
-      </view>
-      <view wx:if="{{registrationGroups.length}}" class="sheet-groups">
-        <text class="sheet-groups-label">选择报名分组</text>
-        <view class="sheet-group-list">
-          <view
-            class="sheet-group-card {{registerGroupId === item.id ? 'active' : ''}} {{item.isFull || !item.canSelect ? 'disabled' : ''}}"
-            wx:for="{{registrationGroups}}"
-            wx:key="id"
-            data-id="{{item.id}}"
-            data-disabled="{{item.isFull || !item.canSelect ? '1' : '0'}}"
-            bindtap="selectRegisterGroup"
-          >
-            <view class="sheet-group-card-main">
-              <text class="sheet-group-name">{{item.name}}</text>
-            </view>
-            <view class="sheet-group-card-side">
-              <text class="sheet-group-quota {{item.isFull ? 'full' : ''}}">{{item.remainingText}}</text>
-              <text wx:if="{{item.maxParticipants > 0}}" class="sheet-group-total text-muted text-small">/{{item.maxParticipants}}</text>
-            </view>
-          </view>
+  <activity-entry-sheet
+    show="{{showEntrySheet}}"
+    activity-id="{{activityId}}"
+    activity-title="{{activity.title}}"
+    bind:close="closeEntrySheet"
+    bind:entered="onEntrySuccess"
+  />
+
+  <!-- 投票更新确认弹窗：切换主题 / 退出投票页 / 离开页面时提示 -->
+  <view wx:if="{{showVoteConfirm}}" class="sheet-mask vote-confirm-mask" catchtap="onVoteConfirmCancel">
+    <view class="sheet-panel vote-confirm-panel" catchtap="noop">
+      <text class="sheet-title">{{voteConfirmTitle}}</text>
+      <text class="vote-confirm-desc">{{voteConfirmContent}}</text>
+      <view class="vote-confirm-options">
+        <view class="vote-confirm-option">
+          <text class="vote-confirm-option-label">已选</text>
+          <text class="vote-confirm-option-value">{{voteConfirmSelectionText}}</text>
         </view>
       </view>
-      <textarea
-        class="sheet-textarea"
-        placeholder="给主理人留言（选填）：为什么想参加？"
-        maxlength="120"
-        value="{{registerNote}}"
-        bindinput="onRegisterNoteInput"
-      />
       <view class="sheet-actions">
-        <view class="sheet-btn ghost" bindtap="closeRegisterSheet">取消</view>
-        <view class="sheet-btn primary {{joinSubmitting ? 'disabled' : ''}}" bindtap="confirmRegister">
-          {{joinSubmitting ? '提交中…' : '确认报名'}}
-        </view>
+        <view class="sheet-btn ghost" bindtap="onVoteConfirmCancel">取消</view>
+        <view wx:if="{{voteConfirmCanUpdate}}" class="sheet-btn warn" bindtap="onVoteConfirmUpdate">更新投票</view>
+        <view class="sheet-btn primary" bindtap="onVoteConfirmSubmit">{{voteConfirmSubmitText}}</view>
       </view>
     </view>
   </view>

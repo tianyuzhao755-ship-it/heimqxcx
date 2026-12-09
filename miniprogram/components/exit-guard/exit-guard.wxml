@@ -1,0 +1,10 @@
+<!-- 透明假页：beforeleave 拦截返回，第二次放行退出 -->
+<page-container
+  show="{{guardShow}}"
+  overlay="{{false}}"
+  duration="{{0}}"
+  z-index="1"
+  position="center"
+  custom-style="width:0;height:0;opacity:0;overflow:hidden;pointer-events:none;"
+  bind:beforeleave="onBeforeLeave"
+/>

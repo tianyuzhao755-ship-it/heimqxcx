@@ -1,0 +1,7 @@
+{
+  "buildStamp": "20260826-110026",
+  "buildDate": "2026-08-26T03:00:26.234Z",
+  "buildDateDisplay": "2026/8/26 11:00:26",
+  "versionLabel": "local-dev",
+  "rollbackHint": "Native dev: frontend/ on :8080, backend on :3457. Run scripts/ensure-local-dev.mjs before start."
+}

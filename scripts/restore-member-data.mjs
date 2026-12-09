@@ -85,7 +85,7 @@ async function main() {
         /* ignore */
       }
     }
-    console.log("[restore] 约会记录:", dates.length, "条");
+    console.log("[restore] 派对记录:", dates.length, "条");
   }
 
   const after = await db.query("SELECT COUNT(*)::int AS c FROM members");

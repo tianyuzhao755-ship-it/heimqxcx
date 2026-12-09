@@ -1,14 +1,24 @@
-<view wx:if="{{!hidden}}" class="tab-bar-shell" style="{{tabBarStyle}}">
+<view wx:if="{{!hidden}}" class="tab-bar-shell theme-{{uiTheme || 'yellow'}}" style="{{tabBarStyle}}">
   <view class="tab-bar-panel">
     <view class="tab-row">
-      <view class="tab-slot tab-side-spacer" aria-hidden="true" />
+      <view
+        class="tab-slot {{selected === 0 ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-index="0"
+        data-path="/pages/events/events"
+      >
+        <view class="tab-icon-box">
+          <view class="tab-glyph tab-glyph-events" />
+        </view>
+        <text class="tab-label">活动</text>
+      </view>
 
       <view class="tab-slot tab-slot-spacer" aria-hidden="true" />
 
       <view
-        class="tab-slot {{selected === 1 ? 'active' : ''}}"
+        class="tab-slot {{selected === 2 ? 'active' : ''}}"
         bindtap="switchTab"
-        data-index="1"
+        data-index="2"
         data-path="/pages/profile/profile"
       >
         <view class="tab-icon-box">
@@ -19,19 +29,19 @@
     </view>
 
     <view class="tab-center-stack">
-      <view wx:if="{{showHint}}" class="tab-hint {{hintAnim}}">
+      <view wx:if="{{showHint && cabinEnabled}}" class="tab-hint {{hintAnim}}">
         <text>长按进入煤球小屋</text>
         <view class="tab-hint-arrow" />
       </view>
       <view
-        class="tab-center {{selected === 0 ? 'active' : ''}}"
+        class="tab-center {{selected === 1 ? 'active' : ''}}"
         catchtouchstart="onCenterTouchStart"
         catchtouchend="onCenterTouchEnd"
         catchtouchcancel="onCenterTouchCancel"
       >
         <image class="tab-center-img" src="{{coalMain}}" mode="aspectFill" />
       </view>
-      <text class="tab-center-label {{selected === 0 ? 'active' : ''}}">首页</text>
+      <text class="tab-center-label {{selected === 1 ? 'active' : ''}}">首页</text>
     </view>
   </view>
 </view>

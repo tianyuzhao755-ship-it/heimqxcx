@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后台导航 · UI 设计预览</title>
+  <link rel="stylesheet" href="admin-shell-layout.css">
+  <style>
+    /* Preview-only content chrome — not business UI */
+    .preview-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--asb-text-muted);
+      font-size: 0.8125rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .preview-content-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: min(480px, 100%);
+      padding: 0 24px;
+    }
+    .preview-block {
+      height: 48px;
+      border-radius: var(--asb-radius);
+      background: var(--asb-border-subtle);
+      border: 1px dashed var(--asb-border);
+    }
+    .preview-note {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      padding: 8px 12px;
+      font-size: 0.7rem;
+      color: var(--asb-text-muted);
+      background: var(--asb-surface);
+      border: 1px solid var(--asb-border);
+      border-radius: var(--asb-radius);
+      box-shadow: var(--asb-shadow-sm);
+    }
+    .preview-states {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 360px;
+      padding: 0 16px;
+    }
+    .preview-state-chip {
+      padding: 4px 8px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      border: 1px solid var(--asb-border);
+      color: var(--asb-text-secondary);
+      background: var(--asb-surface);
+    }
+    .preview-state-chip.is-active-demo {
+      background: var(--asb-active-bg);
+      border-color: transparent;
+      color: var(--asb-text);
+    }
+  </style>
+</head>
+<body class="mq-admin-shell is-shell-authed">
+  <div class="asb-app" id="shellApp">
+    <aside class="asb-sidebar" id="adminSidebar" aria-label="侧边导航">
+      <div class="asb-sidebar-inner">
+        <div class="asb-sidebar-scroll">
+          <nav class="asb-nav-tree" aria-label="导航结构预览">
+            <section class="asb-nav-group">
+              <div class="asb-nav-l1" data-tooltip="L1">
+                <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>
+                <span class="asb-nav-label">L1</span>
+              </div>
+              <div class="asb-nav-children">
+                <a href="#" class="asb-nav-item asb-nav-l2 is-active" aria-current="page" data-tooltip="L2 · Active">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L2 · Active</span>
+                </a>
+                <a href="#" class="asb-nav-item asb-nav-l2" data-tooltip="L2 · Default">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L2 · Default</span>
+                </a>
+                <a href="#" class="asb-nav-item asb-nav-l3" data-tooltip="L3 · Default">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L3 · Default</span>
+                </a>
+                <span class="asb-nav-item asb-nav-l3 is-disabled" aria-disabled="true">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L3 · Disabled</span>
+                </span>
+              </div>
+            </section>
+            <section class="asb-nav-group">
+              <div class="asb-nav-l1" data-tooltip="L1">
+                <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 21s-6.5-4.35-9-7.88C1.5 10.5 2.5 6.5 6 6.5c2 0 3.5 1.5 4 2.5.5-1 2-2.5 4-2.5 3.5 0 4.5 4 3 6.62C18.5 16.65 12 21 12 21z"/></svg>
+                <span class="asb-nav-label">L1</span>
+              </div>
+              <div class="asb-nav-children">
+                <a href="#" class="asb-nav-item asb-nav-l2" data-tooltip="L2">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L2</span>
+                </a>
+                <a href="#" class="asb-nav-item asb-nav-l2" data-tooltip="L2">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L2</span>
+                </a>
+              </div>
+            </section>
+            <section class="asb-nav-group">
+              <div class="asb-nav-l1" data-tooltip="L1">
+                <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                <span class="asb-nav-label">L1</span>
+              </div>
+              <div class="asb-nav-children">
+                <a href="#" class="asb-nav-item asb-nav-l2" data-tooltip="L2">
+                  <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="1.25"/></svg>
+                  <span class="asb-nav-item-text">L2</span>
+                </a>
+              </div>
+            </section>
+          </nav>
+        </div>
+        <div class="asb-sidebar-foot">
+          <button type="button" class="asb-sidebar-collapse" id="sidebarCollapseBtn" aria-label="收起侧边栏">
+            <svg class="asb-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 18l-6-6 6-6"/></svg>
+            <span class="asb-sidebar-collapse-label">收起</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+    <div class="asb-sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <div class="asb-main">
+      <header class="asb-topbar">
+        <button type="button" class="asb-topbar-btn" id="sidebarToggle" aria-label="切换导航" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="asb-topbar-brand">
+          <div style="width:96px;height:24px;border-radius:4px;background:var(--asb-border-subtle)"></div>
+        </div>
+        <div class="asb-topbar-spacer"></div>
+        <div class="asb-topbar-user">
+          <div class="mq-shell-user-info">
+            <span class="mq-shell-user-name">User</span>
+            <span class="mq-shell-user-role">Role</span>
+          </div>
+          <button type="button" class="mq-btn-sm">Action</button>
+        </div>
+      </header>
+      <main class="asb-content">
+        <div class="mq-admin-frame-wrap">
+          <div class="preview-content">
+            <span>Content Area</span>
+            <div class="preview-content-grid">
+              <div class="preview-block"></div>
+              <div class="preview-block"></div>
+              <div class="preview-block"></div>
+            </div>
+            <div class="preview-states">
+              <span class="preview-state-chip">Default</span>
+              <span class="preview-state-chip">Hover</span>
+              <span class="preview-state-chip is-active-demo">Active</span>
+              <span class="preview-state-chip">Focus</span>
+              <span class="preview-state-chip" style="opacity:.38">Disabled</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <p class="preview-note">UI Preview · 220px / 64px · 拖拽窗口测试响应式</p>
+  <script>
+    (function () {
+      const KEY = 'asb_sidebar_collapsed';
+      function syncBp() {
+        const mobile = innerWidth < 768;
+        const tablet = innerWidth < 1024;
+        document.body.classList.toggle('is-sidebar-mobile', mobile);
+        if (mobile) {
+          document.body.classList.remove('is-sidebar-collapsed', 'is-sidebar-drawer-open');
+          document.getElementById('sidebarBackdrop').hidden = true;
+          return;
+        }
+        document.body.classList.remove('is-sidebar-drawer-open');
+        document.getElementById('sidebarBackdrop').hidden = true;
+        if (tablet) {
+          document.body.classList.add('is-sidebar-collapsed');
+          return;
+        }
+        document.body.classList.toggle('is-sidebar-collapsed', sessionStorage.getItem(KEY) !== '0');
+      }
+      function toggle() {
+        if (document.body.classList.contains('is-sidebar-mobile')) {
+          const open = document.body.classList.toggle('is-sidebar-drawer-open');
+          document.getElementById('sidebarBackdrop').hidden = !open;
+          return;
+        }
+        const next = !document.body.classList.contains('is-sidebar-collapsed');
+        document.body.classList.toggle('is-sidebar-collapsed', next);
+        sessionStorage.setItem(KEY, next ? '1' : '0');
+      }
+      syncBp();
+      window.addEventListener('resize', syncBp);
+      document.getElementById('sidebarToggle').addEventListener('click', toggle);
+      document.getElementById('sidebarCollapseBtn').addEventListener('click', toggle);
+      document.getElementById('sidebarBackdrop').addEventListener('click', () => {
+        document.body.classList.remove('is-sidebar-drawer-open');
+        document.getElementById('sidebarBackdrop').hidden = true;
+      });
+    })();
+  </script>
+</body>
+</html>

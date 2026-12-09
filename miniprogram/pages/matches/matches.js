@@ -2,8 +2,10 @@ const api = require("../../utils/api");
 const session = require("../../utils/session");
 const memberSession = require("../../utils/member-session");
 const tuesdayMatch = require("../../utils/tuesday-match");
+const scheduleUtil = require("../../utils/tuesday-schedule");
 const theme = require("../../utils/theme");
 const nav = require("../../utils/nav");
+const coalGrowth = require("../../utils/coal-growth");
 
 const SCORE_DIMS = [
   { key: "scoreAppearance", label: "外形气质" },
@@ -17,9 +19,12 @@ Page({
     submitting: false,
     hasPhone: false,
     navStyle: "",
+    pageStyle: "",
     view: "empty",
     weekLabel: "",
     revealLines: {},
+    matchScore: "",
+    partnerPersonalityTags: [],
     feedbackTitle: "",
     feedbackMessage: "",
     feedbackStep: "",
@@ -27,7 +32,7 @@ Page({
     actionBtnText: "处理反馈",
     waitingTitle: "",
     blockedMessage: "",
-    emptyText: "还没有匹配记录，去首页发起周二匹配吧！",
+    emptyText: "还没有专场记录，去首页报名煤球派对吧！",
     rawData: null,
     showFeedbackModal: false,
     customColor: theme.DEFAULT_COLOR,
@@ -37,7 +42,9 @@ Page({
     dimScores: { scoreAppearance: 0, scoreCommunication: 0, scoreValues: 0 },
     continueInterest: "",
     interestedPoints: "",
-    concernPoints: ""
+    concernPoints: "",
+    // 周期时间（以后台自定义为准）
+    scheduleText: ""
   },
 
   onLoad() {
@@ -83,18 +90,29 @@ Page({
           this.setData({
             loading: false,
             view: "empty",
-            emptyText: "还没有匹配记录，去首页报名周二匹配吧！"
+            emptyText: "还没有专场记录，去首页报名煤球派对吧！"
           });
           return;
         }
+        coalGrowth.applyFromApiResult(data, {
+          identity: {
+            memberId: session.getMemberId(),
+            phone: session.getPhone()
+          },
+          toast: false
+        });
         const state = tuesdayMatch.buildPageState(data);
         const fb = data.feedback || {};
         const step = (state.feedback && state.feedback.step) || "";
         const dateSubmitted = !!fb.dateFeedbackSubmitted;
-        let actionBtnText = "处理反馈";
-        if (dateSubmitted) actionBtnText = "修改反馈";
-        else if (step === "consent") actionBtnText = "处理意向";
-        else if (step === "date") actionBtnText = "填写反馈";
+        const consentStatus = (state.feedback && state.feedback.consentStatus) || "";
+        let actionBtnText = "查看留座";
+        if (step === "consent" && consentStatus === "pending") actionBtnText = "确认留座";
+        else if (consentStatus === "accepted") actionBtnText = "已确定";
+        else if (consentStatus === "rejected") actionBtnText = "已取消";
+
+        // 周期时间文案：报名 / 结果公布 / 见面，全部以后台配置为准
+        this.applyScheduleText(data);
 
         if (state.view === "matched") {
           this.setData({
@@ -103,6 +121,8 @@ Page({
             rawData: data,
             weekLabel: state.weekLabel || "",
             revealLines: state.revealLines || {},
+            matchScore: state.matchScore || "",
+            partnerPersonalityTags: state.partnerPersonalityTags || [],
             feedbackTitle: (state.feedback && state.feedback.title) || "",
             feedbackMessage: (state.feedback && state.feedback.message) || "",
             feedbackStep: step,
@@ -131,16 +151,51 @@ Page({
         this.setData({
           loading: false,
           view: "empty",
-          emptyText: "尚未报名本期周二匹配"
+          emptyText: "尚未报名本期煤球派对"
         });
       })
-      .catch(() => {
+      .catch((err) => {
+        if (memberSession.isPhoneNotRegisteredError(err)) {
+          // 后台没有该手机号的会员档案 → 引导快速登记
+          this.setData({
+            loading: false,
+            view: "empty",
+            emptyText: "该手机号尚未登记会员档案，去「我的」完成快速登记后即可查看专场"
+          });
+          return;
+        }
         this.setData({
           loading: false,
           view: "empty",
           emptyText: "加载失败，请稍后重试"
         });
       });
+  },
+
+  /**
+   * 周期时间摘要文案（报名 / 意向确认 / 见面）。
+   * 优先用接口返回的 schedule 快照，其次用本地缓存，都没有才回退内置周历。
+   * 四段时间全部以后台自定义为准。
+   */
+  applyScheduleText(data) {
+    const src =
+      (data && data.schedule && data.schedule.registration ? data.schedule : null) ||
+      (scheduleUtil.getCached() || {}).schedule ||
+      null;
+    const parts = [];
+    if (src) {
+      const enroll = scheduleUtil.getEnrollWindowText(src);
+      const confirm = scheduleUtil.getConfirmWindowText(src);
+      const meeting = scheduleUtil.getMeetingText(src);
+      if (enroll) parts.push(`报名 ${enroll}`);
+      if (confirm) parts.push(`意向确认 ${confirm}`);
+      if (meeting) parts.push(`见面 ${meeting}`);
+    }
+    this.setData({
+      scheduleText: parts.length
+        ? parts.join(" · ")
+        : "报名 / 意向确认 / 见面时间以后台为准"
+    });
   },
 
   applyFeedbackFormFromData(data) {
@@ -233,7 +288,7 @@ Page({
   },
 
   goMatching() {
-    wx.navigateTo({ url: "/pages/matching/matching" });
+    wx.navigateTo({ url: "/packageFriday/pages/matching/matching" });
   },
 
   goHome() {

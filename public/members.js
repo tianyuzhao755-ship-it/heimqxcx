@@ -9,8 +9,15 @@ const DEFAULT_CONFIG = {
   defaultTier: '体验会员',
   adminPin: '8888',
   registrationEnabled: true,
+  uiTheme: 'yellow',
   updatedAt: new Date().toISOString(),
 };
+
+function normalizeUiTheme(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'dark' || s === 'black') return 'dark';
+  return 'yellow';
+}
 
 async function readMemberConfig() {
   const c = await db.getMemberConfig();
@@ -23,6 +30,7 @@ async function readMemberConfig() {
     defaultTier: String(c.defaultTier || '体验会员').slice(0, 32),
     adminPin: String(c.adminPin || '8888').slice(0, 16),
     registrationEnabled: c.registrationEnabled !== false,
+    uiTheme: normalizeUiTheme(c.uiTheme),
     updatedAt: c.updatedAt || new Date().toISOString(),
   };
 }
@@ -33,12 +41,14 @@ async function writeMemberConfig(config) {
     defaultTier: config.defaultTier,
     adminPin: config.adminPin,
     registrationEnabled: config.registrationEnabled,
+    uiTheme: config.uiTheme,
   });
   return {
     membershipDays: out.membershipDays,
     defaultTier: out.defaultTier,
     adminPin: out.adminPin,
     registrationEnabled: out.registrationEnabled !== false,
+    uiTheme: normalizeUiTheme(out.uiTheme),
     updatedAt: out.updatedAt,
   };
 }

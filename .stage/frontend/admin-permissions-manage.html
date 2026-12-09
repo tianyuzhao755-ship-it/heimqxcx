@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>权限管理 · 管理后台</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="member.css?v=20260709-rbac-v2">
+  <script src="admin-build.js"></script>
+  <script src="admin-embed.js" data-admin-page="admin-permissions-manage"></script>
+</head>
+<body class="mq-admin" data-admin-page="admin-permissions-manage">
+  <main class="mq-admin-body mq-admin-users-page">
+    <header class="mq-admin-users-head">
+      <div>
+        <h1>权限管理</h1>
+        <p class="hint">模块 → 菜单 → 功能 三级权限树（配置自动同步）</p>
+      </div>
+    </header>
+
+    <section class="mq-card mq-admin-users-card">
+      <div id="permTreeWrap"><p class="hint">加载中…</p></div>
+    </section>
+  </main>
+
+  <script src="admin-auth-session.js"></script>
+  <script src="admin-session-restore.js"></script>
+  <script src="member-api.js"></script>
+  <script src="manage-api.js"></script>
+  <script src="admin-permissions.js"></script>
+  <script src="admin-permission-tree.js"></script>
+  <script src="admin-nav.js"></script>
+  <script src="admin-permissions-manage.js"></script>
+</body>
+</html>

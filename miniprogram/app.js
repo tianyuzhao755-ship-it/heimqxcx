@@ -18,7 +18,8 @@ App({
     cachedMember: null,
     coalLevel: 1,
     coalXp: 0,
-    customColor: "#D9FF00",
+    customColor: "#5C1818",
+    uiTheme: "yellow",
     tuesdayMatch: null,
     profileBound: false,
     wechatBound: false,
@@ -31,20 +32,36 @@ App({
     const theme = require("./utils/theme");
     const nav = require("./utils/nav");
     nav.initNavMetrics(this);
+
+    const cachedSkin = theme.getUiTheme();
+    this.globalData.uiTheme = cachedSkin;
+    theme.applyUiTheme(cachedSkin);
+
     const accent = theme.applyTheme(theme.getThemeColor());
     this.globalData.customColor = accent;
     this.globalData.coalBallImage = theme.getCoalBallImage(accent);
-    wx.setBackgroundColor({
-      backgroundColor: "#0a0a0a",
-      backgroundColorTop: "#0a0a0a",
-      backgroundColorBottom: "#0a0a0a"
-    });
+
     privacyAuth.install();
     authState.syncGlobalAuth(this);
 
     const config = require("./utils/config");
     this.globalData.apiBase = config.getApiBase();
-    require("./utils/coal-ai-chat").initCloud();
+    // 煤球小屋 AI：启动时初始化云开发；超时只打日志，不永久禁用 wx.cloud
+    try {
+      const coalAi = require("./utils/coal-ai-chat");
+      coalAi.initCloud();
+    } catch (e) {
+      console.warn("[app] coal cloud init skipped:", e);
+    }
+    if (typeof wx.onUnhandledRejection === "function") {
+      wx.onUnhandledRejection((res) => {
+        const reason = (res && res.reason) || {};
+        const msg = String(reason.message || reason.errMsg || reason || "");
+        if (/^timeout$/i.test(msg.trim()) || /cloud.*timeout|TIMEOUT/i.test(msg)) {
+          console.warn("[app] ignored cloud/runtime timeout:", msg);
+        }
+      });
+    }
 
     this.refreshAuthState().catch((err) => {
       console.warn("启动登录态同步失败:", err);
@@ -64,6 +81,22 @@ App({
         if (auth && auth.canEnter) {
           return this.refreshUser();
         }
+        return null;
+      });
+  },
+
+  refreshCoalGrowth(identity) {
+    const api = require("./utils/api");
+    const coalGrowth = require("./utils/coal-growth");
+    const id = identity || {
+      memberId: session.getMemberId(),
+      phone: session.getPhone()
+    };
+    // 启动时拉一次服务端兜底；平时以本地为准
+    return coalGrowth
+      .fetchAndSync(api, id, { app: this, toast: false, pullRemote: true, protectFresher: true })
+      .catch((err) => {
+        console.warn("同步煤球经验失败:", err);
         return null;
       });
   },
@@ -89,7 +122,10 @@ App({
         });
         this.globalData.profileBound = true;
         authState.syncGlobalAuth(this);
-        return resolved.member;
+        return this.refreshCoalGrowth({
+          memberId: resolved.memberId || session.getMemberId(),
+          phone: (p && p.phone) || session.getPhone()
+        }).then(() => resolved.member);
       })
       .catch((err) => {
         console.warn("加载会员资料失败:", err);
@@ -109,7 +145,9 @@ App({
     return memberSession
       .resolveMember(api)
       .then((resolved) => {
-        if (!resolved) return null;
+        if (!resolved) {
+          return this.refreshCoalGrowth();
+        }
         const p = resolved.member.profile || {};
         this.applyUser({
           phone: p.phone,
@@ -121,11 +159,14 @@ App({
         });
         this.globalData.profileBound = true;
         authState.syncGlobalAuth(this);
-        return resolved.member;
+        return this.refreshCoalGrowth({
+          memberId: resolved.memberId || session.getMemberId(),
+          phone: (p && p.phone) || session.getPhone()
+        }).then(() => resolved.member);
       })
       .catch((err) => {
         console.warn("加载用户资料失败:", err);
-        return null;
+        return this.refreshCoalGrowth();
       });
   },
 
@@ -133,8 +174,16 @@ App({
     if (!user) return;
     const theme = require("./utils/theme");
     this.globalData.user = user;
-    this.globalData.coalLevel = user.coalLevel || 1;
-    this.globalData.coalXp = user.coalXp || 0;
+    if (user.coalLevel != null) {
+      this.globalData.coalLevel = user.coalLevel;
+    } else if (!this.globalData.coalLevel) {
+      this.globalData.coalLevel = 1;
+    }
+    if (user.coalXp != null) {
+      this.globalData.coalXp = user.coalXp;
+    } else if (this.globalData.coalXp == null) {
+      this.globalData.coalXp = 0;
+    }
     const accent = user.customColor
       ? theme.normalizeColor(user.customColor)
       : theme.getThemeColor();

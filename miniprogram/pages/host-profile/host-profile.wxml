@@ -30,7 +30,7 @@
       <view wx:if="{{host.isHost}}" class="stats-card">
         <view class="stat-item">
           <text class="stat-num">{{host.activityCount}}</text>
-          <text class="stat-label">发起活动</text>
+          <text class="stat-label">活动场次</text>
         </view>
         <view class="stat-divider" />
         <view class="stat-item">

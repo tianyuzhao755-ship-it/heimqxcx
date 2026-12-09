@@ -1,111 +1,214 @@
 <view
   wx:if="{{visible}}"
   class="auth-sheet-mask {{anim}}"
+  style="{{sheetStyle}};{{maskPadStyle}}"
   catchtap="onMaskTap"
   catchtouchmove="noop"
 >
   <view class="auth-sheet-panel" catchtap="noop">
     <view class="auth-sheet-card">
       <view class="auth-sheet-header">
-        <text class="auth-sheet-title">{{step === 'register' ? '快速登记' : '登录 / 注册'}}</text>
+        <text class="auth-sheet-title">{{sheetTitle}}</text>
         <text wx:if="{{stepSub}}" class="auth-sheet-sub">{{stepSub}}</text>
       </view>
 
-      <view wx:if="{{step === 'auth'}}" class="auth-sheet-body">
-        <view class="auth-wechat-block">
-          <view class="auth-wechat-icon-wrap">
-            <text class="auth-wechat-icon">💬</text>
-          </view>
-          <text class="auth-wechat-hint">授权微信登录并绑定手机号</text>
-
-          <view class="auth-agreement {{agreed ? 'checked-row' : 'unchecked-row'}}" catchtap="onToggleAgreement">
-            <view class="auth-agreement-check {{agreed ? 'checked' : ''}}">
-              <text wx:if="{{agreed}}" class="auth-agreement-tick">✓</text>
+      <!-- 1) 手机号快捷登录 -->
+      <scroll-view wx:if="{{step === 'auth'}}" scroll-y enhanced show-scrollbar="{{false}}" class="auth-sheet-body">
+        <view class="auth-sheet-body-inner">
+          <view class="auth-wechat-block">
+            <view class="auth-wechat-icon-wrap">
+              <text class="auth-wechat-icon">💬</text>
             </view>
-            <text class="auth-agreement-text">我已阅读并同意《用户协议》和《隐私政策》</text>
-          </view>
-          <text wx:if="{{!agreed}}" class="auth-agreement-hint">勾选协议后可授权登录</text>
+            <text class="auth-wechat-hint">手机号快捷登录，用于登录账号</text>
 
-          <button
-            wx:if="{{canAuthorize}}"
-            id="auth-agree-btn"
-            class="auth-wechat-btn"
-            open-type="getPhoneNumber|agreePrivacyAuthorization"
-            bindgetphonenumber="onWechatGetPhone"
-            bindagreeprivacyauthorization="onAgreePrivacyAuthorization"
-            loading="{{phoneBinding}}"
-          >
-            {{phoneBinding ? '处理中…' : '微信一键登录 / 注册'}}
+            <block wx:if="{{loading || submitting || phoneBinding}}">
+              <view class="auth-phone-chip" wx:if="{{phoneMask}}">{{phoneMask}}</view>
+              <text class="auth-wechat-status">{{phoneBinding ? '正在获取手机号…' : '正在登录…'}}</text>
+            </block>
+
+            <block wx:else>
+              <view class="auth-agreement">
+                <checkbox-group class="auth-agreement-group" bindchange="onAgreementChange">
+                  <label class="auth-agreement-label">
+                    <checkbox
+                      class="auth-agreement-box"
+                      value="agreed"
+                      checked="{{agreed}}"
+                      color="{{accentColor}}"
+                    />
+                    <text class="auth-agreement-text">我已阅读并同意</text>
+                  </label>
+                </checkbox-group>
+                <text class="auth-doc-link" catchtap="onOpenTerms">《用户协议》</text>
+                <text class="auth-agreement-text">和   <text class="auth-doc-link" catchtap="onOpenPrivacy">《隐私政策》</text></text>
+              </view>
+              <text wx:if="{{!agreed}}" class="auth-agreement-hint">勾选协议后可登录</text>
+
+              <!-- ⚠️ 临时模式「只要手机号就可以登录账号」：绕过微信授权 -->
+              <block wx:if="{{phoneOnlyMode}}">
+                <view class="auth-field">
+                  <text class="auth-label">手机号</text>
+                  <input
+                    class="auth-input auth-input-phone"
+                    type="number"
+                    maxlength="11"
+                    placeholder="请输入 11 位手机号"
+                    value="{{manualPhone}}"
+                    bindinput="onManualPhoneInput"
+                  />
+                </view>
+                <button
+                  wx:if="{{agreed && !submitting && !phoneBinding}}"
+                  class="auth-submit-btn"
+                  bindtap="onManualPhoneLogin"
+                >
+                  登录
+                </button>
+                <button
+                  wx:elif="{{!agreed}}"
+                  class="auth-submit-btn auth-submit-btn--agreement"
+                  catchtap="onAgreementHint"
+                >
+                  请先勾选协议
+                </button>
+                <button
+                  wx:else
+                  class="auth-submit-btn auth-submit-btn--disabled"
+                  disabled
+                >
+                  登录中…
+                </button>
+              </block>
+
+              <!-- 正常模式：微信手机号快捷登录 -->
+              <block wx:else>
+              <button
+                wx:if="{{canAuthorize}}"
+                id="auth-agree-btn"
+                class="auth-wechat-btn"
+                open-type="getPhoneNumber|agreePrivacyAuthorization"
+                bindgetphonenumber="onWechatGetPhone"
+                bindagreeprivacyauthorization="onAgreePrivacyAuthorization"
+                loading="{{phoneBinding}}"
+              >
+                手机号快捷登录
+              </button>
+              <button
+                wx:elif="{{!agreed}}"
+                class="auth-wechat-btn auth-wechat-btn--agreement"
+                catchtap="onAgreementHint"
+              >
+                请先勾选协议
+              </button>
+              <button
+                wx:else
+                class="auth-wechat-btn auth-wechat-btn--waiting"
+                catchtap="onDisabledAuthTap"
+              >
+                {{wechatPreparing ? '正在连接…' : '手机号快捷登录'}}
+              </button>
+
+              <text wx:if="{{wechatPreparing}}" class="auth-wechat-status">正在连接微信…</text>
+              </block>
+            </block>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 2) 快速登记（手机号已从微信拿到，提交后直接登录，不再弹微信） -->
+      <scroll-view wx:elif="{{step === 'register'}}" scroll-y enhanced show-scrollbar="{{false}}" class="auth-sheet-body">
+        <view class="auth-sheet-body-inner">
+          <input class="auth-hidden-phone" type="number" maxlength="11" value="{{phone}}" disabled />
+          <view class="auth-phone-chip register-chip" wx:if="{{phoneMask}}">已绑定 {{phoneMask}}</view>
+          <view class="auth-field">
+            <text class="auth-label">煤球昵称</text>
+            <input
+              class="auth-input auth-input-nickname"
+              type="nickname"
+              maxlength="32"
+              value="{{coalNickname}}"
+              bindinput="onCoalNicknameInput"
+              bindblur="onCoalNicknameBlur"
+            />
+            <text class="auth-field-hint">其它资料稍后可在「资料完善度」补充</text>
+          </view>
+
+          <view class="auth-field">
+            <text class="auth-label">性别</text>
+            <view class="auth-gender-row">
+              <view
+                wx:for="{{genderOptions}}"
+                wx:key="*this"
+                class="auth-gender-chip {{gender === item ? 'active' : ''}}"
+                data-gender="{{item}}"
+                catchtap="onGenderSelect"
+              >
+                {{item}}
+              </view>
+            </view>
+          </view>
+
+          <block wx:if="{{registerDonePendingLogin}}">
+            <button class="auth-submit-btn {{submitting ? 'disabled' : ''}}" bindtap="onFinishLoginAfterRegister">
+              {{submitting ? '登录中…' : '完成登录'}}
+            </button>
+            <text class="auth-wechat-status">手机号已绑定，点上方即可登录</text>
+          </block>
+          <button wx:else class="auth-submit-btn {{submitting ? 'disabled' : ''}}" bindtap="onRegisterSubmit">
+            {{submitting ? '登记并登录中…' : '完成登记并登录'}}
           </button>
-          <view
-            wx:elif="{{!agreed}}"
-            class="auth-wechat-btn auth-wechat-btn--agreement"
-            catchtap="onAgreementHint"
-          >
-            请先勾选协议
-          </view>
-          <view
-            wx:else
-            class="auth-wechat-btn auth-wechat-btn--waiting"
-            catchtap="onDisabledAuthTap"
-          >
-            {{wechatPreparing ? '正在连接微信…' : '微信一键登录 / 注册'}}
-          </view>
+        </view>
+      </scroll-view>
 
-          <text wx:if="{{wechatPreparing && !phoneBinding}}" class="auth-wechat-status">正在自动登录微信…</text>
-        </view>
-      </view>
-
-      <view wx:elif="{{step === 'register'}}" class="auth-sheet-body">
-        <input class="auth-hidden-phone" type="number" maxlength="11" value="{{phone}}" disabled />
-        <view class="auth-field">
-          <text class="auth-label">名称</text>
-          <input
-            class="auth-input"
-            maxlength="32"
-            placeholder="怎么称呼你"
-            value="{{name}}"
-            bindinput="onNameInput"
-          />
-        </view>
-        <view class="auth-field auth-field-row">
-          <text class="auth-label">煤球频率</text>
-          <picker mode="selector" range="{{seekingTypeOptions}}" value="{{pickerSeekingType}}" bindchange="onSeekingTypeChange">
-            <view class="auth-picker">{{seekingType || '请选择'}}</view>
-          </picker>
-        </view>
-        <view class="auth-field auth-field-row">
-          <text class="auth-label">性别</text>
-          <picker mode="selector" range="{{genderOptions}}" value="{{pickerGender}}" bindchange="onGenderChange">
-            <view class="auth-picker">{{gender || '请选择'}}</view>
-          </picker>
-        </view>
-        <view class="auth-field auth-field-birth">
-          <text class="auth-label">出生日期</text>
-          <view class="auth-birth-row">
-            <picker class="auth-birth-picker-wrap" mode="selector" range="{{birthYearOptions}}" value="{{pickerBirthYear}}" bindchange="onBirthYearChange">
-              <view class="auth-birth-cell">
-                <text class="auth-birth-cell-value">{{birthYear || '年份'}}</text>
-                <text class="auth-birth-cell-arrow">›</text>
-              </view>
-            </picker>
-            <picker class="auth-birth-picker-wrap" mode="selector" range="{{birthMonthOptions}}" value="{{pickerBirthMonth}}" bindchange="onBirthMonthChange">
-              <view class="auth-birth-cell">
-                <text class="auth-birth-cell-value">{{birthMonth ? birthMonth + '月' : '月份'}}</text>
-                <text class="auth-birth-cell-arrow">›</text>
-              </view>
-            </picker>
+      <!-- 3) 新成员庆祝 -->
+      <view wx:elif="{{step === 'celebrate'}}" class="auth-sheet-body auth-celebrate-body">
+        <view class="auth-sheet-body-inner">
+          <view class="auth-celebrate-burst">
+            <view class="auth-celebrate-spark" style="--i:0" />
+            <view class="auth-celebrate-spark" style="--i:1" />
+            <view class="auth-celebrate-spark" style="--i:2" />
+            <view class="auth-celebrate-spark" style="--i:3" />
+            <view class="auth-celebrate-spark" style="--i:4" />
+            <view class="auth-celebrate-spark" style="--i:5" />
+            <view class="auth-celebrate-spark" style="--i:6" />
+            <view class="auth-celebrate-spark" style="--i:7" />
           </view>
-        </view>
-        <view class="auth-submit-btn {{submitting ? 'disabled' : ''}}" bindtap="onRegisterSubmit">
-          <text>{{submitting ? '提交中…' : '完成登记'}}</text>
+          <view class="auth-celebrate-badge">#{{celebrateMemberNo}}</view>
+          <text class="auth-celebrate-title">恭喜你！</text>
+          <text class="auth-celebrate-line">
+            已成为嘿！煤球第
+            <text class="auth-celebrate-num">{{celebrateMemberNo}}</text>
+            位成员
+          </text>
+          <text class="auth-celebrate-sub">一起去认识有趣的人吧！</text>
+          <button class="auth-submit-btn auth-celebrate-btn" bindtap="onCelebrateDone">
+            开始探索
+          </button>
         </view>
       </view>
 
       <text wx:if="{{error}}" class="auth-error">{{error}}</text>
     </view>
-    <view class="auth-sheet-cancel" catchtap="onClose">
-      <text>{{step === 'register' ? '稍后再说' : '取消'}}</text>
-    </view>
+    <!-- 快速登记页不显示取消按钮（会被底部遮挡），点遮罩即可关闭 -->
+    <button wx:if="{{step !== 'register'}}" class="auth-sheet-cancel" catchtap="onClose">
+      {{step === 'celebrate' ? '先看看' : '取消'}}
+    </button>
+  </view>
+</view>
+
+<!-- 用户协议 / 隐私政策 弹窗 -->
+<view
+  wx:if="{{docVisible}}"
+  class="auth-doc-mask"
+  style="{{sheetStyle}};{{maskPadStyle}}"
+  catchtap="onCloseDoc"
+  catchtouchmove="noop"
+>
+  <view class="auth-doc-panel" catchtap="noop">
+    <text class="auth-doc-title">{{docTitle}}</text>
+    <scroll-view scroll-y class="auth-doc-body" enhanced show-scrollbar="{{false}}">
+      <rich-text nodes="{{docHtml}}"></rich-text>
+    </scroll-view>
+    <button class="auth-doc-close" catchtap="onCloseDoc">我已了解</button>
   </view>
 </view>

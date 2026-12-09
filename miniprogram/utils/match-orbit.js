@@ -4,8 +4,8 @@ const tuesdayMatch = require("./tuesday-match");
 const ORBIT_STATES = {
   result: {
     key: "result",
-    title: "匹配成功!",
-    sub: "请在24小时内回应",
+    title: "留座成功",
+    sub: "请在 24 小时内确认是否留座",
     headerTitle: "",
     headerTime: "",
     headerDesc: "",
@@ -19,9 +19,9 @@ const ORBIT_STATES = {
     centerScale: 1,
     miniCount: 0,
     stars: false,
-    primaryBtn: "去认识一下",
+    primaryBtn: "确认",
     primaryAction: "accept",
-    secondaryBtn: "先不见啦",
+    secondaryBtn: "取消",
     secondaryAction: "reject",
     waitingBtn: false,
     autoSwitch: false,
@@ -29,12 +29,14 @@ const ORBIT_STATES = {
   },
   enroll: {
     key: "enroll",
-    title: "周二匹配",
-    sub: "每周三 9:00 – 下周一 22:00 报名",
-    headerTitle: "周二匹配",
-    headerTime: "每周三 9:00 – 下周一 22:00",
-    headerDesc: "报名参与本期匹配，周二 9:00 公布结果",
-    statusText: "正在聚集同频的连接…",
+    title: "煤球派对",
+    // 具体时间由 phaseHeaderCopy 按后台配置覆盖（此处仅为兜底）
+    sub: "报名时段以后台为准",
+    headerTitle: "煤球派对",
+    // 标题下固定见面档期；具体日期由 phaseHeaderCopy 按 weekKey 覆盖
+    headerTime: "见面时间以后台为准",
+    headerDesc: "报名时段以后台为准",
+    statusText: "正在召集本期活动伙伴…",
     showProgress: true,
     showCountdown: false,
     showHearts: false,
@@ -54,12 +56,13 @@ const ORBIT_STATES = {
   },
   compute: {
     key: "compute",
-    title: "周二匹配",
-    sub: "系统计算中 · 周二 9:00 公布",
-    headerTitle: "周二匹配",
-    headerTime: "每周一 22:00 – 周二 9:00",
-    headerDesc: "系统正在为你计算匹配，请耐心等待",
-    statusText: "正在为你寻找同频的人…",
+    title: "煤球派对",
+    // 具体时间由 phaseHeaderCopy 按后台配置覆盖（此处仅为兜底）
+    sub: "匹配时段以后台为准",
+    headerTitle: "煤球派对",
+    headerTime: "见面时间以后台为准",
+    headerDesc: "匹配时段以后台为准",
+    statusText: "正在为你安排本期活动伙伴…",
     showProgress: true,
     showCountdown: false,
     showHearts: false,
@@ -73,7 +76,7 @@ const ORBIT_STATES = {
     primaryAction: "",
     secondaryBtn: "",
     secondaryAction: "",
-    waitingBtn: true,
+    waitingBtn: false,
     autoSwitch: true,
     enrollBtn: false
   }
@@ -173,14 +176,13 @@ function resolveOrbitKey(data, pageState) {
   if (!data || !pageState) return "enroll";
   if (pageState.view === "blocked") return "enroll";
   if (pageState.view === "matched") {
-    const step = pageState.feedback && pageState.feedback.step;
-    if (step === "consent") return "result";
-    if (step === "pairing" || step === "waiting_arrival" || step === "meeting" || step === "date" || step === "done") {
-      return "enroll";
-    }
-    if (data.status === "matched" || resolveDisplayPhase(data) === "results") return "result";
+    // 结果页的四个阶段（consent / pairing / waiting_arrival / meeting / date / done）
+    // 全部走 result 版式：座位号卡片是它们的共同外壳。
+    // ⚠️ 早期版本只让 consent 走 result，其余落到 enroll 版式，
+    //    结果「确认到场 / 见面计时 / 派对反馈」三步会退化成报名页动画。
+    return "result";
   }
-  if (config.TUESDAY_MATCH_TEST_MODE) {
+  if (config.isMatchTimeRelaxed()) {
     if (tuesdayMatch.resolveDisplayPhase(data) === "compute") return "compute";
     return "enroll";
   }
@@ -214,20 +216,31 @@ function buildOrbitPatch(orbitKey, options = {}) {
 
   if (headerCopy) {
     if (headerCopy.headerTime) headerTime = headerCopy.headerTime;
-    if (headerCopy.headerDesc) headerDesc = headerCopy.headerDesc;
+    if (headerCopy.headerDesc != null) headerDesc = headerCopy.headerDesc;
     if (headerCopy.statusText != null) statusText = headerCopy.statusText;
   }
 
   if (orbitKey === "enroll" && phase === "results") {
-    sub = "周二到周三 · 看看谁和你同频";
-    headerTime = "周二 9:00 – 周三 9:00";
-    headerDesc = "24 小时内回应 · 超时未处理会暂停匹配";
-    statusText = enrolled ? "你的盲盒就快开启啦" : "同频的故事正在揭晓";
+    headerTime = headerCopy?.headerTime || headerTime;
+    if (headerCopy?.headerDesc != null) headerDesc = headerCopy.headerDesc;
+    else headerDesc = "";
+    statusText = "";
+    showProgress = true;
+  }
+
+  if (orbitKey === "enroll" && phase === "meeting") {
+    headerTime = headerCopy?.headerTime || headerTime;
+    if (headerCopy?.headerDesc != null) headerDesc = headerCopy.headerDesc;
+    else headerDesc = "";
+    statusText = "";
     showProgress = true;
   }
 
   if (options.view === "missed" || options.view === "unmatched") {
-    headerDesc = headerCopy?.headerDesc || headerDesc;
+    if (headerCopy?.headerDesc != null) headerDesc = headerCopy.headerDesc;
+    else headerDesc = "";
+    headerTime = headerCopy?.headerTime || headerTime;
+    statusText = "";
     showProgress = true;
     primaryBtn = "";
     primaryAction = "";
@@ -235,15 +248,21 @@ function buildOrbitPatch(orbitKey, options = {}) {
   }
 
   if (options.view === "waiting") {
-    if (headerCopy?.headerDesc) headerDesc = headerCopy.headerDesc;
-    if (headerCopy?.statusText) statusText = headerCopy.statusText;
-    showProgress = phase === "compute" || phase === "results" || phase === "enroll";
+    if (headerCopy?.headerDesc != null) headerDesc = headerCopy.headerDesc;
+    if (headerCopy?.headerTime) headerTime = headerCopy.headerTime;
+    if (headerCopy?.statusText != null) statusText = headerCopy.statusText;
+    showProgress =
+      phase === "compute" ||
+      phase === "results" ||
+      phase === "enroll" ||
+      phase === "meeting" ||
+      phase === "idle";
   }
 
   if (orbitKey === "compute" || (orbitKey === "enroll" && phase === "compute")) {
-    headerTime = headerCopy?.headerTime || "周一 22:00 – 周二 9:00";
-    headerDesc = headerCopy?.headerDesc || "夜深了煤球还在帮你对对碰";
-    statusText = enrolled ? "你在这轮名单里" : "煤球崽悄悄对对碰";
+    headerTime = headerCopy?.headerTime || headerTime;
+    headerDesc = headerCopy?.headerDesc != null ? headerCopy.headerDesc : "";
+    statusText = headerCopy?.statusText != null ? headerCopy.statusText : "";
     showProgress = true;
   }
 

@@ -502,6 +502,44 @@
     }
     .sa-host-card h4 { margin: 0 0 6px; }
     .sa-host-card p { margin: 0; font-size: 0.82rem; color: #555; line-height: 1.5; }
+    .sa-page-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 16px;
+      flex-wrap: wrap;
+    }
+    .sa-page-tab {
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #555;
+    }
+    .sa-page-tab.on {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+      color: #fff;
+    }
+    .sa-hosts-panel { padding: 16px; }
+    .sa-hosts-add, .sa-hosts-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .sa-hosts-add .mq-input, .sa-hosts-toolbar .mq-input { flex: 1; min-width: 160px; }
+    .sa-host-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .sa-host-status.on { background: #e8f8ee; color: #157347; }
+    .sa-host-status.off { background: #f3f3f3; color: #888; }
   </style>
 </head>
 <body class="mq-admin" data-admin-page="social-activity-admin">
@@ -512,7 +550,7 @@
     <div class="container mq-manage-wrap">
       <div class="mq-admin-intro">
         <h1 class="mq-admin-title">社交活动管理</h1>
-        <p>粗门风活动后台：审核、报名、动态与影集一站式管理，与小程序发现页数据同步</p>
+        <p>粗门风活动后台：审核、报名、主理人授权一站式管理；授权主理人可在小程序发起活动</p>
         <div id="adminNavMount"></div>
       </div>
 
@@ -527,6 +565,12 @@
       </div>
 
       <div id="adminMain" hidden>
+        <div class="sa-page-tabs" id="pageTabs">
+          <button type="button" class="sa-page-tab on" data-page="activities">活动列表</button>
+          <button type="button" class="sa-page-tab" data-page="hosts">活动主理人</button>
+        </div>
+
+        <div id="pageActivities">
         <div class="sa-stats-row" id="statsRow">
           <div class="sa-stat-card"><strong id="statTotal">—</strong><span>全部活动</span></div>
           <div class="sa-stat-card pending"><strong id="statPending">—</strong><span>待审核</span></div>
@@ -598,6 +642,42 @@
           </table>
         </div>
         <div class="mq-admin-pagination" id="activityPagination" hidden></div>
+        </div><!-- /pageActivities -->
+
+        <div id="pageHosts" hidden>
+          <div class="mq-card sa-hosts-panel">
+            <h2 style="margin:0 0 8px;font-size:1.05rem">活动主理人</h2>
+            <p class="hint" style="margin:0 0 14px">
+              添加后的主理人可在小程序「活动」页发起活动；未授权用户看不到发起入口。
+            </p>
+            <div class="sa-hosts-add">
+              <input type="text" class="mq-input" id="hostPhoneOrId" placeholder="会员手机号或会员编号" maxlength="32">
+              <input type="text" class="mq-input" id="hostNote" placeholder="备注（选填）" maxlength="80">
+              <button type="button" class="btn-primary" id="btnAddHost">添加主理人</button>
+            </div>
+            <div class="sa-hosts-toolbar">
+              <input type="search" class="mq-input" id="hostSearchInput" placeholder="搜索姓名 / 手机 / 编号">
+              <button type="button" class="btn-secondary" id="btnRefreshHosts">刷新</button>
+            </div>
+            <p class="hint" id="hostListSummary">—</p>
+            <div class="sa-admin-table-wrap">
+              <table class="sa-admin-table">
+                <thead>
+                  <tr>
+                    <th>主理人</th>
+                    <th>手机号</th>
+                    <th>会员编号</th>
+                    <th>已办活动</th>
+                    <th>备注</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="hostTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div><!-- /pageHosts -->
       </div>
     </div>
   </main>

@@ -1,14 +1,14 @@
-/** 线上 API（小程序正式版域名） */
-export const PROD_API_BASE = "https://heimq.cn";
-export const PROD_API_DOMAIN = PROD_API_BASE;
-export const DEV_API_BASE = "http://127.0.0.1:8080";
+/** 唯一本地入口 8080；脚本直连 127.0.0.1 避免 Windows localhost→Docker/WSL */
+export const API_BASE = "http://127.0.0.1:8080";
 
-/** 默认线上；本地调试可设 API_BASE=http://127.0.0.1:8080 */
+/** @deprecated 使用 API_BASE */
+export const DEV_API_BASE = API_BASE;
+/** @deprecated 使用 API_BASE */
+export const PROD_API_BASE = API_BASE;
+export const PROD_API_DOMAIN = API_BASE;
+
 export function getApiBase() {
-  const raw =
-    process.env.API_BASE ||
-    process.env.PROFILE_API_BASE ||
-    PROD_API_BASE;
+  const raw = process.env.API_BASE || process.env.PROFILE_API_BASE || API_BASE;
   return raw.replace(/\/$/, "");
 }
 

@@ -1,0 +1,27 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>preview</title></head>
+<body>
+<script>
+(async () => {
+  localStorage.setItem('mq_admin_pin_session', JSON.stringify({ pin: '8089', expiresAt: Date.now() + 86400000 }));
+  sessionStorage.setItem('mq_admin_pin', '8089');
+  try {
+    const res = await fetch('/api/auth/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'Admin@8888' }),
+    });
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('mq_admin_auth_session', JSON.stringify({
+        token: data.token,
+        user: data.user || null,
+        expiresAt: Date.now() + 8 * 3600000,
+      }));
+    }
+  } catch (e) {}
+  location.replace('/social-activity-admin.html?standalone=1');
+})();
+</script>
+</body></html>
+
