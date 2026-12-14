@@ -35,6 +35,16 @@
 
 小程序 API 地址见 `miniprogram/utils/config.js`（开发环境 `http://localhost:8080`）。
 
+### 微信开发者工具 CLI（Windows）
+
+在项目根目录运行：
+
+    npm run mp:cli -- open
+    npm run mp:cli -- islogin
+    npm run mp:cli -- preview
+
+三条命令分别打开当前项目、检查开发者工具登录状态、生成小程序预览。首次使用时，请在微信开发者工具中登录，并在「设置 → 安全设置」开启服务端口。脚本通过 Windows 安装记录定位 cli.bat，也可通过环境变量 WECHAT_DEVTOOLS_CLI 指定完整路径。
+
 ### 小程序页面
 
 | 页面 | 功能 |

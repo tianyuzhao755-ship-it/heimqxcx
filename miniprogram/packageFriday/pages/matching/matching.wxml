@@ -1,3 +1,4 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="matching-page theme-{{uiTheme || 'yellow'}} {{orbitKey === 'result' ? 'result-mode' : 'enroll-mode'}}" style="{{pageStyle}};{{heroPadStyle}}">
   <view wx:if="{{loading}}" class="match-loading">
     <text class="text-muted">加载中…</text>
@@ -136,6 +137,16 @@
         <text wx:if="{{orbitHeaderDesc}}" class="match-enroll-desc text-muted text-small">{{orbitHeaderDesc}}</text>
       </view>
 
+      <!-- 资料未审核 / 未通过提示：不拦截当前模式下的报名，只做提醒 -->
+      <view wx:if="{{profileReviewNotice}}" class="match-review-notice {{profileReviewRejected ? 'is-rejected' : ''}}" bindtap="goProfileEdit">
+        <text class="match-review-notice-icon">{{profileReviewRejected ? '!' : '⏳'}}</text>
+        <view class="match-review-notice-body">
+          <text class="match-review-notice-title">{{profileReviewRejected ? '资料审核未通过' : '资料正在审核中'}}</text>
+          <text class="match-review-notice-text">{{profileReviewNotice}}</text>
+        </view>
+        <text class="match-review-notice-arrow">›</text>
+      </view>
+
       <view class="match-journey-stage {{orbitEnrollPulse ? 'enroll-pulse' : ''}} {{orbitAutoGlow ? 'auto-glow' : ''}} {{profileGateActive ? 'is-disabled' : ''}}">
         <view class="match-journey-frame">
           <image
@@ -269,6 +280,10 @@
 
     <!-- 底部操作区：报名/取消 + 自动报名，固定不被旅程区挤掉 -->
     <view wx:if="{{orbitKey !== 'result' && view !== 'matched'}}" class="match-bottom-dock">
+      <view wx:if="{{enrollmentFull && !profileGateActive}}" class="match-capacity-notice">
+        <text class="match-capacity-title">本期报名已满</text>
+        <text class="match-capacity-desc">名额已经坐满啦，期待下期与你相见</text>
+      </view>
       <view class="match-actions">
         <view wx:if="{{orbitWaiting}}" class="btn-secondary match-action-btn disabled">{{orbitWaitingText}}</view>
 
@@ -392,6 +407,31 @@
     </view>
   </block>
 
+  <!-- 开启自动报名时的测评提示：煤球 IP 弹框 -->
+  <view wx:if="{{showAssessmentModal}}" class="modal-mask assessment-mask" bindtap="closeAssessmentModal" catchtouchmove="noop">
+    <view class="assessment-card" catchtap="noop">
+      <view class="assessment-hero">
+        <view class="assessment-hero-glow" />
+        <view class="assessment-ip">
+          <view class="assessment-ip-body">
+            <view class="assessment-ip-eye assessment-ip-eye--l" />
+            <view class="assessment-ip-eye assessment-ip-eye--r" />
+            <view class="assessment-ip-mouth" />
+          </view>
+          <view class="assessment-ip-sprout" />
+          <view class="assessment-ip-ground" />
+        </view>
+        <view class="assessment-chip">?</view>
+      </view>
+      <text class="assessment-title">{{assessmentModalTitle}}</text>
+      <text class="assessment-text">{{assessmentModalText}}</text>
+      <view class="assessment-actions">
+        <view class="assessment-btn assessment-btn--ghost" bindtap="closeAssessmentModal">稍后再说</view>
+        <view class="assessment-btn assessment-btn--primary" bindtap="goQuizFromAssessment">去测评</view>
+      </view>
+    </view>
+  </view>
+
   <view wx:if="{{showMicroGateModal}}" class="modal-mask">
     <view class="modal-card micro-gate-card" catchtap="noop">
       <text class="section-title">报名前小问卷</text>
@@ -493,3 +533,4 @@
 
 <!-- 煤球派对 · 本地测试面板（仅开发者工具 + 本地 API 时渲染，其余环境完全不出现） -->
 <friday-dev-panel wx:if="{{devPanelEnabled}}" bind:refresh="onDevRefresh" bind:switchaccount="onDevSwitchAccount" />
+<page-loading show="{{pageLoading}}" />

@@ -1,8 +1,7 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="host-page" style="{{pageStyle}}">
   <view class="page-header" style="{{navStyle}}">
-    <view class="icon-btn" bindtap="goBack">←</view>
     <text class="page-header-title">{{pageTitle}}</text>
-    <view class="icon-btn placeholder" />
   </view>
 
   <view wx:if="{{loading}}" class="host-loading text-muted">加载中…</view>
@@ -88,3 +87,4 @@
   </scroll-view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

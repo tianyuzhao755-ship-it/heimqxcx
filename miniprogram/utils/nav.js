@@ -37,10 +37,12 @@ function getNavMetrics() {
 
 function syncNavBar(page) {
   const metrics = getNavMetrics();
-  page.setData({
-    navStyle: metrics.headerStyle,
-    heroPadStyle: metrics.heroPadStyle
-  });
+  // 值没变就不 setData：避免每次 onShow 重复渲染导致头部高度跳动
+  const data = page.data || {};
+  const patch = {};
+  if (data.navStyle !== metrics.headerStyle) patch.navStyle = metrics.headerStyle;
+  if (data.heroPadStyle !== metrics.heroPadStyle) patch.heroPadStyle = metrics.heroPadStyle;
+  if (Object.keys(patch).length) page.setData(patch);
   return metrics;
 }
 

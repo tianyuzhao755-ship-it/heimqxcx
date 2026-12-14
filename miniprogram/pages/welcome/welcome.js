@@ -2,14 +2,9 @@ const theme = require("../../utils/theme");
 const wechatAuth = require("../../utils/wechat-auth");
 const { DEVTOOLS_USE_LOCAL_API } = require("../../utils/config");
 
-const initialColor = theme.getThemeColor();
-
 Page({
   data: {
-    customColor: initialColor,
-    pageStyle: theme.toPageStyle(initialColor),
-    coalBallImage: theme.getCoalBallImage(initialColor),
-    ...theme.toWelcomeAccentStyles(initialColor),
+    ...theme.getPageThemeData({ route: "pages/welcome/welcome" }),
     fontLoaded: false,
     entering: false
   },
@@ -37,13 +32,8 @@ Page({
   },
 
   syncWelcomeTheme() {
-    const color = theme.getThemeColor();
-    this.setData({
-      customColor: color,
-      pageStyle: theme.toPageStyle(color),
-      coalBallImage: theme.getCoalBallImage(color),
-      ...theme.toWelcomeAccentStyles(color)
-    });
+    // 只同步本页（统一广播在 applyTheme / applyUiTheme 里做，避免每次显示都刷新所有页面）
+    theme.syncPageTheme(this, { withWelcomeAccent: true });
   },
 
   loadHandwritingFont() {

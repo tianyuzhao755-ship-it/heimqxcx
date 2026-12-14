@@ -1,8 +1,6 @@
 /** 与 member-register.html / seeking-mode.js 煤球频率选项对齐 */
-const SEEKING_TYPE_OPTIONS = [
-  "积极社交",
-  "煤球随缘，不设限"
-];
+const seekingMode = require("./seeking-mode");
+const SEEKING_TYPE_OPTIONS = seekingMode.SEEKING_OPTIONS.map((o) => o.value);
 
 const BIRTH_MONTH_OPTIONS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 

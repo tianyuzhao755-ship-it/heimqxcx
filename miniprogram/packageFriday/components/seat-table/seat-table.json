@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "seat-icon": "../seat-icon/seat-icon"
+  }
+}

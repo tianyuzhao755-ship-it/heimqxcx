@@ -1,8 +1,8 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="select-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-header select-nav" style="{{navStyle}}">
-    <view class="icon-btn" bindtap="goBack">←</view>
+
     <text class="page-header-title text-accent">煤球伙伴</text>
-    <view class="icon-btn placeholder" />
   </view>
 
   <!-- Loading -->
@@ -278,3 +278,4 @@
 </view>
 
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

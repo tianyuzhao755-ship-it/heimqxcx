@@ -27,7 +27,7 @@ const SCORE_DIMS = [
 
 Page({
   data: {
-    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
+    pageStyle: theme.toPageStyle(theme.getThemeColor()),
     uiTheme: theme.getUiTheme(),
     navStyle: "",
     heroPadStyle: "",
@@ -75,6 +75,11 @@ Page({
     showThankYouModal: false,
     showMatchRulesModal: false,
     matchRuleLines: tuesdayMatch.getMatchRuleLines(),
+    // 开启自动报名时的测评提示弹框（未完成测评才弹）
+    showAssessmentModal: false,
+    assessmentModalTitle: "还差一份三观测评",
+    assessmentModalText:
+      "自动报名已开启。补齐三观测评问卷后，下期报名时段才会自动续报；本期仍可手动报名。",
     thankYouTitle: "",
     thankYouMessage: "",
     meetingRemainingSec: 0,
@@ -122,7 +127,7 @@ Page({
     consentRemaining: "",
     showConsentActions: false,
     orbitMiniCloud: false,
-    customColor: theme.DEFAULT_COLOR,
+    customColor: theme.getThemeColor(),
     moodCharCount: 0,
     // ⚠️ 碰杯画面已改用整幅插画 cheers-toast.gif（透明底），
     // 不再需要左右煤球 / 左右杯子的分层图，相应资源引用一并移除。
@@ -151,6 +156,10 @@ Page({
     profileReviewStatus: "",
     profileReviewMessage: "",
     profileReviewTip: "",
+    // 资料待审核 / 未通过时的页面提示（临时放宽报名时段也展示，只是不拦截）
+    profileReviewNotice: "",
+    // 审核锁定：本次刷新里报名按钮已被审核状态接管，不再被常规报名逻辑覆盖
+    profileReviewLockActive: false,
     profileIncomplete: false,
     profileIncompleteMessage: "",
     profileGateActive: false,
@@ -235,8 +244,8 @@ Page({
   /** 黄主题用奶油旅程图，黑主题保留原黑底图 */
   resolveJourneyImage() {
     return theme.getUiTheme() === "yellow"
-      ? assets.MATCH_JOURNEY_YELLOW
-      : assets.MATCH_JOURNEY;
+      ? "/packageFriday/assets/match-journey-light.webp"
+      : "/packageFriday/assets/match-journey-dark.webp";
   },
 
   /** 本地预览各状态页：?preview=unmatched|missed|success|waiting&phase=results|meeting|idle|compute|enroll */
@@ -257,7 +266,8 @@ Page({
       profileGateMessage: "",
       profileGateLinkText: "",
       profileReviewPending: false,
-      profileReviewRejected: false
+      profileReviewRejected: false,
+      profileReviewNotice: ""
     });
     this.applyData(data);
     const labels = {
@@ -311,7 +321,9 @@ Page({
       .then((resolved) => {
         const reviewPatch = this.buildProfileReviewPatch(resolved && resolved.member);
         this.setData(reviewPatch, () => {
-          if (this.data.rawData) {
+          if (this.data.rawData && this.data.rawData.status === "not_enrolled") {
+            this.loadResult({ silent: true });
+          } else if (this.data.rawData) {
             this.applyData(this.data.rawData);
           }
         });
@@ -722,8 +734,22 @@ Page({
       this.goQuickRegister();
       return;
     }
+    if (action === "review") {
+      wx.showToast({ title: "资料审核通过后即可报名，请耐心等待", icon: "none" });
+      return;
+    }
     if (action === "enroll") {
       if (this.data.submitting) return;
+      // 资料待审核 / 未通过：按钮状态之外的入口也一律拦住
+      if (this.data.profileReviewPending || this.data.profileReviewRejected) {
+        wx.showToast({
+          title: this.data.profileReviewRejected
+            ? "资料未通过，请先修改资料"
+            : "资料审核通过后即可报名",
+          icon: "none"
+        });
+        return;
+      }
       if (this.data.matchDisabled) {
         wx.showToast({
           title: this.data.disabledBtnText || "当前无法报名",
@@ -783,6 +809,16 @@ Page({
       this.setData({ autoEnroll: this.data.autoEnroll });
       return;
     }
+    if (this.data.profileReviewRejected) {
+      wx.showToast({ title: "资料未通过，请先修改资料", icon: "none" });
+      this.setData({ autoEnroll: this.data.autoEnroll });
+      return;
+    }
+    if (this.data.profileReviewPending) {
+      wx.showToast({ title: "资料审核通过后才能开启自动报名", icon: "none" });
+      this.setData({ autoEnroll: this.data.autoEnroll });
+      return;
+    }
     const next = !!e.detail.value;
     if (next === this.data.autoEnroll) return;
     const previous = this.data.autoEnroll;
@@ -812,14 +848,7 @@ Page({
           }
           // 后端已开启，但会员还没完成三观测评 → 提示去测评（不影响已开启状态）
           if (next && data.needAssessment) {
-            wx.showModal({
-              title: "需要完成测评",
-              content: "已开启自动报名；补齐三观测评问卷后，下期报名时段才会自动续报",
-              confirmText: "去测评",
-              success: (res) => {
-                if (res.confirm) wx.navigateTo({ url: "/pages/quiz/quiz" });
-              }
-            });
+            this.openAssessmentModal();
             return;
           }
           wx.showToast({ title: next ? "已开启自动报名（下期报名时段生效）" : "已关闭自动报名", icon: "none" });
@@ -836,14 +865,10 @@ Page({
           return;
         }
         if (body.needAssessment) {
-          wx.showModal({
-            title: "需要完成测评",
-            content: "请先完成三观测评问卷，再开启自动报名",
-            confirmText: "去测评",
-            success: (res) => {
-              if (res.confirm) wx.navigateTo({ url: "/pages/quiz/quiz" });
-            }
-          });
+          this.openAssessmentModal(
+            "还没有完成三观测评",
+            "完成三观测评问卷后，才能开启自动报名。"
+          );
           return;
         }
         if (body.blocked || body.blockedReason) {
@@ -937,6 +962,7 @@ Page({
         const phone =
           (member && member.profile && member.profile.phone) || session.getPhone();
         if (phone) session.savePhone(phone);
+        this._availabilityProfile = { phone: session.normalizePhone(phone), gender: member && member.profile && member.profile.gender };
         const reviewPatch = this.buildProfileReviewPatch(member);
         return new Promise((resolve) => {
           this.setData(
@@ -958,7 +984,8 @@ Page({
               profileReviewRejected: false,
               profileReviewStatus: "",
               profileReviewMessage: "",
-              profileReviewTip: ""
+              profileReviewTip: "",
+              profileReviewNotice: ""
             },
             () => resolve(this.loadResult())
           );
@@ -1058,7 +1085,12 @@ Page({
       profileReviewPending: !!review.pending,
       profileReviewRejected: !!review.rejected,
       profileReviewMessage: message,
-      profileReviewTip: tip
+      profileReviewTip: tip,
+      profileReviewNotice: review.rejected
+        ? `资料审核未通过${message ? "：" + message : ""}`
+        : review.pending
+          ? "资料正在审核中，审核通过后专场与活动推荐才会完全开放"
+          : ""
     };
   },
 
@@ -1079,6 +1111,7 @@ Page({
     patch.profileGateMessage = "";
     patch.profileGateLinkText = "";
     patch.profileReviewTip = "";
+    patch.profileReviewNotice = "";
     patch.autoEnrollUnderGate = false;
   },
 
@@ -1114,6 +1147,7 @@ Page({
       profileGateMessage: msg,
       profileGateLinkText: "去完善资料",
       profileReviewTip: "",
+      profileReviewNotice: "",
       canEnroll: false,
       canToggleAuto: false,
       formError: "",
@@ -1148,6 +1182,7 @@ Page({
       profileGateMessage: `${msg}，完成快速登记后即可报名煤球派对`,
       profileGateLinkText: "去登记资料",
       profileReviewTip: "",
+      profileReviewNotice: "",
       canEnroll: false,
       canToggleAuto: false,
       formError: "",
@@ -1158,7 +1193,6 @@ Page({
   },
 
   applyProfileReviewGate(patch, orbitPatch) {
-    if (config.isMatchTimeRelaxed()) return;
     // 本地预览态不套资料审核门禁，避免盖住落选/成功等假数据页
     if (this._previewMode) return;
     const rejected = !!(patch.profileReviewRejected != null
@@ -1167,13 +1201,74 @@ Page({
     const pending = !!(patch.profileReviewPending != null
       ? patch.profileReviewPending
       : this.data.profileReviewPending);
-    if (!pending && !rejected) return;
+    if (!pending && !rejected) {
+      patch.profileReviewNotice = "";
+      patch.profileReviewLockActive = false;
+      return;
+    }
     const message =
       patch.profileReviewMessage ||
       this.data.profileReviewMessage ||
       (rejected
         ? "资料审核未通过，请根据反馈修改后重新提交"
         : "资料审核通过后才可以报名煤球派对，请耐心等待");
+    // 临时放宽报名时段 / 测试模式：不遮挡页面，但报名与自动报名仍按审核状态处理
+    if (config.isMatchTimeRelaxed()) {
+      // 已经报名 / 已有本期结果：审核状态只做提示，不改动已发生的流程按钮
+      if (patch.view === "waiting" || patch.view === "matched") return;
+      // 标记「审核锁定」：后面的报名按钮计算不能把它覆盖回「立即报名」
+      patch.profileReviewLockActive = true;
+      // 落选 / 未报名等结果页：保持原结果卡片，不改成「可报名」样式
+      if (patch.view === "missed" || patch.view === "unmatched") {
+        patch.canEnroll = false;
+        patch.autoEnrollDesc = rejected
+          ? "资料未通过，修改并审核通过后可开启自动报名"
+          : "资料审核通过后，下期报名时段可自动报名";
+        if (!orbitPatch) return;
+        orbitPatch.orbitShowEnroll = false;
+        orbitPatch.orbitShowAuto = false;
+        orbitPatch.orbitWaiting = false;
+        orbitPatch.orbitStatusText = rejected
+          ? "资料未通过"
+          : "资料审核中";
+        return;
+      }
+      patch.canEnroll = false;
+      patch.enrollButtonText = rejected ? "资料未通过" : "资料审核中";
+      // 待审核 / 未通过：自动报名一律不可用（审核通过后才能开启）
+      patch.canToggleAuto = false;
+      patch.autoEnrollUnderGate = false;
+      patch.profileReviewTip = rejected
+        ? "修改资料后需重新审核，通过后即可报名与开启自动报名"
+        : "审核通过后即可报名与开启自动报名";
+      if (!orbitPatch) return;
+      if (patch.canCancel) {
+        // 已报名本期：保留取消入口，不替换成审核文案
+        orbitPatch.orbitKey = "enroll";
+        orbitPatch.orbitPrimaryBtn = "";
+        orbitPatch.orbitPrimaryAction = "";
+        orbitPatch.orbitShowEnroll = false;
+        orbitPatch.orbitShowAuto = false;
+        orbitPatch.orbitStatusText = rejected
+          ? "资料未通过，请联系主理人"
+          : "资料审核中，不影响本期已完成的报名";
+        return;
+      }
+      orbitPatch.orbitKey = "enroll";
+      orbitPatch.orbitPrimaryBtn = rejected ? "去修改资料" : "资料审核中";
+      orbitPatch.orbitPrimaryAction = rejected ? "profile" : "review";
+      orbitPatch.orbitPrimaryDisabled = !rejected;
+      orbitPatch.orbitStatusText = rejected
+        ? "资料未通过，暂不可报名"
+        : "资料审核中，暂不可报名";
+      orbitPatch.orbitShowProgress = true;
+      orbitPatch.orbitWaiting = false;
+      // 待审核 / 未通过：自动报名开关仍展示（说明原因），但不可操作
+      orbitPatch.orbitShowAuto = true;
+      orbitPatch.orbitShowEnroll = false;
+      return;
+    }
+    patch.profileReviewNotice = "";
     patch.view = "form";
     patch.canEnroll = false;
     patch.enrollButtonText = rejected ? "资料未通过" : "资料审核中";
@@ -1243,7 +1338,8 @@ Page({
           profileReviewPending: false,
           profileReviewRejected: false,
           profileReviewMessage: "",
-          profileReviewTip: ""
+          profileReviewTip: "",
+          profileReviewNotice: ""
         }
       : this.buildProfileReviewPatch(memberCache.getMember(), data);
     const reviewBlocked = this._previewMode
@@ -1393,10 +1489,14 @@ Page({
       });
     }
 
-    const orbitKey = reviewBlocked
+    // 资料待审核 / 未通过：非放宽模式下轨道固定为报名态（页面会被审核覆盖层盖住）；
+    // 放宽模式下不拦截流程，按真实状态展示，审核相关的按钮处理交给 applyProfileReviewGate
+    const reviewBlockedForFlow = reviewBlocked && !config.isMatchTimeRelaxed();
+    const orbitKey = reviewBlockedForFlow
       ? "enroll"
       : matchOrbit.resolveOrbitKey(data, state);
-    const enrolled = !!(data.enrolled && !reviewBlocked);
+    // 放宽模式下已报名仍正常展示；非放宽模式资料被拦时按未报名处理
+    const enrolled = !!(data.enrolled && !(reviewBlocked && !config.isMatchTimeRelaxed()));
     const miniCount =
       orbitKey === "enroll" && data.enrollmentCount
         ? Math.min(12, Math.max(4, Math.floor(data.enrollmentCount / 3)))
@@ -1404,7 +1504,7 @@ Page({
     const displayPhase = tuesdayMatch.resolveDisplayPhase(data);
     const orbitPatch = matchOrbit.buildOrbitPatch(orbitKey, {
       autoEnroll: !!data.autoEnroll,
-      enrolled: reviewBlocked ? false : enrolled,
+      enrolled: reviewBlocked && !config.isMatchTimeRelaxed() ? false : enrolled,
       miniCount,
       phase: displayPhase,
       view: state.view,
@@ -1443,7 +1543,7 @@ Page({
       this.clearProfileGate(patch);
     }
     this.applyProfileReviewGate(patch, orbitPatch);
-    if (!patch.profileGateActive && (state.view === "form" || state.view === "waiting" || state.view === "missed" || state.view === "unmatched")) {
+    if (!patch.profileGateActive && !patch.profileReviewLockActive && (state.view === "form" || state.view === "waiting" || state.view === "missed" || state.view === "unmatched")) {
       const cancelRemaining = patch.cancelRemainingToday != null
         ? patch.cancelRemainingToday
         : this.resolveCancelRemaining(data);
@@ -1547,17 +1647,34 @@ Page({
       }
     }
     // 统一自动报名说明文案
-    patch.autoEnrollDesc = patch.manualCancelThisWeek
-      ? "下期报名时段自动续报"
-      : patch.autoEnroll
-        ? "已开启 · 不影响本期，下期报名时段自动续报"
-        : "开启后仅在下期报名时段自动报名";
+    if (patch.profileReviewPending) {
+      // 资料待审核：自动报名不可操作
+      patch.autoEnrollDesc = "资料审核通过后可开启自动报名";
+    } else if (patch.profileReviewRejected) {
+      patch.autoEnrollDesc = "资料未通过，修改并审核通过后可开启";
+    } else {
+      patch.autoEnrollDesc = patch.manualCancelThisWeek
+        ? "下期报名时段自动续报"
+        : patch.autoEnroll
+          ? "已开启 · 不影响本期，下期报名时段自动续报"
+          : "开启后仅在下期报名时段自动报名";
+    }
     // clear leftover secondary「返回首页」on outcome pages
     if (state.view === "missed" || state.view === "unmatched") {
       orbitPatch.orbitSecondaryBtn = "";
       orbitPatch.orbitSecondaryAction = "";
       orbitPatch.orbitPrimaryBtn = "";
       orbitPatch.orbitPrimaryAction = "";
+    }
+    patch.enrollmentFull = !!((data.isFull || data.enrollLimitReached) && !data.enrolled && state.view === "form");
+    if (patch.enrollmentFull && !patch.profileGateActive && !patch.profileReviewLockActive) {
+      const label = "报名已满";
+      orbitPatch.orbitPrimaryBtn = label;
+      orbitPatch.orbitPrimaryAction = "enroll";
+      orbitPatch.orbitPrimaryDisabled = true;
+      patch.canEnroll = false;
+      patch.enrollButtonText = label;
+      patch.disabledBtnText = label;
     }
     if (state.view === "blocked") {
       Object.assign(patch, orbitPatch);
@@ -1606,7 +1723,7 @@ Page({
       this.setData({ trioPlay: false, fitBubbleShow: false });
     }
 
-    if (tuesdayMatch.shouldPoll(data)) this.startPoll();
+    if (patch.enrollmentFull || tuesdayMatch.shouldPoll(data)) this.startPoll();
     else this.stopPoll();
 
     this.maybeShowMicroGate(data, state);
@@ -1620,6 +1737,8 @@ Page({
 
   shouldOfferMicroGate(data, state) {
     if (!data || !data.ok || data.enrolled || this.data.profileGateActive) return false;
+    // 资料待审核 / 未通过：不能报名，也就没必要先弹偏好题
+    if (this.data.profileReviewPending || this.data.profileReviewRejected) return false;
     if (state.view !== "form") return false;
     if (this.data.microSkipChosen || (this.data.pendingMicroAnswers || []).length) return false;
     return true;
@@ -1841,7 +1960,7 @@ Page({
   },
 
   retryEnrollWithSkip() {
-    if (this.data.submitting) return Promise.resolve(null);
+    if (this.data.submitting || this.data.enrollmentFull) return Promise.resolve(null);
     const phone = this.getLoggedInPhone();
     const mood = tuesdayMatchMood.save((this.data.weeklyMood || "").trim(), phone);
     this.setData({ submitting: true, formError: "", weeklyMood: mood, moodCharCount: mood.length });
@@ -1862,11 +1981,50 @@ Page({
       })
       .catch((err) => {
         const msg = err.message || "报名失败";
+        const body = err.response || {};
+        if (body.isFull || body.enrollLimitReached) {
+          this.setData({ enrollmentFull: true, canEnroll: false, enrollButtonText: "报名已满", orbitPrimaryBtn: "报名已满", orbitPrimaryDisabled: true });
+          this.startPoll();
+          wx.showToast({ title: "本期报名已满", icon: "none" });
+          return null;
+        }
         this.setData({ formError: msg });
         wx.showToast({ title: msg, icon: "none" });
         return null;
       })
       .finally(() => this.setData({ submitting: false }));
+  },
+
+  async withEnrollmentAvailability(data, phone) {
+    if (!data || !data.ok || data.enrolled || data.status !== "not_enrolled") return data;
+    const member = memberCache.getMember();
+    const profile = member && member.profile;
+    const gender = this._availabilityProfile && this._availabilityProfile.phone === phone
+      ? this._availabilityProfile.gender
+      : profile && session.normalizePhone(profile.phone) === phone && profile.gender;
+    if (gender !== "男" && gender !== "女") return data;
+    try {
+      const response = await api.getTuesdayMatchEnrollmentAvailability(gender);
+      if (response && response.ok !== false && (!response.gender || response.gender === gender) &&
+          (!response.weekKey || !data.weekKey || response.weekKey === data.weekKey)) {
+        if (typeof response.enrollLimitReached === "boolean" && typeof response.canEnroll === "boolean") {
+          return {
+            ...data,
+            isFull: response.enrollLimitReached,
+            enrollLimitReached: response.enrollLimitReached,
+            canEnroll: response.canEnroll
+          };
+        }
+        let full = response.isFull;
+        if (typeof full !== "boolean") full = response.enrollLimitReached;
+        if (typeof full !== "boolean" && typeof response.available === "boolean") full = !response.available;
+        if (typeof full !== "boolean" && Number.isInteger(response.limit) && Number.isInteger(response.current)) {
+          full = response.limit > 0 && response.current >= response.limit;
+        }
+        if (typeof full === "boolean") return { ...data, isFull: full, enrollLimitReached: full };
+      }
+    } catch (_) {}
+    return data;
   },
 
   loadResult(options) {
@@ -1882,7 +2040,9 @@ Page({
     if (!options.silent) this.setData({ loading: true });
     return api
       .getTuesdayMatchResult(phone)
+      .then((data) => this.withEnrollmentAvailability(data, phone))
       .then((data) => {
+        if (this.getLoggedInPhone() !== phone) return null;
         if (data && data.ok) {
           this.applyData(data);
           this.applyGrowthFromResponse(data);
@@ -1930,6 +2090,19 @@ Page({
 
   enroll() {
     if (this.data.submitting) return;
+    if (this.data.enrollmentFull) {
+      wx.showToast({ title: "本期报名已满", icon: "none" });
+      return;
+    }
+    if (this.data.profileReviewPending || this.data.profileReviewRejected) {
+      wx.showToast({
+        title: this.data.profileReviewRejected
+          ? "资料未通过，请先修改资料"
+          : "资料审核通过后即可报名",
+        icon: "none"
+      });
+      return;
+    }
     const phone = this.getLoggedInPhone();
     if (!/^1\d{10}$/.test(phone)) {
       this.setData({
@@ -1992,20 +2165,23 @@ Page({
       .catch((err) => {
         const msg = err.message || "报名失败";
         const body = err.response || {};
+        if (body.isFull || body.enrollLimitReached || /报名已满/.test(msg)) {
+          this.setData({ enrollmentFull: true, canEnroll: false, enrollButtonText: "报名已满", orbitPrimaryBtn: "报名已满", orbitPrimaryDisabled: true });
+          this.startPoll();
+          wx.showToast({ title: "本期报名已满", icon: "none" });
+          if (!body.enrollLimitReached) this.loadResult({ silent: true });
+          return;
+        }
         if (body.needMicroQuestions) {
           this.setData({ microSkipChosen: true, submitting: false });
           this.retryEnrollWithSkip();
           return;
         }
         if (body.needAssessment) {
-          wx.showModal({
-            title: "需要完成测评",
-            content: "请先完成三观测评问卷后再报名煤球派对",
-            confirmText: "去测评",
-            success: (res) => {
-              if (res.confirm) wx.navigateTo({ url: "/pages/quiz/quiz" });
-            }
-          });
+          this.openAssessmentModal(
+            "报名前还差一份测评",
+            "完成三观测评问卷后才能报名煤球派对，大约 12 分钟。"
+          );
         } else if (
           body.profileReviewPending ||
           body.profileReviewRejected ||
@@ -2089,6 +2265,26 @@ Page({
 
   closeMatchRulesModal() {
     this.setData({ showMatchRulesModal: false });
+  },
+
+  /** 测评提示弹框：只有未完成测评时才弹 */
+  openAssessmentModal(title, text) {
+    this.setData({
+      showAssessmentModal: true,
+      assessmentModalTitle: title || "还差一份三观测评",
+      assessmentModalText:
+        text ||
+        "自动报名已开启。补齐三观测评问卷后，下期报名时段才会自动续报；本期仍可手动报名。"
+    });
+  },
+
+  closeAssessmentModal() {
+    this.setData({ showAssessmentModal: false });
+  },
+
+  goQuizFromAssessment() {
+    this.setData({ showAssessmentModal: false });
+    wx.navigateTo({ url: "/pages/quiz/quiz" });
   },
 
   closeCancelConfirmModal() {

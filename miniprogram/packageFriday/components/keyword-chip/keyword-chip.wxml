@@ -1,0 +1,3 @@
+<view class="kw-chip {{active ? 'is-active' : ''}}" bindtap="onTap">
+  <text class="kw-chip-word">{{word}}</text>
+</view>

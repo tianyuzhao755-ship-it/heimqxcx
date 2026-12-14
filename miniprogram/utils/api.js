@@ -479,6 +479,14 @@ function searchPlacesViaBackend(keyword, extra = {}) {
 }
 
 module.exports = {
+  getNeedsProfile: () => memberRequest('/api/member-needs'),
+  getNeedsTopics: () => memberRequest('/api/member-needs/topics'),
+  getNeedHotwords: () => memberRequest('/api/member-need-hotwords'),
+  getNeedKeywords: () => memberRequest('/api/member-needs/keywords'),
+  clickNeedKeyword: id => memberRequest('/api/member-needs/keywords/' + encodeURIComponent(id) + '/click', {method:'POST'}),
+  saveNeedsProfile: (data) => memberRequest('/api/member-needs/profile', { method: 'PUT', data }),
+  listNeedsEntries: () => memberRequest('/api/member-needs'),
+  createNeedsEntry: (content, selectedKeyword) => memberRequest('/api/member-needs/entries', { method: 'POST', data: { content, selectedKeyword } }),
   authConfig: (() => {
     const CACHE_KEY = "coal_auth_config_v1";
     const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -948,6 +956,9 @@ module.exports = {
     return profileRequest(`/api/tuesday-match/result?phone=${encodeURIComponent(p)}`);
   },
 
+  getTuesdayMatchEnrollmentAvailability: (gender) =>
+    profileRequest("/api/tuesday-match/enrollment-availability?gender=" + encodeURIComponent(gender)),
+
   getTuesdayMatchMicroQuestions: (phone) => {
     const p = session.normalizePhone(phone || session.getPhone());
     if (!p) return Promise.reject(new Error("请先完成会员登记并填写手机号"));
@@ -1041,15 +1052,16 @@ module.exports = {
   /**
    * 落座 / 离座。
    * action: "sit" | "leave"
+   * side: "left" | "right"（点哪一侧就坐哪一侧；不传则由后端取空侧）
    */
-  tuesdayMatchOnsiteSeat: (seatNo, weekKey, action = "sit") => {
+  tuesdayMatchOnsiteSeat: (seatNo, weekKey, action = "sit", side = "") => {
     const p = session.normalizePhone(session.getPhone());
     if (!p) return Promise.reject(new Error("请先完成会员登记并填写手机号"));
     const qs = `?phone=${encodeURIComponent(p)}&seatNo=${encodeURIComponent(
       seatNo
     )}&action=${encodeURIComponent(action)}${
-      weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""
-    }`;
+      side ? `&side=${encodeURIComponent(side)}` : ""
+    }${weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""}`;
     return profileRequest(`/api/tuesday-match/onsite/seat${qs}`, {
       method: "POST"
     });
@@ -1066,7 +1078,9 @@ module.exports = {
       seatNo
     )}${weekKey ? `&weekKey=${encodeURIComponent(weekKey)}` : ""}${
       options.withInterpretation ? "&withInterpretation=1" : ""
-    }${options.withReveal ? "&withReveal=1" : ""}`;
+    }${options.withReveal ? "&withReveal=1" : ""}${
+      options.keyword ? `&keyword=${encodeURIComponent(options.keyword)}` : ""
+    }${options.exclude ? `&exclude=${encodeURIComponent(options.exclude)}` : ""}`;
     return profileRequest(`/api/tuesday-match/onsite/seat-content${qs}`);
   },
 
@@ -1182,7 +1196,21 @@ module.exports = {
   memberRegister: (data) => {
     const payload =
       data && typeof data === "object" ? { ...data } : {};
-    delete payload.memberId;
+    // 编辑已有资料时必须带上 memberId + 会员 token，后端才能确认是「本人修改」，
+    // 否则只会按手机号判断，误报「该手机号已登记 / 已被其他会员使用」。
+    const memberId = String(payload.memberId || session.getMemberId() || "").trim();
+    if (memberId) {
+      payload.memberId = memberId;
+      // 仅当手机号与本地会员一致时附上 token，避免换了手机号还把旧 token 带过去
+      const localPhone = session.normalizePhone(session.getPhone());
+      const payloadPhone = session.normalizePhone(payload.phone);
+      const memberToken = session.getMemberToken();
+      if (memberToken && !payload.token && (!payloadPhone || payloadPhone === localPhone)) {
+        payload.token = memberToken;
+      }
+    } else {
+      delete payload.memberId;
+    }
     const phone = session.normalizePhone(payload.phone || session.getPhone());
     if (phone) payload.phone = phone;
     return memberRequest("/api/members/register", {

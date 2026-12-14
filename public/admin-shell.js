@@ -16,7 +16,7 @@ window.AdminShell = (function () {
   const PAGE_ASSET_VERSION = {
     'member-manage': '20260707-pool-sort-fix',
     'social-activity-admin': '20260729-hosts-api-v2',
-    'tuesday-match-admin': '20',
+    'tuesday-match-admin': '21',
   };
 
   let frame = null;

@@ -534,8 +534,12 @@
   }
 
   function validateRequiredFieldsForStep(stepId) {
+    const SM = window.SeekingMode;
+    const seeking = val('seekingType');
     const fields = REQUIRED_FIELDS_BY_STEP[stepId] || [];
     for (const [id, message] of fields) {
+      // 婚恋专项字段被煤球频率隐藏时不做必填校验
+      if (SM && !SM.isFieldVisible(seeking, id)) continue;
       if (!val(id)) return message;
     }
     return null;
@@ -1946,7 +1950,7 @@
       if (!isNaN(hMin) && !isNaN(hMax) && hMin > hMax) {
         return '期望身高：最低值不能大于最高值';
       }
-      if (countFilledPartnerPrefs() < PARTNER_PREFS_MIN_COUNT) {
+      if (window.SeekingMode && window.SeekingMode.resolveSeekingMode(val('seekingType')) === 'deep' && countFilledPartnerPrefs() < PARTNER_PREFS_MIN_COUNT) {
         updatePartnerPrefsHint();
         document.getElementById('partnerHardPrefs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return PARTNER_PREFS_HINT_MSG;

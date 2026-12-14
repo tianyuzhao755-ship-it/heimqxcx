@@ -1,5 +1,14 @@
+<page-meta page-style="{{pageStyle}}" />
+
+<!-- 煤球表情：直接使用《嘿！煤球动效表情图鉴》原图（雪碧图定位） -->
+<template name="coalSprite">
+  <view class="coal-sprite-wrap">
+    <image class="coal-sprite" src="/assets/coal-expressions.png" style="{{coalSpriteStyle}}" mode="scaleToFill" />
+  </view>
+</template>
+
 <!-- 加载中 -->
-<view class="quiz-page loading-page" style="{{pageStyle}}" wx:if="{{phase === 'loading'}}">
+<view class="quiz-page loading-page theme-{{uiTheme}}" style="{{pageStyle}}" wx:if="{{phase === 'loading'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -13,17 +22,18 @@
     <text class="loading-text">题目加载中…</text>
     <view class="quiz-ball-stage {{coalMood.aura}}">
       <view class="quiz-ball-shell {{coalMood.anim}}">
-        <view class="quiz-ball-frame {{coalMood.flip ? 'is-flip' : ''}}">
-          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
-        </view>
+        <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
+    </view>
+    <view class="loading-skeleton">
+      <view class="skeleton-row" wx:for="{{[1,2,3]}}" wx:key="*this" style="animation-delay: {{index * 140}}ms" />
     </view>
   </view>
 </view>
 
 <!-- 引导页（未登记时） -->
-<view class="quiz-page intro-page" style="{{pageStyle}}" wx:elif="{{phase === 'intro'}}">
+<view class="quiz-page intro-page theme-{{uiTheme}}" style="{{pageStyle}}" wx:elif="{{phase === 'intro'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -39,31 +49,38 @@
   <view class="intro-body">
     <text class="quiz-label">COAL PERSONALITY QUIZ</text>
     <text class="intro-title">嘿！煤球 · 同频三观测评</text>
-    <text class="intro-copy">{{introText || '66 道题通过你的日常选择，帮你看清相处节奏、个人三观读解与相处心愿，用于同频匹配，非心理诊断 🖤💛'}}</text>
+    <text class="intro-copy">{{introText || '66 道题通过你的日常选择，帮你看清相处节奏、个人三观读解与相处心愿，用于同频匹配，非心理诊断。'}}</text>
     <view class="intro-list">
-      <text class="intro-item">· 约 12 分钟 · 点选自动下一题</text>
-      <text class="intro-item">· 答案没有对错，凭第一直觉作答即可</text>
-      <text class="intro-item">· 完成后生成专属煤球画像（16 型四轴编码）</text>
+      <view class="intro-item">
+        <text class="intro-item-dot">·</text>
+        <text>约 12 分钟 · 点选自动下一题</text>
+      </view>
+      <view class="intro-item">
+        <text class="intro-item-dot">·</text>
+        <text>答案没有对错，凭第一直觉作答即可</text>
+      </view>
+      <view class="intro-item">
+        <text class="intro-item-dot">·</text>
+        <text>完成后生成专属煤球画像（16 型四轴编码）</text>
+      </view>
     </view>
     <view class="quiz-ball-stage {{coalMood.aura}}">
       <view class="quiz-ball-shell {{coalMood.anim}}">
-        <view class="quiz-ball-frame">
-          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
-        </view>
+        <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
     </view>
   </view>
 
   <view class="intro-actions">
-    <view class="btn-primary {{starting ? 'disabled' : ''}}" bindtap="onStartQuiz">{{starting ? '准备中…' : '开始测评 ✨'}}</view>
+    <view class="btn-primary {{starting ? 'disabled' : ''}}" bindtap="onStartQuiz">{{starting ? '准备中…' : '开始测评'}}</view>
     <view class="btn-secondary" bindtap="goToProfileEdit">先去登记资料</view>
     <text class="error-text" wx:if="{{error}}">{{error}}</text>
   </view>
 </view>
 
 <!-- 答题页：一屏固定，不滚动 -->
-<view class="quiz-page quiz-page--active" style="{{pageStyle}}" wx:elif="{{phase === 'quiz'}}">
+<view class="quiz-page quiz-page--active theme-{{uiTheme}}" style="{{pageStyle}}" wx:elif="{{phase === 'quiz'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -92,11 +109,8 @@
         <view class="coal-stage">
           <view class="coal-prop prop-{{coalMood.prop}}" aria-hidden="true" />
           <view class="coal-shell {{coalMood.anim}}">
-            <view class="coal-frame {{coalMood.flip ? 'is-flip' : ''}}">
-              <image class="coal-img" src="{{coalBallImage}}" mode="aspectFill" />
-            </view>
+            <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
           </view>
-          <view class="coal-ground" aria-hidden="true" />
         </view>
         <text class="coal-caption">{{coalMood.caption}}</text>
       </view>
@@ -138,23 +152,24 @@
 </view>
 
 <!-- 提交中 -->
-<view class="quiz-page loading-page" style="{{pageStyle}}" wx:elif="{{phase === 'submitting'}}">
+<view class="quiz-page loading-page theme-{{uiTheme}}" style="{{pageStyle}}" wx:elif="{{phase === 'submitting'}}">
   <view class="loading-body">
     <text class="quiz-label">COAL PERSONALITY QUIZ</text>
     <text class="loading-text">测算中…</text>
     <view class="quiz-ball-stage {{coalMood.aura}}">
       <view class="quiz-ball-shell {{coalMood.anim}}">
-        <view class="quiz-ball-frame">
-          <image class="quiz-ball-img" src="{{coalBallImage}}" mode="aspectFill" />
-        </view>
+        <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption text-muted">{{coalMood.caption}}</text>
+      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
+    </view>
+    <view class="loading-skeleton">
+      <view class="skeleton-row" wx:for="{{[1,2,3]}}" wx:key="*this" style="animation-delay: {{index * 140}}ms" />
     </view>
   </view>
 </view>
 
 <!-- 结果页 -->
-<view class="result-page" style="{{pageStyle}}" wx:elif="{{phase === 'result'}}">
+<view class="result-page theme-{{uiTheme}}" style="{{pageStyle}}" wx:elif="{{phase === 'result'}}">
   <view class="quiz-topbar result-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
@@ -166,23 +181,28 @@
 
   <view class="result-header">
     <text class="result-label">TEST RESULT</text>
-    <text class="result-sub text-muted text-small">你的煤球社交人格是：</text>
-    <text class="result-title text-accent">{{result.emoji}} "{{result.title}}"</text>
-    <text class="result-code text-muted text-small" wx:if="{{result.code}}">{{result.code}}</text>
-    <text class="result-traits text-muted text-small" wx:if="{{result.traits}}">{{result.traits}}</text>
-    <text class="result-tagline text-muted text-small" wx:if="{{result.tagline}}">{{result.tagline}}</text>
+    <text class="result-sub">你的煤球社交人格是：</text>
+    <text class="result-title">{{result.title}}</text>
+    <text class="result-code" wx:if="{{result.code}}">{{result.code}}</text>
+    <text class="result-traits" wx:if="{{result.traits}}">{{result.traits}}</text>
+    <text class="result-tagline" wx:if="{{result.tagline}}">{{result.tagline}}</text>
   </view>
 
-  <view class="result-visual">
-    <view class="result-ball-frame">
-      <image class="result-ball" src="{{coalBallImage}}" mode="aspectFill" />
+  <view class="result-visual {{coalMood.aura}}">
+    <view class="result-hero-ip">
+      <view class="result-spark result-spark--a" />
+      <view class="result-spark result-spark--b" />
+      <view class="result-spark result-spark--c" />
+      <view class="result-hero-shell {{coalMood.anim}}">
+        <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
+      </view>
     </view>
   </view>
 
   <view class="result-card card">
     <text class="result-desc">{{result.description}}</text>
     <view class="result-match" wx:if="{{result.matchHint}}">
-      <text>🏆 {{result.matchHint}}</text>
+      <text>{{result.matchHint}}</text>
     </view>
     <view class="result-fortune" wx:if="{{result.meiqiuFortune && result.meiqiuFortune.verse}}">
       <text class="fortune-label">{{result.meiqiuFortune.headline || '煤球小玄学 · 随手一签'}}</text>
@@ -194,6 +214,7 @@
     <view class="btn-primary result-reset-btn" bindtap="resetQuiz">重新测评</view>
   </view>
 </view>
+
 <back-confirm
   id="backConfirm"
   enabled="{{backConfirmEnabled}}"
@@ -204,3 +225,4 @@
   confirm-color="#ff6b6b"
 />
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

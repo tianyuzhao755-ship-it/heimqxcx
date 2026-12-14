@@ -540,12 +540,12 @@ function scoreAssessmentDomain(label, key, a, b) {
 function classifySeeking(raw) {
   const s = cleanText(raw);
   if (!s) return 'unknown';
-  if (/结婚|成家|婚姻/.test(s)) return 'marriage';
+  if (/期待深度合拍|结婚|成家|婚姻/.test(s)) return 'marriage';
   if (/长期|稳定|认真/.test(s)) return 'longTerm';
   if (/恋爱/.test(s)) return 'love';
-  // 「积极社交」= 主动结识新朋友（偏轻社交）；「煤球随缘，不设限」= 完全开放
-  if (/积极社交|主动|广交/.test(s)) return 'casual';
-  if (/交朋友|社交|随缘|不设限/.test(s)) return 'casual';
+  // 「煤球随缘，轻松认识」/「愿意主动，认识新朋友」= 偏轻社交；历史值一并兼容
+  if (/随缘|轻松认识|主动|新朋友|广交|积极社交|不设限/.test(s)) return 'casual';
+  if (/交朋友|社交/.test(s)) return 'casual';
   return 'unknown';
 }
 

@@ -1562,7 +1562,7 @@
 
 .vip-btn {
   background: var(--accent-color, #5C1818);
-  color: #0a0a0a;
+  color: var(--btn-on-accent, #FFF8F0);
   font-size: 24rpx;
   font-weight: 900;
   padding: 12rpx 20rpx;

@@ -7,20 +7,26 @@ const memberSession = require("../../utils/member-session");
 const wechatAuth = require("../../utils/wechat-auth");
 const mediaUrl = require("../../utils/media-url");
 const memberCache = require("../../utils/member-cache");
+const profileDraft = require("../../utils/profile-draft");
 const photoVerify = require("../../utils/photo-verify");
 const consentDocs = require("../../utils/consent-docs");
 
 const MAX_PHOTOS = 6;
+const DRAFT_SAVE_DELAY_MS = 400;
+/** 进入登记页时加载画面至少展示的时长（ms） */
+const LOADING_MIN_MS = 2000;
 
 function createPageData() {
   const form = memberForm.emptyForm();
   const tags = memberForm.emptyTags();
   const seekingUi = memberForm.buildSeekingUi(form);
   return Object.assign({
-    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
+    pageStyle: theme.toPageStyle(theme.getThemeColor()),
+    uiTheme: theme.getUiTheme(),
     navStyle: "",
-    pageReady: true,
-    pageLoading: false,
+    // 进入页面先播放加载画面，资料就绪且满 2 秒后再展示表单
+    pageReady: false,
+    pageLoading: true,
     currentStep: 0,
     saving: false,
     formError: "",
@@ -35,7 +41,10 @@ function createPageData() {
     photoMsg: "",
     photoMsgError: false,
     photoVerifying: false,
+    autoSubmitState: "",
+    autoSubmitLabel: "",
     consentAgree: false,
+    consentActivity: false,
     consentSensitive: false,
     consentDialogVisible: false,
     consentDialogTitle: "",
@@ -60,9 +69,318 @@ Page({
 
   onLoad() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
+    this._submitted = false;
+    this._exitSaved = false;
+    this._autoSubmitting = false;
+    this._autoSubmitTimer = null;
+    this._autoSubmitBlocked = "";
+    this._autoSubmitSig = "";
+    // 加载画面最少播放 2 秒：记下进入时间，资料就绪后再补足剩余时间
+    this._loadingStartedAt = Date.now();
+    this._draft = profileDraft.load();
+    this.installDraftAutosave();
     this.refreshStepMeta(0);
     this.refreshUi();
     this.bootstrapMember();
+    this.applyDraftIfAny();
+  },
+
+  /** 关闭加载画面：资料就绪 + 至少展示 LOADING_MIN_MS 后才进入表单 */
+  finishPageLoading() {
+    if (this._loadingFinished) return;
+    this._loadingFinished = true;
+    const elapsed = Date.now() - (this._loadingStartedAt || Date.now());
+    const wait = Math.max(0, LOADING_MIN_MS - elapsed);
+    if (this._loadingTimer) clearTimeout(this._loadingTimer);
+    this._loadingTimer = setTimeout(() => {
+      this._loadingTimer = null;
+      this.setData({ pageReady: true, pageLoading: false });
+    }, wait);
+    if (this._loadingTimer && typeof this._loadingTimer.unref === "function") {
+      this._loadingTimer.unref();
+    }
+  },
+
+  /** 任何表单/标签改动都会自动落盘草稿（防抖） */
+  installDraftAutosave() {
+    if (this._draftAutosaveInstalled) return;
+    this._draftAutosaveInstalled = true;
+    const rawSetData = this.setData.bind(this);
+    this._rawSetData = rawSetData;
+    this.setData = (patch, callback) => {
+      rawSetData(patch, callback);
+      if (!patch || typeof patch !== "object") return;
+      const keys = Object.keys(patch);
+      const touchesForm = keys.some(
+        (k) =>
+          k === "form" ||
+          k === "tags" ||
+          k === "currentStep" ||
+          k === "consentAgree" ||
+          k === "consentActivity" ||
+          k === "consentSensitive" ||
+          k.startsWith("form.") ||
+          k.startsWith("tags.")
+      );
+      if (touchesForm) {
+        this.scheduleDraftSave();
+      }
+    };
+  },
+
+  onShow() {
+    theme.syncPageTheme(this);
+    nav.syncNavBar(this);
+    // 返回页面后允许下一次退出再保存
+    this._exitSaved = false;
+  },
+
+  onHide() {
+    this.flushDraft();
+    // 退出页面（含跳转其它页/切后台）时，未提交的改动立即保存
+    this.saveExit();
+  },
+
+  onUnload() {
+    this.clearAutoSubmitTimer();
+    if (this._loadingTimer) {
+      clearTimeout(this._loadingTimer);
+      this._loadingTimer = null;
+    }
+    this.saveExit();
+  },
+
+  /**
+   * 离开页面时的自动保存：本地草稿已在 saveDraftSilently 落盘，
+   * 这里再把未提交的改动同步到服务器（资料完整且已同意时才会真正发请求）。
+   */
+  saveExit() {
+    if (this._submitted) return;
+    this.saveDraftSilently();
+    if (this._exitSaved || this._autoSubmitting) return;
+    const normalizedForm = memberForm.normalizeFormRegions(this.data.form);
+    const allErr = memberForm.validateAllSteps(normalizedForm, this.data.tags, this.data.photoCount);
+    if (allErr) return; // 资料不完整：只保留本地草稿
+    if (!this.data.consentAgree || !this.data.consentSensitive) return;
+    this._exitSaved = true;
+    this.runAutoSubmit();
+  },
+
+  saveDraftSilently() {
+    if (this._submitted) return;
+    if (this._draftTimer) {
+      clearTimeout(this._draftTimer);
+      this._draftTimer = null;
+    }
+    if (!this.data || !this.data.form) return;
+    profileDraft.save({
+      memberId: this.data.memberId || "",
+      form: this.data.form,
+      tags: this.data.tags,
+      currentStep: this.data.currentStep,
+      consent: this.consentSnapshot()
+    });
+  },
+
+  /** 同意勾选状态快照（草稿 / 服务器资料反填用） */
+  consentSnapshot() {
+    return {
+      agree: !!this.data.consentAgree,
+      activity: !!this.data.consentActivity,
+      sensitive: !!this.data.consentSensitive
+    };
+  },
+
+  /** 把同意状态反填回页面（草稿或已登记会员） */
+  applyConsentState(consent) {
+    if (!consent || typeof consent !== "object") return;
+    const patch = {};
+    if (consent.agree !== undefined && !!consent.agree !== this.data.consentAgree) {
+      patch.consentAgree = !!consent.agree;
+    }
+    if (consent.activity !== undefined && !!consent.activity !== this.data.consentActivity) {
+      patch.consentActivity = !!consent.activity;
+    }
+    if (consent.sensitive !== undefined && !!consent.sensitive !== this.data.consentSensitive) {
+      patch.consentSensitive = !!consent.sensitive;
+    }
+    if (Object.keys(patch).length) this.setData(patch);
+  },
+
+  /** 草稿：恢复上次未提交的内容 */
+  applyDraftIfAny() {
+    const draft = this._draft;
+    if (!draft || !draft.form) return;
+    const serverMemberId = this.data.memberId || "";
+    if (draft.memberId && serverMemberId && draft.memberId !== serverMemberId) return;
+    const form = this.mergeDraftForm(this.data.form, draft.form);
+    const tags = this.mergeDraftTags(this.data.tags, draft.tags);
+    const currentStep = Number.isFinite(draft.currentStep)
+      ? Math.max(0, Math.min(memberForm.STEPS.length - 1, draft.currentStep))
+      : this.data.currentStep;
+    this.setData({
+      form,
+      tags,
+      currentStep,
+      draftRestored: true,
+      draftSavedAt: draft.savedAt || 0,
+      draftSavedLabel: profileDraft.formatSavedAt(draft.savedAt),
+      nextButtonText: this.getNextButtonText(currentStep, this.data.saving)
+    });
+    this.refreshStepMeta(currentStep);
+    this.refreshUi();
+    this.applyConsentState(draft.consent);
+  },
+
+  mergeDraftForm(serverForm, draftForm) {
+    const out = Object.assign({}, serverForm || {});
+    // 草稿保存的是完整表单快照：空值也代表用户主动清空，必须覆盖服务器旧值
+    Object.keys(draftForm || {}).forEach((key) => {
+      const value = draftForm[key];
+      if (value === undefined) return;
+      out[key] = value;
+    });
+    return out;
+  },
+
+  mergeDraftTags(serverTags, draftTags) {
+    const out = Object.assign({}, serverTags || {});
+    Object.keys(draftTags || {}).forEach((key) => {
+      const value = draftTags[key];
+      if (value === undefined) return;
+      out[key] = value;
+    });
+    return out;
+  },
+
+  scheduleDraftSave() {
+    if (this._draftTimer) clearTimeout(this._draftTimer);
+    this._draftTimer = setTimeout(() => {
+      this._draftTimer = null;
+      this.flushDraft();
+    }, DRAFT_SAVE_DELAY_MS);
+  },
+
+  flushDraft() {
+    if (this._submitted) return;
+    if (this._draftTimer) {
+      clearTimeout(this._draftTimer);
+      this._draftTimer = null;
+    }
+    if (!this.data || !this.data.form) return;
+    const saved = profileDraft.save({
+      memberId: this.data.memberId || "",
+      form: this.data.form,
+      tags: this.data.tags,
+      currentStep: this.data.currentStep,
+      consent: this.consentSnapshot()
+    });
+    if (!saved) return;
+    this.setData({
+      draftSavedAt: saved.savedAt,
+      draftSavedLabel: profileDraft.formatSavedAt(saved.savedAt)
+    });
+  },
+
+  onDraftStatusTap() {
+    this.flushDraft();
+    wx.showToast({ title: "草稿已保存", icon: "none" });
+  },
+
+  /* ───────────────────────── 离开页面时自动保存 ─────────────────────────
+   * 修改后未提交就退出：本地草稿立即落盘；资料完整且同意项已勾选时，
+   * 再静默提交到 /api/members/register（服务器同步保存），失败不打扰用户。 */
+
+  clearAutoSubmitTimer() {
+    if (this._autoSubmitTimer) {
+      clearTimeout(this._autoSubmitTimer);
+      this._autoSubmitTimer = null;
+    }
+  },
+
+  /** 与上次自动提交内容相同则不重复请求 */
+  autoSubmitSignature(payload) {
+    try {
+      return JSON.stringify(payload);
+    } catch (e) {
+      return "";
+    }
+  },
+
+  runAutoSubmit() {
+    if (this._submitted || this._autoSubmitting || this.data.saving) return;
+    if (!this.data.consentAgree || !this.data.consentSensitive) {
+      this._autoSubmitBlocked = "consent";
+      return;
+    }
+    const normalizedForm = memberForm.normalizeFormRegions(this.data.form);
+    const allErr = memberForm.validateAllSteps(normalizedForm, this.data.tags, this.data.photoCount);
+    if (allErr) {
+      // 资料还不完整：不提示，等用户继续填写
+      this._autoSubmitBlocked = allErr.fieldKey || "incomplete";
+      return;
+    }
+    const phone = session.normalizePhone(normalizedForm.phone);
+    if (!phone) return;
+    const prepared = memberForm.prepareSubmitPayload(
+      normalizedForm,
+      this.data.tags,
+      this.data.memberId || undefined
+    );
+    if (prepared.error) return;
+    const payload = prepared.payload;
+    const sig = this.autoSubmitSignature(payload);
+    if (sig && sig === this._autoSubmitSig) return;
+    // 有新增待传照片时，即使表单没变也要再跑一次（上传照片）
+    const hasPendingPhotos = (this.data.pendingPhotos || []).length > 0;
+    if (!hasPendingPhotos && sig && sig === this._autoSubmitSig) return;
+
+    this._autoSubmitting = true;
+    this._autoSubmitBlocked = "";
+    session.savePhone(phone);
+    this.setData({ autoSubmitState: "saving", autoSubmitLabel: "正在同步…" });
+    api
+      .memberRegister(payload)
+      .then((res) => {
+        const member = res && res.member ? res.member : res;
+        if (!member || !member.memberId) {
+          throw new Error("登记失败：未返回会员编号");
+        }
+        this._autoSubmitSig = sig;
+        memberSession.persistMember(member);
+        memberCache.saveMember(member);
+        session.saveMemberId(member.memberId);
+        const token = (member.qrPayload && member.qrPayload.token) || member.token;
+        if (token) session.saveMemberToken(token);
+        this.setData({
+          memberId: member.memberId,
+          isEditMode: true,
+          autoSubmitState: "saved",
+          autoSubmitLabel: `已同步到服务器 ${profileDraft.formatSavedAt(Date.now())}`
+        });
+        getApp().refreshUser().catch(() => {});
+        return this.autoUploadPendingPhotos(member.memberId, phone);
+      })
+      .catch((err) => {
+        console.warn("[profile-edit] auto submit failed:", err);
+        this.setData({ autoSubmitState: "error", autoSubmitLabel: "同步失败，已保存在本地" });
+      })
+      .finally(() => {
+        this._autoSubmitting = false;
+      });
+  },
+
+  /** 自动提交后顺带把待传照片逐张上传（失败保留在待传列表） */
+  autoUploadPendingPhotos(memberId, phone) {
+    return this.uploadPendingPhotos(memberId, phone)
+      .then(() => {
+        if (!(this.data.pendingPhotos || []).length) return;
+        this.setData({ pendingPhotos: [], photoMsg: "照片已上传 ✓", photoMsgError: false });
+      })
+      .catch((err) => {
+        console.warn("[profile-edit] auto upload photos failed:", err);
+      });
   },
 
   bootstrapMember() {
@@ -83,7 +401,8 @@ Page({
 
         const phone = session.getPhone();
         if (phone) {
-          this.setData({ "form.phone": phone, pageReady: true, pageLoading: false });
+          this.setData({ "form.phone": phone });
+          this.finishPageLoading();
         }
 
         return memberSession.resolveMember(api).then((resolved) => {
@@ -95,17 +414,11 @@ Page({
       .catch(() => {})
       .finally(() => {
         this._bootstrapPromise = null;
-        if (!this.data.pageReady) {
-          this.setData({ pageReady: true, pageLoading: false });
-        }
+        // 无论成功失败都要结束加载画面（且不早于 2 秒）
+        this.finishPageLoading();
       });
 
     return this._bootstrapPromise;
-  },
-
-  onShow() {
-    theme.syncPageTheme(this);
-    nav.syncNavBar(this);
   },
 
   applyMemberData(member, options) {
@@ -113,15 +426,29 @@ Page({
     const filled = memberForm.fillFromMember(member);
     session.persistMemberSession(member);
     memberCache.saveMember(member);
+    // 草稿优先：服务器资料返回较慢时，不能把已在编辑的草稿覆盖回旧数据
+    const draft = profileDraft.load() || this._draft;
+    const canMergeDraft =
+      draft &&
+      draft.form &&
+      (!draft.memberId || !filled.memberId || draft.memberId === filled.memberId);
+    const form = canMergeDraft ? this.mergeDraftForm(filled.form, draft.form) : filled.form;
+    const tags = canMergeDraft ? this.mergeDraftTags(filled.tags, draft.tags) : filled.tags;
+    this._draft = null;
     this.setData({
       memberId: filled.memberId,
       isEditMode: true,
-      pageReady: true,
-      pageLoading: false,
-      form: filled.form,
-      tags: filled.tags
+      form,
+      tags
     });
+    // 同意项反填：优先恢复草稿里的勾选；已登记会员若无草稿，视为此前已同意过
+    if (canMergeDraft && draft.consent) {
+      this.applyConsentState(draft.consent);
+    } else if (filled.memberId) {
+      this.applyConsentState({ agree: true, activity: true, sensitive: true });
+    }
     this.refreshUi();
+    this.finishPageLoading();
     if (!options.skipPhotos && filled.memberId) {
       api
         .listMemberPhotos(filled.memberId)
@@ -294,8 +621,8 @@ Page({
     }
 
     this._loadingMemberId = memberId;
-    if (!options.silent) {
-      this.setData({ pageLoading: true, pageReady: true });
+    if (!options.silent && !this._loadingFinished) {
+      this.setData({ pageLoading: true });
     }
 
     this._loadingMemberPromise = api
@@ -317,7 +644,13 @@ Page({
         if (this._loadingMemberId === memberId) {
           this._loadingMemberId = "";
           this._loadingMemberPromise = null;
-          this.setData({ pageLoading: false, pageReady: true });
+          if (this._loadingTimer) {
+            // 还在补足最短加载时长，交给计时器统一关闭
+          } else if (this._loadingFinished) {
+            this.setData({ pageLoading: false, pageReady: true });
+          } else {
+            this.finishPageLoading();
+          }
         }
       });
 
@@ -325,12 +658,13 @@ Page({
   },
 
   goBack() {
-    const confirm = this.selectComponent("#backConfirm");
-    if (confirm) {
-      confirm.askConfirm();
-      return;
-    }
-    wx.navigateBack();
+    // 退出前把未提交的改动保存（本地草稿 + 资料完整时同步服务器）
+    this.saveExit();
+    wx.navigateBack({
+      fail: () => {
+        wx.switchTab({ url: "/pages/profile/profile" });
+      }
+    });
   },
 
   onFieldInput(e) {
@@ -350,6 +684,15 @@ Page({
       return;
     }
     this.setData(patch);
+  },
+
+  /** 煤球频率卡片点选：切换后立即按新模式收/放婚恋专项字段 */
+  onSeekingTap(e) {
+    const value = e.currentTarget.dataset.value;
+    if (!value || value === this.data.form.seekingType) return;
+    const form = Object.assign({}, this.data.form, { seekingType: value });
+    this.setData({ form, formError: "", highlightField: "" });
+    this.refreshUi();
   },
 
   onPickerChange(e) {
@@ -449,15 +792,9 @@ Page({
     this.refreshUi();
   },
 
-  pauseBackConfirm() {
-    const confirm = this.selectComponent("#backConfirm");
-    if (confirm && typeof confirm.pause === "function") confirm.pause();
-  },
+  pauseBackConfirm() {},
 
-  resumeBackConfirm() {
-    const confirm = this.selectComponent("#backConfirm");
-    if (confirm && typeof confirm.resume === "function") confirm.resume();
-  },
+  resumeBackConfirm() {},
 
   choosePhotos() {
     if (this.data.photoVerifying || this.data.saving) return;
@@ -466,8 +803,6 @@ Page({
       wx.showToast({ title: "最多 6 张照片", icon: "none" });
       return;
     }
-    // 选图会触发 page-container beforeleave，需先暂停返回拦截，否则会误弹「退出填写」
-    this.pauseBackConfirm();
     wx.chooseMedia({
       count: remain,
       mediaType: ["image"],
@@ -475,9 +810,6 @@ Page({
       sizeType: ["compressed"],
       success: (res) => {
         this.processChosenPhotos(res.tempFiles || []);
-      },
-      complete: () => {
-        this.resumeBackConfirm();
       }
     });
   },
@@ -613,6 +945,14 @@ Page({
     });
   },
 
+  toggleConsentActivity() {
+    this.setData({
+      consentActivity: !this.data.consentActivity,
+      formError: "",
+      highlightField: ""
+    });
+  },
+
   toggleConsentSensitive() {
     this.setData({
       consentSensitive: !this.data.consentSensitive,
@@ -709,12 +1049,6 @@ Page({
   },
 
   leaveAfterSubmit() {
-    this.pauseBackConfirm();
-    const confirm = this.selectComponent("#backConfirm");
-    if (confirm && typeof confirm.leaveNow === "function") {
-      confirm.leaveNow();
-      return;
-    }
     wx.navigateBack({
       fail: () => {
         wx.switchTab({ url: "/pages/profile/profile" });
@@ -778,6 +1112,7 @@ Page({
     });
     const wasEdit = !!this.data.memberId;
     const payload = prepared.payload;
+    this.clearAutoSubmitTimer();
 
     api
       .memberRegister(payload)
@@ -832,6 +1167,9 @@ Page({
           .catch(() => {})
           .finally(() => {
             getApp().refreshUser().catch(() => {});
+            this._submitted = true;
+            profileDraft.clear();
+            this.setData({ draftRestored: false, draftSavedLabel: "", draftSavedAt: 0 });
             wx.showToast({
               title: photoError
                 ? "资料已保存，照片未全部上传"

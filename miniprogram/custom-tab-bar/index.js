@@ -5,6 +5,20 @@ const HINT_VISIBLE_MS = 3000;
 const HINT_CYCLE_MS = 15000;
 const HINT_FADE_MS = 280;
 
+/**
+ * 底栏主题快照。
+ * 注意：不能在模块顶层缓存颜色 —— 模块只加载一次，切主题后再创建的底栏实例会拿到旧色。
+ */
+function themeSnapshot() {
+  const color = theme.getThemeColor();
+  return {
+    accentColor: color,
+    tabBarStyle: theme.toTabBarStyle(color),
+    coalMain: theme.getCoalBallImage(color),
+    uiTheme: theme.getUiTheme()
+  };
+}
+
 Component({
   data: {
     selected: -1,
@@ -13,21 +27,14 @@ Component({
     hintAnim: "",
     hintCycleStopped: false,
     cabinEnabled: config.isCabinEnabled(),
-    accentColor: theme.DEFAULT_COLOR,
-    tabBarStyle: theme.toTabBarStyle(theme.DEFAULT_COLOR),
-    coalMain: theme.getCoalBallImage(theme.DEFAULT_COLOR),
-    uiTheme: theme.getUiTheme()
+    themeReady: false
   },
 
   lifetimes: {
     attached() {
-      const color = theme.getThemeColor();
-      this.setData({
-        accentColor: color,
-        tabBarStyle: theme.toTabBarStyle(color),
-        coalMain: theme.getCoalBallImage(color),
-        uiTheme: theme.getUiTheme()
-      });
+      this.syncTheme();
+      // 主题切换时立即换肤（含被缓存 tab 页上的底栏实例）
+      this._unsubscribeTheme = theme.subscribe(() => this.syncTheme());
       if (!this.data.cabinEnabled) {
         // 小屋已隐藏：不启动长按提示轮播
         this.setData({ hintCycleStopped: true });
@@ -36,6 +43,10 @@ Component({
       this.startHintCycle();
     },
     detached() {
+      if (this._unsubscribeTheme) {
+        this._unsubscribeTheme();
+        this._unsubscribeTheme = null;
+      }
       this.clearCenterTimer();
       this.clearHintTimers();
     }
@@ -43,17 +54,19 @@ Component({
 
   pageLifetimes: {
     show() {
-      const color = theme.getThemeColor();
-      this.setData({
-        accentColor: color,
-        tabBarStyle: theme.toTabBarStyle(color),
-        coalMain: theme.getCoalBallImage(color),
-        uiTheme: theme.getUiTheme()
-      });
+      this.syncTheme();
     }
   },
 
   methods: {
+    syncTheme() {
+      const next = themeSnapshot();
+      // 值没变就不 setData：避免每次切页重复渲染底栏
+      const data = this.data || {};
+      const changed = Object.keys(next).some((key) => data[key] !== next[key]);
+      if (changed || !data.themeReady) this.setData({ ...next, themeReady: true });
+    },
+
     clearCenterTimer() {
       if (this._centerTimer) {
         clearTimeout(this._centerTimer);

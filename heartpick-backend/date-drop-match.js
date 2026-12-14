@@ -554,11 +554,12 @@ async function ensureAutoEnrollments(weekKey, now = new Date()) {
     const moodText = fallbackMoodForMember(m);
     const auto = tuesdayMatchEngine.analyzeWeeklyMood(moodText);
     if (auto?.blocked) continue;
-    await db.upsertTuesdayMatchEnrollment(m.memberId, weekKey, {
+    const inserted = await db.upsertTuesdayMatchEnrollment(m.memberId, weekKey, {
       weeklyMood: moodText,
       moodStatus: moodStatusFromAnalysis(auto),
       moodStatusSource: 'auto',
     });
+    if (!inserted) continue;
     await logTuesdayApplication({
       memberId: m.memberId,
       weekKey,
@@ -1036,11 +1037,12 @@ async function resolveMemberWeekStatus(member, opts = {}) {
         ? String(opts.weeklyMood).trim()
         : String(existing?.weekly_mood || '').trim() || fallbackMoodForMember(current);
       const autoAnalysis = tuesdayMatchEngine.analyzeWeeklyMood(moodText);
-      await db.upsertTuesdayMatchEnrollment(current.memberId, weekKey, {
+      const inserted = await db.upsertTuesdayMatchEnrollment(current.memberId, weekKey, {
         weeklyMood: opts.weeklyMood != null ? opts.weeklyMood : undefined,
         moodStatus: moodStatusFromAnalysis(autoAnalysis),
         moodStatusSource: opts.weeklyMood != null ? 'member' : 'auto',
       });
+      if (!inserted) return { error: '本期报名已满', isFull: true, weekKey };
     }
   }
 
@@ -1150,6 +1152,7 @@ async function resolveMemberWeekStatus(member, opts = {}) {
     }, weekKey, refreshed);
   }
 
+  const capacity = await db.getTuesdayMatchCapacity(enrollTargetWeek);
   const enrollPhase = tuesdaySchedule.getWeekPhase(enrollTargetWeek);
   const canEnroll = enrollPhase.canEnroll;
   const weekLabel = formatEnrollmentWeekLabel(enrollTargetWeek);
@@ -1160,6 +1163,7 @@ async function resolveMemberWeekStatus(member, opts = {}) {
   return withEnrollmentManageFlags({
     ok: true,
     status: 'not_enrolled',
+    ...capacity,
     weekKey: enrollTargetWeek,
     weekLabel,
     memberId: current.memberId,
@@ -1281,8 +1285,6 @@ async function enrollByPhone(phone, opts = {}) {
       weekKey,
     };
   }
-  await clearManualCancelForWeek(member, weekKey);
-  member = await db.findMemberById(member.memberId) || member;
   const moodText = opts.weeklyMood != null ? String(opts.weeklyMood).trim() : '';
 
   if (moodText) {
@@ -1309,6 +1311,10 @@ async function enrollByPhone(phone, opts = {}) {
     forceEnroll: true,
     weeklyMood: opts.weeklyMood,
   });
+  if (!result.error) {
+    await clearManualCancelForWeek(member, weekKey);
+    result.manualCancelThisWeek = false;
+  }
   await logEnrollApplication(member, weekKey, {
     weeklyMood: moodText,
     applySource: 'member',
@@ -1343,6 +1349,25 @@ async function setAutoEnrollByPhone(phone, enabled) {
   const now = new Date();
   const weekKey = resolveEnrollmentWeekKey(now);
   const enrollPhase = tuesdaySchedule.getWeekPhase(weekKey, now);
+
+  // 资料待审核 / 未通过：不允许开启自动报名（与小程序端开关置灰一致）
+  if (enabled) {
+    const reviewBlock = profileReviewBlock(member);
+    if (reviewBlock?.blocked) {
+      const status = reviewBlock.profileReviewStatus;
+      return {
+        error:
+          status === 'rejected'
+            ? '资料审核未通过，请修改资料后重新提交'
+            : '资料审核通过后才能开启自动报名',
+        blocked: true,
+        profileReviewPending: status === 'pending',
+        profileReviewRejected: status === 'rejected',
+        profileReviewStatus: status || '',
+        blockedReason: reviewBlock.blockedReason,
+      };
+    }
+  }
 
   if (enabled && !isEligibleForMatching(member)) {
     await setMemberAutoEnroll(member, true, now);
@@ -1676,6 +1701,7 @@ async function getAdminOverview(weekKey) {
     ok: true,
     weekKey: wk,
     currentWeekKey,
+    ...(await db.getTuesdayMatchCapacity(wk)),
     hasResults: results.length > 0,
     phase: phaseInfo.phase,
     phaseLabel: phaseInfo.label,
@@ -1748,11 +1774,12 @@ async function adminEnrollMembers(weekKey, memberIds) {
       skipped.push({ memberId: id, reason: '未完成问卷' });
       continue;
     }
-    await db.upsertTuesdayMatchEnrollment(id, wk, {
+    const inserted = await db.upsertTuesdayMatchEnrollment(id, wk, {
       weeklyMood: moodText,
       moodStatus: moodStatusFromAnalysis(auto),
       moodStatusSource: 'auto',
     });
+    if (!inserted) { skipped.push({ memberId: id, reason: '本期报名已满' }); continue; }
     await clearMemberTuesdayAdminBan(id);
     await logTuesdayApplication({
       memberId: id,

@@ -46,14 +46,13 @@ Page({
     entryActivityTitle: "",
     loading: true,
     loadingMore: false,
+    browseError: false,
     page: 1,
     totalPages: 1,
     hasMore: true,
     resultCount: -1,
     resultHintText: "",
-    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
-    customColor: theme.DEFAULT_COLOR,
-    uiTheme: theme.getUiTheme(),
+    ...theme.getPageThemeData({ route: "pages/events/events" }),
     navStyle: "",
     heroPadStyle: "",
     needsMember: false,
@@ -69,6 +68,7 @@ Page({
 
   onLoad() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
   },
 
   onShow() {
@@ -98,6 +98,10 @@ Page({
 
   onPullDownRefresh() {
     this.loadBrowse(true).finally(() => wx.stopPullDownRefresh());
+  },
+
+  retryBrowse() {
+    return this.loadBrowse(true);
   },
 
   syncMemberState() {
@@ -183,10 +187,11 @@ Page({
     return loc ? sortByDistance(list) : list;
   },
 
-  applyBrowseView(events) {
+  applyBrowseView(events, paging) {
     const list = this.enrichEvents(events);
     const count = list.length;
     this.setData({
+      ...paging,
       events: list,
       displayEvents: list,
       resultCount: count,
@@ -232,8 +237,10 @@ Page({
 
   loadBrowse(force) {
     const now = Date.now();
+    const queryKey = JSON.stringify(this.browseParams(1));
     if (
       !force &&
+      this._loadedBrowseQuery === queryKey &&
       this._lastBrowseLoad &&
       now - this._lastBrowseLoad < 45000 &&
       this.data.events.length
@@ -243,34 +250,35 @@ Page({
     if (this._browseLoading && !force) return this._browseLoading;
 
     const requestId = (this._browseRequestId = (this._browseRequestId || 0) + 1);
-    this.setData({ loading: true, page: 1, hasMore: true, resultCount: -1 });
+    this._loadedBrowseQuery = null;
+    this.setData({
+      loading: true,
+      loadingMore: false,
+      browseError: false,
+      hasMore: false,
+      resultCount: -1
+    });
 
     const pending = this.fetchPage(1)
       .then((result) => {
         if (requestId !== this._browseRequestId) return;
         this._lastBrowseLoad = Date.now();
+        this._loadedBrowseQuery = queryKey;
         const hasMore = result.page < result.totalPages;
-        this.setData(
-          {
-            categories: ["全部", ...result.categories],
-            page: result.page,
-            totalPages: result.totalPages,
-            hasMore,
-            loading: false
-          },
-          () => this.applyBrowseView(result.events)
-        );
+        this.applyBrowseView(result.events, {
+          categories: ["全部", ...result.categories],
+          page: result.page,
+          totalPages: result.totalPages,
+          hasMore,
+          loading: false
+        });
       })
-      .catch((err) => {
+      .catch(() => {
         if (requestId !== this._browseRequestId) return;
         this.setData({
           loading: false,
-          resultCount: 0,
-          resultHintText: "加载失败，请下拉刷新"
+          browseError: true
         });
-        if (!this.data.events.length) {
-          wx.showToast({ title: err.message || "加载失败", icon: "none" });
-        }
       })
       .finally(() => {
         if (requestId === this._browseRequestId) {
@@ -284,10 +292,18 @@ Page({
 
   loadMore() {
     if (this.data.loading || this.data.loadingMore || !this.data.hasMore) return;
+    const queryKey = JSON.stringify(this.browseParams(1));
+    if (queryKey !== this._loadedBrowseQuery) return;
+    const requestId = this._browseRequestId;
     const nextPage = (this.data.page || 1) + 1;
     this.setData({ loadingMore: true });
     return this.fetchPage(nextPage)
       .then((result) => {
+        if (requestId !== this._browseRequestId) return;
+        if (queryKey !== JSON.stringify(this.browseParams(1))) {
+          this.setData({ loadingMore: false });
+          return;
+        }
         const seen = {};
         (this.data.events || []).forEach((item) => {
           if (item && item.activityId) seen[item.activityId] = true;
@@ -295,17 +311,16 @@ Page({
         const fresh = (result.events || []).filter((item) => item && item.activityId && !seen[item.activityId]);
         const merged = this.data.events.concat(fresh);
         const hasMore = result.page < result.totalPages;
-        this.setData(
-          {
-            page: result.page,
-            totalPages: result.totalPages,
-            hasMore,
-            loadingMore: false
-          },
-          () => this.applyBrowseView(merged)
-        );
+        this.applyBrowseView(merged, {
+          page: result.page,
+          totalPages: result.totalPages,
+          hasMore,
+          loadingMore: false
+        });
       })
-      .catch(() => this.setData({ loadingMore: false }));
+      .catch(() => {
+        if (requestId === this._browseRequestId) this.setData({ loadingMore: false });
+      });
   },
 
   onSearchInput(e) {

@@ -1,3 +1,4 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="matched-page" style="{{pageStyle}}" wx:if="{{match}}">
   <view class="matched-header">
     <text class="badge text-accent">✨ MATCH SUCCESS</text>
@@ -47,3 +48,4 @@
   <view class="btn-primary" bindtap="goHome">返回首页</view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

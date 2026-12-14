@@ -1,6 +1,7 @@
 {
   "navigationStyle": "custom",
   "usingComponents": {
-    "auth-sheet": "../../components/auth-sheet/auth-sheet"
+    "auth-sheet": "../../components/auth-sheet/auth-sheet",
+    "page-loading": "../../components/page-loading/page-loading"
   }
 }

@@ -1,6 +1,6 @@
 .matches-page {
   min-height: 100vh;
-  background: #0d0d0f;
+  background: var(--page-bg, #0d0d0f);
   display: flex;
   flex-direction: column;
 }
@@ -409,8 +409,8 @@
 .feedback-modal-compact .feedback-textarea-compact {
   width: 100%;
   box-sizing: border-box;
-  background: #0d0d0f;
-  border: 1rpx solid #333;
+  background: var(--card-bg, #0d0d0f);
+  border: 1rpx solid var(--border-color, #333);
   color: var(--page-text, #3D2A1F);
   min-height: 128rpx;
   max-height: 176rpx;
@@ -499,8 +499,8 @@
   margin-bottom: 16rpx;
   padding: 16rpx;
   box-sizing: border-box;
-  background: #0d0d0f;
-  border: 1rpx solid #333;
+  background: var(--card-bg, #0d0d0f);
+  border: 1rpx solid var(--border-color, #333);
   border-radius: 16rpx;
   color: var(--page-text, #3D2A1F);
   font-size: 26rpx;

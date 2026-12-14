@@ -1,4 +1,4 @@
-<view wx:if="{{!hidden}}" class="tab-bar-shell theme-{{uiTheme || 'yellow'}}" style="{{tabBarStyle}}">
+<view wx:if="{{themeReady && !hidden}}" class="tab-bar-shell theme-{{uiTheme}}" style="{{tabBarStyle}}">
   <view class="tab-bar-panel">
     <view class="tab-row">
       <view

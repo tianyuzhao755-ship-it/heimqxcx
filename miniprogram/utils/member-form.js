@@ -391,7 +391,8 @@ function pickerIndex(options, value) {
 
 function parseDelimited(str) {
   if (!str) return [];
-  return String(str).split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+  // 兼容「、」「，」「,」「；」及空白分隔；选项文字本身可能含逗号，所以不用逗号拆
+  return String(str).split(/[、;；\s]+|\s*,\s*/).map((s) => s.trim()).filter(Boolean);
 }
 
 function joinDelimited(items) {
@@ -792,6 +793,12 @@ function fieldErr(message, fieldKey) {
   return { message, fieldKey: fieldKey || "" };
 }
 
+/** 仅「选项3 · 期待深度合拍的关系」展示/必填的内容 */
+function isOption3Only(seekingType) {
+  const vis = seekingMode.getVisibility(seekingType);
+  return !!vis.duoCommMode;
+}
+
 function validateAllSteps(form, tags, photoCount) {
   for (let i = 0; i < STEPS.length; i++) {
     const err = validateStep(i, form, tags, photoCount);
@@ -806,11 +813,12 @@ function validateStep(stepIndex, form, tags, photoCount) {
   const stepId = STEPS[stepIndex] && STEPS[stepIndex].id;
   if (stepIndex === 0) {
     if (!form.name.trim()) return fieldErr("请填写姓名", "name");
+    if (!String(form.coalNickname || "").trim()) return fieldErr("请填写煤球昵称", "coalNickname");
     if (!form.seekingType) return fieldErr("请选择煤球频率", "seekingType");
     if (!form.gender) return fieldErr("请选择性别", "gender");
     const birthErr = validateBirth(form);
     if (birthErr) {
-      const fieldKey = /月份/.test(birthErr) ? "birthMonth" : "birth";
+      const fieldKey = "birth";
       return fieldErr(birthErr, fieldKey);
     }
     if (!/^1\d{10}$/.test(String(form.phone).replace(/\D/g, ""))) {
@@ -823,9 +831,12 @@ function validateStep(stepIndex, form, tags, photoCount) {
   if (stepId === "step2") {
     const regionForm = normalizeFormRegions(form);
     if (!regionForm.city.trim()) return fieldErr("请填写现居城市", "city");
-    if (!String(form.address || "").trim()) return fieldErr("请填写详细地址（到区即可）", "address");
-    const hometownErr = validateRegionField("籍贯", regionForm.hometown);
-    if (hometownErr) return fieldErr(hometownErr, "hometown");
+    // 详细地址 / 籍贯属于「选项3」内容：仅深度合拍时必填
+    if (isOption3Only(form.seekingType)) {
+      if (!String(form.address || "").trim()) return fieldErr("请填写详细地址（到区即可）", "address");
+      const hometownErr = validateRegionField("籍贯", regionForm.hometown);
+      if (hometownErr) return fieldErr(hometownErr, "hometown");
+    }
     if (!form.height) return fieldErr("请填写身高", "height");
     if (!form.education) return fieldErr("请选择学历", "education");
   }
@@ -833,10 +844,19 @@ function validateStep(stepIndex, form, tags, photoCount) {
     if (!form.occupation.trim()) return fieldErr("请填写职业", "occupation");
     if (!form.income) return fieldErr("请选择年收入区间", "income");
     if (!form.workPace) return fieldErr("请选择工作节奏", "workPace");
-    if (!form.careerLovePriority) return fieldErr("请选择事业与感情优先级", "careerLovePriority");
-    if (!form.marital) return fieldErr("请选择婚姻状况", "marital");
+    if (isOption3Only(form.seekingType) && !form.careerLovePriority) {
+      return fieldErr("请选择事业与感情优先级", "careerLovePriority");
+    }
+    // 婚姻状况属于婚恋专项：仅在「期待深度合拍的关系」时必填
+    if (
+      seekingMode.isFieldVisible(form.seekingType, "marital") &&
+      !form.marital
+    ) {
+      return fieldErr("请选择婚姻状况", "marital");
+    }
   }
   if (stepId === "step4") {
+    if (!form.mbti) return fieldErr("请选择 MBTI", "mbti");
     if (!String(form.personalityDesc || "").trim()) {
       return fieldErr("请填写自我描述", "personalityDesc");
     }
@@ -860,10 +880,13 @@ function validateStep(stepIndex, form, tags, photoCount) {
     }
     if (!form.socialMeetupPref) return fieldErr("请选择见面形式偏好", "socialMeetupPref");
     if (!form.onlineSocialStyle) return fieldErr("请选择线上社交相处方式", "onlineSocialStyle");
-    if (!(tags.duoCommModeTags || []).length) {
-      return fieldErr("请至少选择 1 个相处沟通模式", "duoCommModeTags");
+    // 相处沟通模式 / 消费观念只在「选项3 · 期待深度合拍的关系」展示，切换频率后不再强制
+    if (isOption3Only(form.seekingType)) {
+      if (!(tags.duoCommModeTags || []).length) {
+        return fieldErr("请至少选择 1 个相处沟通模式", "duoCommModeTags");
+      }
+      if (!form.datingSpendStyle) return fieldErr("请选择派对消费观念", "datingSpendStyle");
     }
-    if (!form.datingSpendStyle) return fieldErr("请选择派对消费观念", "datingSpendStyle");
     if ((photoCount || 0) < 1) return fieldErr("请上传至少 1 张本人生活照", "photos");
     if (!String(form.appearanceType || "").trim()) return fieldErr("请选择我的气质风格", "appearanceType");
   }
@@ -878,15 +901,6 @@ function validateStep(stepIndex, form, tags, photoCount) {
     if (seekingMode.isFieldRequired(seeking, "wantChildren") && !form.wantChildren) {
       return fieldErr("请选择关于孩子的意愿", "wantChildren");
     }
-    if (seekingMode.isFieldRequired(seeking, "communicationPace") && !form.communicationPace) {
-      return fieldErr("请选择沟通与相处节奏", "communicationPace");
-    }
-    if (seekingMode.isFieldRequired(seeking, "familyBoundary") && !form.familyBoundary) {
-      return fieldErr("请选择家庭边界", "familyBoundary");
-    }
-    if (seekingMode.isFieldRequired(seeking, "moneyStyle") && !form.moneyStyle) {
-      return fieldErr("请选择金钱安排", "moneyStyle");
-    }
     if (
       seekingMode.isFieldRequired(seeking, "loveLanguage") &&
       (tags.loveLanguage || []).length !== TAG_LIMITS.loveLanguage
@@ -898,6 +912,15 @@ function validateStep(stepIndex, form, tags, photoCount) {
       (tags.conflictStyle || []).length !== TAG_LIMITS.conflictStyle
     ) {
       return fieldErr(`请选择 ${TAG_LIMITS.conflictStyle} 种冲突处理方式`, "conflictStyle");
+    }
+    if (seekingMode.isFieldRequired(seeking, "communicationPace") && !form.communicationPace) {
+      return fieldErr("请选择沟通与相处节奏", "communicationPace");
+    }
+    if (seekingMode.isFieldRequired(seeking, "familyBoundary") && !form.familyBoundary) {
+      return fieldErr("请选择家庭边界", "familyBoundary");
+    }
+    if (seekingMode.isFieldRequired(seeking, "moneyStyle") && !form.moneyStyle) {
+      return fieldErr("请选择金钱安排", "moneyStyle");
     }
     const ageMin = parseInt(form.partnerAgeMin, 10);
     const ageMax = parseInt(form.partnerAgeMax, 10);
@@ -931,7 +954,7 @@ function validateStep(stepIndex, form, tags, photoCount) {
         return fieldErr("请选择对方单位性质（至少 1 个，或选「不限」）", "partnerOccupationPrefs");
       }
     }
-    if (countFilledPartnerPrefs(form, tags) < PARTNER_PREFS_MIN_COUNT) {
+    if (seekingMode.resolveSeekingMode(seeking) === "deep" && countFilledPartnerPrefs(form, tags) < PARTNER_PREFS_MIN_COUNT) {
       return fieldErr("请至少填写 1～2 项条件偏好，煤球也会帮你把关基础门槛", "partnerAgeMin");
     }
   }
@@ -1473,17 +1496,36 @@ function buildSeekingUi(form) {
   const vis = seekingMode.getVisibility(seeking);
   const meta = seekingMode.getSeekingMeta(seeking);
   const labels = seekingMode.getPlanLabels(seeking);
+  const mode = vis.mode || "";
   return {
-    seekingMode: vis.mode || "",
-    seekingHint: seeking ? meta.hint : "选好频率后，后面的问题会按你的目标自动展开或收起。",
+    seekingMode: mode,
+    seekingLabel: meta.short || "",
+    seekingHint: seeking
+      ? meta.hint
+      : "选好频率后，后面的问题会按你的目标自动展开或收起。",
+    seekingOptionCards: seekingMode.getSeekingOptionCards(seeking),
+    seekingIsDeep: mode === "deep" || mode === "marriage" || mode === "dating",
+    seekingIsLight: mode === "casual" || mode === "friend" || mode === "open",
     seekingVisible: {
       romanceEmotion: !!vis.romanceEmotion,
       relationshipPlan: !!vis.relationshipPlan,
       romanceTags: !!vis.romanceTags,
       communicationPace: !!vis.communicationPace,
       familyMoney: !!vis.familyMoney,
+      maritalStatus: !!vis.maritalStatus,
       partnerMarital: !!vis.partnerMarital,
-      partnerHardExtra: !!vis.partnerHardExtra
+      partnerHardExtra: !!vis.partnerHardExtra,
+      // 选项3（期待深度合拍的关系）专属内容
+      duoCommMode: !!vis.duoCommMode,
+      datingSpend: !!vis.datingSpend,
+      address: !!vis.address,
+      hometown: !!vis.hometown,
+      careerPriority: !!vis.careerPriority,
+      nearTermFocus: !!vis.nearTermFocus,
+      familyAssets: !!vis.familyAssets,
+      longTermPrefs: !!vis.longTermPrefs,
+      consentActivity: !!vis.consentActivity,
+      consentSensitive: !!vis.consentSensitive
     },
     planLabels: labels
   };

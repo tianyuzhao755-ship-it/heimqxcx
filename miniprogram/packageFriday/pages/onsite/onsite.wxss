@@ -138,7 +138,7 @@
 }
 
 .onsite-hero-status.is-on .onsite-hero-dot {
-  background: #FFF6E8;
+  background: var(--btn-on-accent, #FFF6E8);
   animation: onsite-pulse 1.6s ease-in-out infinite;
 }
 
@@ -214,81 +214,471 @@
   color: var(--text-muted, #9A8168);
 }
 
-/* ---------- 座位选择器 ---------- */
-.onsite-seat-scroll {
-  margin-top: 20rpx;
-  white-space: nowrap;
+/* ---------- 现场座位图：独立座位/桌子图标 ---------- */
+.onsite-hall {
+  margin-top: 24rpx;
+  
 }
 
-.onsite-seat-row {
+.onsite-hall-grid {
   display: flex;
-  flex-direction: row;
-  gap: 14rpx;
-}
-
-.onsite-seat {
-  position: relative;
-  flex-shrink: 0;
-  min-width: 132rpx;
-  padding: 16rpx 18rpx 12rpx;
-  border-radius: 22rpx;
-  border: 2rpx solid var(--border-color, rgba(92, 24, 24, 0.14));
-  background: var(--card-subtle, #FFE9C8);
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6rpx;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  gap: 22rpx 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.onsite-seat.is-empty {
-  opacity: 0.45;
+.onsite-tbl-wrap {
+  transition: opacity 0.24s ease, transform 0.24s ease;
 }
 
-.onsite-seat.is-mine {
-  border-color: var(--accent-color, #5C1818);
-  background: var(--accent-color, #5C1818);
+/* 缩放飞行期间：原桌隐藏（保留占位以便测量），避免与飞层重影 */
+.onsite-tbl-wrap.is-zoom-hidden {
+  opacity: 0;
+  transition: opacity 0.1s ease;
 }
 
-.onsite-seat.is-ready {
-  border-color: var(--accent-color, #5C1818);
+/* 整桌放大：下钻/上钻的缩放。
+ * 放大画面本身只做淡入；真正的“拉近”由 .onsite-zoom-table 飞层完成：
+ * JS 量出座位图里的桌子位置与放大画面里桌位槽的位置，用 transform 过渡。 */
+.onsite-focus-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 36rpx;
+  box-sizing: border-box;
+  background: var(--page-bg, #FFF6E8);
+  animation: onsite-mask-in 0.3s ease both;
 }
 
-.onsite-seat.is-active {
-  transform: translateY(-4rpx);
-  box-shadow: 0 12rpx 26rpx var(--shadow-soft, rgba(140, 90, 30, 0.22));
+@keyframes onsite-mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.onsite-seat-no {
-  font-size: 32rpx;
-  font-weight: 900;
-  color: var(--page-text, #3D2A1F);
+.onsite-focus-sheet {
+  width: 100%;
+  max-width: 660rpx;
+  max-height: 100%;
+  padding: 36rpx 30rpx 32rpx;
+  box-sizing: border-box;
+  border-radius: 40rpx;
+  background: linear-gradient(160deg, #FFF9F1, #FFFDF9 58%, #FDF1E2);
+  box-shadow: 0 24rpx 60rpx rgba(61, 42, 31, 0.16);
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.22, 0.9, 0.28, 1);
 }
 
-.onsite-seat.is-mine .onsite-seat-no {
-  color: #FFF6E8;
+.onsite-focus-sheet.is-on {
+  opacity: 1;
 }
 
-.onsite-seat-badge {
-  font-size: 18rpx;
-  padding: 2rpx 12rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 246, 232, 0.22);
-  color: #FFF6E8;
+/* 放大画面里的桌位槽：与全场图里的桌子同尺寸，内部桌子再放大 1.9 倍 */
+.onsite-focus-tbl-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.onsite-seat-state {
-  font-size: 18rpx;
+.onsite-focus-tbl {
+  opacity: 0;
+  transform: scale(1.9);
+  transform-origin: center;
+  transition: opacity 0.34s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+
+.onsite-focus-tbl.is-in {
+  opacity: 1;
+}
+
+.onsite-zoom-tbl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 内容在飞层落定后淡入 */
+.onsite-focus-title-row,
+.onsite-focus-kw-layer {
+  opacity: 0;
+  transform: translateY(8rpx);
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+
+.onsite-focus-title-row.is-in,
+.onsite-focus-kw-layer.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 下钻飞层：一张桌子的副本，从座位图位置过渡到放大画面位置。
+ * 过渡由 JS 内联控制（先无过渡落位，再过渡到目标），这里只做渲染提示。 */
+.onsite-zoom-table {
+  position: fixed;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 落定时飞层交叉淡出，与放大内容淡入重叠，避免瞬间切换 */
+.onsite-zoom-table.is-landing {
+  opacity: 0;
+}
+
+.onsite-hall-tip {
+  display: block;
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 19rpx;
   color: var(--text-muted, #9A8168);
 }
 
-.onsite-seat-state.is-ready {
-  color: var(--accent-color, #5C1818);
-  font-weight: 700;
+.onsite-hall-legend {
+  margin-top: 24rpx;
+  display: flex;
+  justify-content: center;
+  gap: 24rpx;
 }
 
-.onsite-seat.is-mine .onsite-seat-state {
-  color: rgba(255, 246, 232, 0.85);
+.onsite-hall-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 17rpx;
+  color: var(--text-muted, #9A8168);
+}
+
+.onsite-hall-legend-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 4rpx;
+  border: 2rpx solid #9A8168;
+  background: rgba(154, 129, 104, 0.08);
+}
+
+.onsite-hall-legend-dot.is-male {
+  border-color: #4680C8;
+  background: #4680C8;
+}
+
+.onsite-hall-legend-dot.is-female {
+  border-color: #F0608A;
+  background: #F0608A;
+}
+
+.onsite-hall-legend-dot.is-mine {
+  border-color: #2F7A5B;
+  background: #2F7A5B;
+}
+
+/* ---------- 整桌放大：座位图区域内的单独画面 ---------- */
+.onsite-focus-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.onsite-focus-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: var(--accent-color, #5C1818);
+}
+
+.onsite-focus-close {
+  padding: 6rpx 22rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid rgba(92, 24, 24, 0.18);
+  font-size: 22rpx;
+  color: var(--text-muted, #8A7358);
+}
+
+/* 整桌放大区域：桌子、桌号、左右座位一起放大占满 */
+.onsite-focus-table-area {
+  position: relative;
+  margin-top: 18rpx;
+  min-height: 360rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 座位图上方：提示卡（骰子 + 场次提示词 + 揭晓 + 解读 融合在一起） */
+.onsite-hint-card {
+  width: 620rpx;
+  max-width: 88vw;
+  margin-top: 22rpx;
+  padding: 22rpx 26rpx 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  border-radius: 30rpx;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.95), rgba(255, 244, 226, 0.95));
+  box-shadow: 0 14rpx 34rpx rgba(92, 48, 24, 0.14);
+  border: 2rpx solid rgba(255, 233, 200, 0.9);
+  opacity: 0;
+  transform: translateY(-8rpx);
+  transition: opacity 0.26s ease, transform 0.26s ease;
+  pointer-events: auto;
+}
+
+.onsite-hint-card.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.onsite-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.onsite-hint-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.onsite-hint-title {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: var(--accent-color, #5C1818);
+}
+
+.onsite-hint-sub {
+  font-size: 20rpx;
+  color: var(--text-muted, #9A8168);
+}
+
+.onsite-hint-dice {
+  width: 76rpx;
+  height: 76rpx;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24rpx;
+  font-size: 38rpx;
+  line-height: 1;
+  background: var(--card-bg, #FFF6E8);
+  border: 2rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.12));
+  box-shadow: 0 8rpx 18rpx rgba(92, 48, 24, 0.14);
+  transition: transform 0.16s ease;
+}
+
+.onsite-hint-dice:active {
+  transform: scale(0.92);
+}
+
+.onsite-hint-dice.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.onsite-hint-dice.is-rolling {
+  animation: onsite-dice-roll 0.32s ease;
+}
+
+@keyframes onsite-dice-roll {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  40% {
+    transform: rotate(-18deg) scale(1.12);
+  }
+  70% {
+    transform: rotate(14deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.onsite-hint-word-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.onsite-hint-word {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  font-size: 32rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: #FFF6E8;
+  background: var(--accent-color, #5C1818);
+  animation: onsite-topic-in 0.22s ease;
+}
+
+.onsite-hint-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 233, 200, 0.8);
+  border: 2rpx solid rgba(92, 24, 24, 0.12);
+  animation: onsite-topic-in 0.24s ease;
+}
+
+.onsite-hint-owner-label {
+  font-size: 20rpx;
+  color: var(--text-muted, #8A7358);
+}
+
+.onsite-hint-owner-name {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: var(--accent-color, #5C1818);
+}
+
+.onsite-hint-interp {
+  padding: 16rpx 18rpx;
+  border-radius: 20rpx;
+  background: rgba(255, 233, 200, 0.5);
+  animation: onsite-topic-in 0.22s ease;
+}
+
+.onsite-hint-interp-text {
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: #6B5442;
+}
+
+.onsite-hint-actions {
+  display: flex;
+  gap: 14rpx;
+}
+
+.onsite-hint-btn {
+  flex: 1;
+  height: 68rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  border: 2rpx solid rgba(92, 24, 24, 0.22);
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--accent-color, #5C1818);
+  background: #FFFDF9;
+  transition: transform 0.16s ease;
+}
+
+.onsite-hint-btn:active {
+  transform: scale(0.96);
+}
+
+.onsite-hint-btn.is-primary {
+  border-color: transparent;
+  color: #FFF6E8;
+  background: var(--accent-color, #5C1818);
+}
+
+.onsite-hint-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 18rpx 16rpx;
+  border-radius: 22rpx;
+  background: rgba(255, 233, 200, 0.6);
+}
+
+.onsite-hint-waiting-title {
+  font-size: 25rpx;
+  font-weight: 700;
+  color: #8A5A34;
+}
+
+.onsite-hint-waiting-sub {
+  font-size: 20rpx;
+  text-align: center;
+  color: var(--text-muted, #9A8168);
+}
+
+.onsite-hint-notmine {
+  display: block;
+  padding: 12rpx 16rpx;
+  border-radius: 18rpx;
+  font-size: 21rpx;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-muted, #8A7358);
+  background: rgba(154, 129, 104, 0.08);
+}
+
+/* 轻提示：页内小字，非弹框 */
+.onsite-seat-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 140rpx;
+  z-index: 80;
+  transform: translateX(-50%);
+  max-width: 70%;
+  padding: 14rpx 28rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+  line-height: 1.4;
+  text-align: center;
+  color: #FFF6E8;
+  background: rgba(47, 122, 91, 0.94);
+  box-shadow: 0 10rpx 24rpx rgba(61, 42, 31, 0.18);
+  animation: onsite-tip-in 0.2s ease;
+}
+
+.onsite-seat-tip.is-warn {
+  background: rgba(240, 96, 138, 0.94);
+}
+
+@keyframes onsite-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes onsite-topic-in {
+  from {
+    opacity: 0;
+    transform: translateY(10rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.onsite-focus-leave-hint {
+  display: block;
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: var(--text-muted, #8A7358);
 }
 
 /* ---------- 离座按钮 ---------- */
@@ -506,7 +896,7 @@
   font-size: 22rpx;
   font-weight: 900;
   color: var(--accent-color, #5C1818);
-  background: #FFF6E8;
+  background: var(--card-bg, #FFF6E8);
 }
 
 .onsite-owner-chip.is-hidden .onsite-owner-chip-mark {
@@ -579,129 +969,4 @@
   background: rgba(92, 24, 24, 0.06);
   font-size: 24rpx;
   color: var(--accent-color, #5C1818);
-}
-
-/* ---------- 解读弹窗 ---------- */
-/*
- * ⚠️ 2026-12-08 修复：
- * 原来用的是 .modal-mask / .modal-card / .modal-btn，
- * 但这些类只定义在 matching / matches 页面（页面级 WXSS 不跨页生效），
- * 于是遮罩没有 flex 居中、卡片没有背景圆角，弹框表现为「没居中 + 样式错乱」。
- * 现在改为 onsite 页面自有的遮罩与卡片：
- *   - 遮罩 fixed + flex 居中 + 上下留白，保证真·垂直居中
- *   - 卡片 max-height 限制 + 内部 scroll-view 滚动，长解读不溢出屏幕
- */
-.onsite-modal-mask {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* ⚠️ 上下留白必须对称，否则 flex 居中会整体偏移 (bottom-top)/2 */
-  padding: 60rpx 40rpx;
-  box-sizing: border-box;
-  background: rgba(38, 22, 14, 0.62);
-}
-
-.onsite-modal-card {
-  width: 100%;
-  max-width: 600rpx;
-  max-height: 72vh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  padding: 34rpx 30rpx calc(26rpx + env(safe-area-inset-bottom));
-  border-radius: 32rpx;
-  background: var(--card-bg, #FFFCFA);
-  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.12));
-  box-shadow: 0 30rpx 90rpx rgba(40, 20, 10, 0.32);
-}
-
-.onsite-modal-head {
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-
-.onsite-modal-head-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.onsite-modal-title {
-  font-size: 32rpx;
-  font-weight: 900;
-  color: var(--page-text, #3D2A1F);
-  line-height: 1.3;
-}
-
-.onsite-modal-sub {
-  font-size: 23rpx;
-  color: var(--text-muted, #9A8168);
-}
-
-.onsite-modal-close {
-  flex-shrink: 0;
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26rpx;
-  color: var(--text-muted, #8A7358);
-  background: var(--card-subtle, #FFE9C8);
-}
-
-.onsite-modal-kw-scroll {
-  flex-shrink: 0;
-  max-height: 130rpx;
-  margin-top: 20rpx;
-}
-
-.onsite-modal-kw {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 10rpx;
-}
-
-.onsite-modal-kw-item {
-  padding: 8rpx 18rpx;
-  border-radius: 999rpx;
-  background: var(--card-subtle, #FFE9C8);
-  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--page-text, #3D2A1F);
-}
-
-.onsite-modal-body-scroll {
-  flex: 1;
-  min-height: 0;
-  margin-top: 20rpx;
-}
-
-.onsite-modal-body {
-  display: block;
-  font-size: 25rpx;
-  line-height: 1.72;
-  color: var(--page-text, #3D2A1F);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.onsite-modal-btn {
-  flex-shrink: 0;
-  margin-top: 26rpx;
-  text-align: center;
 }

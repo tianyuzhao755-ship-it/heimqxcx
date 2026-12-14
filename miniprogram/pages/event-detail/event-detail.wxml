@@ -1,6 +1,7 @@
-<view class="detail-page {{isHistory ? 'is-history' : 'is-live'}}" style="{{pageStyle}}">
+<page-meta page-style="{{pageStyle}}" />
+<view class="detail-page theme-{{uiTheme || 'yellow'}} {{isHistory ? 'is-history' : 'is-live'}}" style="{{pageStyle}}">
   <view class="page-header detail-header" style="{{navStyle}}">
-    <view class="icon-btn" bindtap="goBack">←</view>
+   
     <text class="page-header-title">{{isHistory ? '精彩回顾' : '活动详情'}}</text>
   </view>
 
@@ -381,3 +382,4 @@
   </view>
   <privacy-popup show="{{showPrivacyPopup}}" />
 </view>
+<page-loading show="{{pageLoading}}" />

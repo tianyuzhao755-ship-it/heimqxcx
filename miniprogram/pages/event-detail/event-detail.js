@@ -54,6 +54,7 @@ Page({
     pendingAlbumPath: "",
     navStyle: "",
     pageStyle: "",
+    uiTheme: theme.getUiTheme(),
     isHistory: false,
     isLive: false,
     isVoteActivity: true,
@@ -117,7 +118,10 @@ Page({
 
   onShow() {
     nav.syncNavBar(this);
-    this.setData({ pageStyle: theme.toPageStyle(theme.getThemeColor()) });
+    this.setData({
+      pageStyle: theme.toPageStyle(theme.getThemeColor()),
+      uiTheme: theme.getUiTheme()
+    });
     this.ensureSession().then(() => {
       this.setData({ sessionReady: !!session.getMemberId() });
     });

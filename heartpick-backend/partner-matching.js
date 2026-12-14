@@ -99,7 +99,8 @@ function splitHobbies(member) {
 function isCasualSeeking(seekingType) {
   const s = String(seekingType || '').trim();
   if (!s) return false;
-  return /积极社交|主动|广交|玩乐|探索|交朋友|社交|随缘|不设限/.test(s);
+  if (/深度合拍/.test(s)) return false;
+  return /积极社交|主动|广交|玩乐|探索|交朋友|社交|随缘|不设限|轻松认识|新朋友/.test(s);
 }
 
 const ASSESSMENT_DIM_LABELS = {
@@ -818,10 +819,10 @@ function scoreCriticalValues(seeker, candidate) {
   const seekA = ma.seekingType || '';
   const seekB = mb.seekingType || '';
   if (seekA && seekB) {
-    const aMarriage = /结婚|成家|长期/.test(seekA);
-    const bMarriage = /结婚|成家|长期/.test(seekB);
-    const aCasual = /恋爱|了解|随缘|不设限|积极社交/.test(seekA);
-    const bCasual = /恋爱|了解|随缘|不设限|积极社交/.test(seekB);
+    const aMarriage = /结婚|成家|长期|深度合拍/.test(seekA);
+    const bMarriage = /结婚|成家|长期|深度合拍/.test(seekB);
+    const aCasual = /恋爱|了解|随缘|不设限|积极社交|轻松认识|新朋友/.test(seekA);
+    const bCasual = /恋爱|了解|随缘|不设限|积极社交|轻松认识|新朋友/.test(seekB);
     if ((aMarriage && bCasual) || (bMarriage && aCasual)) {
       penalty += 18;
       relationshipGoalConflict = true;

@@ -573,3 +573,157 @@
   color: #8d6a51;
   line-height: 1.6;
 }
+
+/* ─────────────────────────────────────────────
+ * 黑主题：回顾 / 投票区块原先写死浅色底与深色字
+ * ───────────────────────────────────────────── */
+.detail-page.theme-dark .detail-tag.history {
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.detail-page.theme-dark .detail-tag.live {
+  background: #ff6b4a;
+  color: #1a0f0a;
+  border-color: #ff6b4a;
+}
+
+.detail-page.theme-dark .detail-tag.method,
+.detail-page.theme-dark .detail-tag.owner {
+  background: var(--accent-bg, rgba(184, 216, 74, 0.14));
+  color: var(--accent-color, #B8D84A);
+  border-color: var(--accent-border-soft, rgba(184, 216, 74, 0.3));
+}
+
+.detail-page.theme-dark .recap-stat {
+  background: linear-gradient(160deg, #1e1e21 0%, #161618 100%);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6rpx 18rpx rgba(0, 0, 0, 0.32);
+}
+
+.detail-page.theme-dark .recap-stat-num {
+  color: var(--accent-color, #B8D84A);
+}
+
+.detail-page.theme-dark .recap-stat-label {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.detail-page.theme-dark .section-title,
+.detail-page.theme-dark .live-vote-title,
+.detail-page.theme-dark .vote-lock-title,
+.detail-page.theme-dark .vote-title,
+.detail-page.theme-dark .vote-option-text,
+.detail-page.theme-dark .vote-topic-tab-title {
+  color: #f2f0ec;
+}
+
+.detail-page.theme-dark .section-side,
+.detail-page.theme-dark .recap-vote-desc,
+.detail-page.theme-dark .recap-vote-count,
+.detail-page.theme-dark .live-vote-sub,
+.detail-page.theme-dark .vote-lock-sub,
+.detail-page.theme-dark .vote-desc,
+.detail-page.theme-dark .vote-meta,
+.detail-page.theme-dark .vote-option-desc,
+.detail-page.theme-dark .vote-topic-tab-meta,
+.detail-page.theme-dark .vote-closed,
+.detail-page.theme-dark .vote-howto-line {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.detail-page.theme-dark .recap-vote,
+.detail-page.theme-dark .vote-lock,
+.detail-page.theme-dark .vote-card {
+  background: var(--card-bg, #141416);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.4);
+}
+
+.detail-page.theme-dark .recap-vote-option.selected .recap-vote-text {
+  color: var(--accent-color, #B8D84A);
+}
+
+.detail-page.theme-dark .recap-vote-text {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.detail-page.theme-dark .recap-vote-bar,
+.detail-page.theme-dark .vote-bar {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.detail-page.theme-dark .recap-vote-fill,
+.detail-page.theme-dark .vote-bar-fill {
+  background: linear-gradient(90deg, #6f8a1f 0%, var(--accent-color, #B8D84A) 100%);
+}
+
+.detail-page.theme-dark .live-vote-entry {
+  background: linear-gradient(135deg, #1f1f22 0%, #17171a 100%);
+  border-color: var(--accent-border-soft, rgba(184, 216, 74, 0.28));
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.38);
+}
+
+.detail-page.theme-dark .live-vote-kicker,
+.detail-page.theme-dark .live-vote-arrow,
+.detail-page.theme-dark .vote-kicker {
+  color: var(--accent-color, #B8D84A);
+}
+
+.detail-page.theme-dark .recap-album-photo {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.detail-page.theme-dark .vote-lock {
+  border-color: var(--accent-border-soft, rgba(184, 216, 74, 0.35));
+}
+
+.detail-page.theme-dark .vote-lock-btn,
+.detail-page.theme-dark .vote-submit {
+  background: var(--accent-color, #B8D84A);
+  color: #0a0a0a;
+  box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.35);
+}
+
+.detail-page.theme-dark .vote-topic-tab {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.detail-page.theme-dark .vote-topic-tab.active {
+  background: var(--accent-bg, rgba(184, 216, 74, 0.14));
+  border-color: var(--accent-color, #B8D84A);
+}
+
+.detail-page.theme-dark .vote-option {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.detail-page.theme-dark .vote-option.selected {
+  border-color: var(--accent-color, #B8D84A);
+  background: var(--accent-bg, rgba(184, 216, 74, 0.12));
+}
+
+.detail-page.theme-dark .vote-check {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.detail-page.theme-dark .vote-check.on {
+  background: var(--accent-color, #B8D84A);
+  border-color: var(--accent-color, #B8D84A);
+  color: #0a0a0a;
+}
+
+.detail-page.theme-dark .vote-option-count {
+  color: var(--accent-color, #B8D84A);
+}
+
+.detail-page.theme-dark .vote-done {
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+}
+
+.detail-page.theme-dark .vote-howto {
+  background: rgba(255, 255, 255, 0.04);
+}

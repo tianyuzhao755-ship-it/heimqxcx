@@ -1,0 +1,10 @@
+<view wx:if="{{mounted && uiClass}}" class="page-loading {{fadeClass}}" style="{{themeStyle}}" catchtouchmove="noop" catchtap="noop">
+  <image wx:if="{{image}}" class="pl-gif" src="{{resolvedImage}}" mode="aspectFit" />
+  <view wx:else class="pl-sprite-wrap">
+    <image class="pl-sprite" src="/assets/coal-expressions.png" style="{{switchSpriteStyle}}" mode="scaleToFill" />
+  </view>
+  <view class="pl-dots">
+    <view wx:for="{{dots}}" wx:key="*this" class="pl-dot" style="animation-delay: {{item * 160}}ms" />
+  </view>
+  <text class="pl-text">{{text}}</text>
+</view>

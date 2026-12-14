@@ -2,6 +2,7 @@
   "pages": [
     "pages/welcome/welcome",
     "pages/home/home",
+    "pages/needs/needs",
     "pages/events/events",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
@@ -39,7 +40,7 @@
     "navigationBarBackgroundColor": "#FFF6E8",
     "navigationBarTitleText": "嘿！煤球",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FFF6E8",
+    "backgroundColor": "#787672",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
@@ -79,6 +80,7 @@
   "requiredPrivateInfos": ["getFuzzyLocation", "chooseLocation"],
   "__usePrivacyCheck__": true,
   "usingComponents": {
-    "privacy-popup": "/components/privacy-popup/privacy-popup"
+    "privacy-popup": "/components/privacy-popup/privacy-popup",
+    "page-loading": "/components/page-loading/page-loading"
   }
 }

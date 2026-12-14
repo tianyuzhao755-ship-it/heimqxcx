@@ -1469,7 +1469,11 @@ app.get('/api/members/register/qrcode', async (req, res) => {
 app.post('/api/members/register', async (req, res) => {
   try {
     const body = req.body || {};
-    const result = await members.registerMember(body);
+    // 带上已解析的会员身份供 registerMember 判断「本人修改」，避免手机号被误判为已占用
+    const result = await members.registerMember(body, {
+      authMember: req.auth?.member || null,
+      authMethod: req.auth?.method || '',
+    });
     if (result.error) {
       if (result.code === 'REGISTRATION_CLOSED') {
         return res.status(403).json(result);
@@ -1811,6 +1815,17 @@ app.get('/api/manage/tuesday-match/overview', async (req, res) => {
   if (!(await requireAdminPin(req, res))) return;
   const weekKey = req.query.weekKey ? String(req.query.weekKey).slice(0, 16) : null;
   res.json(await dateDropMatch.getAdminOverview(weekKey));
+});
+
+app.post('/api/manage/tuesday-match/capacity', async (req, res) => {
+  if (!(await requireAdminPin(req, res))) return;
+  const weekKey = String(req.body?.weekKey || '');
+  const maxParticipants = req.body?.maxParticipants;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekKey) || !Number.isSafeInteger(maxParticipants) || maxParticipants < 0 || maxParticipants > 100000) {
+    return res.status(400).json({ error: '期次或人数上限无效' });
+  }
+  try { res.json({ ok: true, weekKey, ...(await db.setTuesdayMatchCapacity(weekKey, maxParticipants)) }); }
+  catch (e) { res.status(500).json({ error: '保存人数上限失败' }); }
 });
 
 app.post('/api/manage/tuesday-match/run', async (req, res) => {

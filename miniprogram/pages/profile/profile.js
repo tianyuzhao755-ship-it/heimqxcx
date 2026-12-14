@@ -17,6 +17,8 @@ const coalGrowth = require("../../utils/coal-growth");
 
 const AUTH_SHEET_MS = 340;
 const LOGOUT_SHEET_MS = 340;
+// data 在模块首次加载时求值：这里用当前主题，onLoad 前还会再注入一次最新主题
+const INITIAL_COLOR = theme.getThemeColor();
 
 const SWIPE_BUBBLE_TIPS = [
   "左右滑一滑，换颗煤球点燃不同焰色",
@@ -133,27 +135,24 @@ Page({
     levelTitleShort: coalGrowth.getLevelTitleShort(1),
     levelEmoji: coalGrowth.getLevelEmoji(1),
     xpPerLevel: coalGrowth.XP_PER_LEVEL,
-    customColor: theme.DEFAULT_COLOR,
-    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
-    uiTheme: theme.getUiTheme(),
-    themeLabel: theme.COLOR_PRESETS[0].label,
-    colorPresets: buildColorPresets(theme.DEFAULT_COLOR),
+    ...theme.getPageThemeData({ route: "pages/profile/profile" }),
+    colorPresets: buildColorPresets(INITIAL_COLOR),
     profileCompleteRate: 0,
     quizBadge: "去测测",
     quizCompleted: false,
     stats: { eventsJoined: 0, peopleMet: 0, matchesSuccess: 0 },
     navStyle: "",
     themeSlides: buildThemeSlides(),
-    carouselIndex: carouselIndexFromReal(0),
+    carouselIndex: carouselIndexFromReal(currentThemeIndex(INITIAL_COLOR)),
     carouselTranslate: 0,
     carouselAnim: false,
     swipeBubbleVisible: false,
     swipeBubbleText: "",
     swipeBubbleAnim: "",
-    avatarFrameStyle: avatarFrameStyle(theme.DEFAULT_COLOR),
-    frameBurnStyle: coalAvatars.frameBurnStyle(theme.DEFAULT_COLOR),
-    frameBurnId: getBurnTheme(theme.DEFAULT_COLOR).id,
-    frameBurnAnim: getBurnTheme(theme.DEFAULT_COLOR).anim,
+    avatarFrameStyle: avatarFrameStyle(INITIAL_COLOR),
+    frameBurnStyle: coalAvatars.frameBurnStyle(INITIAL_COLOR),
+    frameBurnId: getBurnTheme(INITIAL_COLOR).id,
+    frameBurnAnim: getBurnTheme(INITIAL_COLOR).anim,
     frameBurnPulse: false,
     glowEffectId: glowEffects.getGlowEffectId(),
     glowEffectClass: glowEffects.glowEffectClass(),
@@ -173,6 +172,7 @@ Page({
 
   onLoad() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
     this._slideWidthPx = 0;
     this._carouselDragPx = 0;
   },
@@ -431,20 +431,24 @@ Page({
   },
 
   onShow() {
-    const color = theme.getThemeColor();
+    const color = theme.syncPageTheme(this);
     const real = theme.getCoalThemeIndex();
     const glowId = glowEffects.getGlowEffectId();
-    this.applyThemeFromRealIndex(real, { pulse: false });
+    const burn = getBurnTheme(color);
     this.setData({
-      uiTheme: theme.getUiTheme(),
       themeSlides: buildThemeSlides(),
       carouselIndex: carouselIndexFromReal(real),
+      colorPresets: buildColorPresets(color),
+      avatarFrameStyle: avatarFrameStyle(color),
+      frameBurnStyle: coalAvatars.frameBurnStyle(color),
+      frameBurnId: burn.id,
+      frameBurnAnim: burn.anim,
+      frameBurnPulse: false,
       glowEffectId: glowId,
       glowEffectClass: glowEffects.glowEffectClass(glowId),
       glowEffects: glowEffects.buildGlowEffectList(glowId)
     });
-    this.syncCarouselToTheme(color, false);
-    theme.syncTabBarTheme(color);
+    this.syncCarouselTranslate(false);
     nav.syncNavBar(this);
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
@@ -463,18 +467,27 @@ Page({
     const next = theme.normalizeSkin(skin);
     if (next === theme.getUiTheme()) return;
     theme.applyUiTheme(next);
+    // 切换后统一以「当前主题色」为准，避免再从轮盘索引反推颜色造成二次跳变
     const color = theme.getThemeColor();
     const real = theme.getCoalThemeIndex();
-    this.applyThemeFromRealIndex(real, { pulse: false });
+    const burn = getBurnTheme(color);
     this.setData({
       uiTheme: next,
+      customColor: color,
+      pageStyle: theme.toPageStyle(color),
+      themeLabel: theme.getThemeLabel(color),
+      colorPresets: buildColorPresets(color),
+      avatarFrameStyle: avatarFrameStyle(color),
+      frameBurnStyle: coalAvatars.frameBurnStyle(color),
+      frameBurnId: burn.id,
+      frameBurnAnim: burn.anim,
+      frameBurnPulse: false,
       themeSlides: buildThemeSlides(),
-      carouselIndex: carouselIndexFromReal(real),
-      colorPresets: buildColorPresets(theme.getThemeColor())
+      carouselIndex: carouselIndexFromReal(real)
     });
-    this.syncCarouselToTheme(theme.getThemeColor(), false);
-    theme.syncTabBarTheme(theme.getThemeColor());
-    theme.syncPageTheme(this);
+    this.syncCarouselTranslate(false);
+    theme.syncTabBarTheme(color);
+    theme.applyChrome(next, color);
     wx.showToast({
       title: next === "dark" ? "已切换经典黑" : "已切换毛绒金",
       icon: "none"
@@ -1094,12 +1107,6 @@ Page({
     try {
       wx.setStorageSync(KEY, count);
     } catch (e) {}
-    const remain = THRESHOLD - count;
-    wx.showToast({
-      title: `再点 ${remain} 次进入家庭点餐`,
-      icon: "none",
-      duration: 1200
-    });
   },
 
   goQuiz() {

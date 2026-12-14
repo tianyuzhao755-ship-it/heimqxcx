@@ -1,9 +1,8 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="my-activities-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-top-fixed">
     <view class="page-header" style="{{navStyle}}">
-      <view class="icon-btn" bindtap="goBack">←</view>
       <text class="page-header-title">我的活动</text>
-      <view class="icon-btn placeholder" />
     </view>
   </view>
 
@@ -57,3 +56,4 @@
   </scroll-view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

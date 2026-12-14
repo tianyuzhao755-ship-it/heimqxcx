@@ -1,0 +1,11 @@
+<view class="tbl {{focused ? 'is-focused' : ''}} {{seat.occupiedByMe ? 'is-mine' : ''}}">
+  <view class="tbl-side" data-kind="left" bindtap="onSideSelect">
+    <seat-icon kind="left" label="{{seat.label}}" seat-no="{{seat.seatNo}}" state="{{leftState}}" />
+  </view>
+  <view class="tbl-table" bindtap="onTableSelect">
+    <seat-icon kind="table" label="{{seat.label}}" seat-no="{{seat.seatNo}}" state="empty" />
+  </view>
+  <view class="tbl-side" data-kind="right" bindtap="onSideSelect">
+    <seat-icon kind="right" label="{{seat.label}}" seat-no="{{seat.seatNo}}" state="{{rightState}}" />
+  </view>
+</view>

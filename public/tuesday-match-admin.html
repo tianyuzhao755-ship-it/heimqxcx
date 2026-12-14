@@ -240,6 +240,12 @@
         </details>
         <p class="tdm-run-msg" id="runMsg" hidden></p>
 
+        <div class="tdm-table-actions" style="margin-bottom:16px">
+          <label for="weekCapacity">本期人数上限</label>
+          <input class="mq-input" id="weekCapacity" type="number" min="0" max="100000" step="1" style="width:110px" />
+          <button type="button" class="btn-secondary" id="btnSaveCapacity">保存上限</button>
+          <span class="hint">0 表示不限人数，仅对当前选择期次生效</span>
+        </div>
         <div class="tdm-admin-kpi">
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEnrolled">0</div><div class="l">报名人数</div></div></div>
           <div class="mq-dash-kpi"><div class="mq-dash-kpi-body"><div class="n" id="kpiEligible">0</div><div class="l">可参与</div><div class="sub" id="kpiGender">男 0 · 女 0</div></div></div>
@@ -521,7 +527,7 @@
   <script src="admin-nav.js"></script>
   <script src="admin-pin-session.js"></script>
   <script src="member-api.js"></script>
-  <script src="manage-api.js?v=20260630-223054"></script>
-  <script src="tuesday-match-admin.js?v=20260630-223054"></script>
+  <script src="manage-api.js?v=20261214-capacity"></script>
+  <script src="tuesday-match-admin.js?v=20261214-capacity"></script>
 </body>
 </html>

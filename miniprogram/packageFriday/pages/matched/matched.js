@@ -2,7 +2,7 @@ const theme = require("../../../utils/theme");
 
 Page({
   data: {
-    pageStyle: theme.toPageStyle(theme.DEFAULT_COLOR),
+    pageStyle: theme.toPageStyle(theme.getThemeColor()),
     match: null,
     showPrivacyPopup: false
   },

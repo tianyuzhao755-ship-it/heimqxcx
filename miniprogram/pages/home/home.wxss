@@ -180,6 +180,8 @@
   word-break: break-word;
 }
 
+.bubble-control { display: block; padding: 12rpx 8rpx 0; text-align: right; font-size: 22rpx; color: var(--text-muted, #927d6c); }
+
 .hero-ball-wrap {
   position: relative;
   z-index: 2;

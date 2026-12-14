@@ -264,6 +264,36 @@ function isPartnerTagFieldPresent(body, key) {
   return pp && typeof pp === 'object' && Object.prototype.hasOwnProperty.call(pp, map.nested);
 }
 
+/** 表单是否显式提交了该择偶偏好字段（值为空也算「提交了」） */
+function isPartnerFieldPresent(body, key) {
+  if (!body || typeof body !== 'object') return false;
+  const topLevelKeys = {
+    ageMin: ['partnerAgeMin', 'ageRange'],
+    ageMax: ['partnerAgeMax', 'ageRange'],
+    heightMin: ['partnerHeightMin'],
+    heightMax: ['partnerHeightMax'],
+    educationMin: ['partnerEducationMin'],
+    incomeMin: ['partnerIncomeMin', 'partnerIncomeMinWan'],
+    cityPreference: ['partnerCityPref'],
+    preferredCities: ['preferredCities'],
+    acceptMarital: ['acceptMaritalHistory'],
+    acceptPartnerChildren: ['acceptPartnerChildren'],
+    smokingTolerance: ['smokingTolerance'],
+    drinkingTolerance: ['drinkingTolerance'],
+    housingPref: ['partnerHousingPref'],
+    carPref: ['partnerCarPref'],
+    sleepSchedulePref: ['sleepSchedulePref'],
+    dietHabitPref: ['dietHabitPref'],
+    fitnessHabitPref: ['fitnessHabitPref'],
+    petAttitudePref: ['petAttitudePref'],
+    socialHabitPref: ['socialHabitPref'],
+  };
+  const keys = topLevelKeys[key] || [];
+  if (keys.some((k) => Object.prototype.hasOwnProperty.call(body, k))) return true;
+  const pp = body.partnerPrefs;
+  return !!(pp && typeof pp === 'object' && Object.prototype.hasOwnProperty.call(pp, key));
+}
+
 function mergePartnerPrefs(existing, body) {
   const { partnerPrefs: incoming } = parsePartnerPrefs(body);
   const prev = existing && typeof existing === 'object' ? existing : {};
@@ -279,7 +309,12 @@ function mergePartnerPrefs(existing, body) {
       merged[key] = val;
       continue;
     }
-    if (String(val).trim()) merged[key] = val;
+    if (String(val).trim()) {
+      merged[key] = val;
+      continue;
+    }
+    // 字段随表单一起提交但值为空：代表用户主动清空，需同步删除旧值
+    if (isPartnerFieldPresent(body, key)) delete merged[key];
   }
   return merged;
 }
@@ -542,7 +577,7 @@ function buildMemberRecord(body, config, normalizedCities) {
   };
 }
 
-async function registerMember(body) {
+async function registerMember(body, opts = {}) {
   const err = validateRegistration(body);
   if (err) return { error: err };
 
@@ -552,6 +587,12 @@ async function registerMember(body) {
   const config = await readMemberConfig();
   const phone = sanitizePhone(body.phone);
   const memberIdRaw = sanitizeText(body.memberId, 32);
+  // 本人凭证：由 jwt-auth 中间件解析出的会员身份（JWT / 旧版 token / 管理 PIN）。
+  // 带上它时，即使前端没传 memberId，也能按手机号找到本人档案，
+  // 避免把「本人修改」误判成「手机号已被占用」。
+  const authMember = opts.authMember || null;
+  const authMethod = String(opts.authMethod || '');
+  const trustedAuth = !!authMember && /^(jwt|legacy_token|admin_pin)$/.test(authMethod);
   let existing = null;
 
   if (memberIdRaw && /^MQ/i.test(memberIdRaw)) {
@@ -567,6 +608,14 @@ async function registerMember(body) {
     }
   } else if (phone) {
     existing = await db.findMemberByPhone(phone);
+    if (
+      existing &&
+      trustedAuth &&
+      authMember.memberId !== existing.memberId
+    ) {
+      // 已登录但不是该手机号档案的主人：说明手机号确实被别的会员占用
+      return { error: '该手机号已被其他会员使用，请核对后重试' };
+    }
   }
 
   if (!(await isRegistrationEnabled()) && !existing) {

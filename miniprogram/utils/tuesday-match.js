@@ -505,6 +505,16 @@ function resolveMeetingStartedAt(data) {
   return reveal.meetingStartedAt || null;
 }
 
+function isActivityEnded(data) {
+  const activity = data && (data.activity || data.event);
+  const status = String(
+    (data && (data.activityStatus || data.activity_status || data.activityPhase)) ||
+      (activity && activity.status) ||
+      ""
+  ).trim().toLowerCase();
+  return status === "ended" || status === "closed";
+}
+
 /**
  * 决定结果页当前处于「确认 → 到场 → 见面 → 反馈」中的哪一步。
  *
@@ -640,17 +650,16 @@ function resolveFeedbackStep(data) {
         };
       }
 
-      // 双方都到场 → 见面计时 / 反馈
+      // 仅当活动状态明确结束时开放反馈；日程时间或留座状态不等同于活动结束。
       const meetingStartedAt = resolveMeetingStartedAt(data);
-      if (meetingStartedAt && !isMeetingPeriodElapsed(meetingStartedAt)) {
+      if (!isActivityEnded(data)) {
         return {
           step: "meeting",
           consentStatus: "accepted",
           meetingStartedAt,
-          message: "双方已确认到场，见面计时进行中"
+          message: "双方已确认留座，见面进行中"
         };
       }
-      // 计时已过（或后端未记录开始时刻）→ 填写反馈
       return { step: "date", consentStatus: "accepted" };
     }
 
@@ -1584,7 +1593,8 @@ function buildPageState(data) {
       matchScore,
       partnerPersonalityTags,
       emojis: (data.feedbackOptions && data.feedbackOptions.emojis) || ["😞", "😕", "😐", "🙂", "😊"],
-      showReport: true
+      showReport: true,
+      activityEnded: isActivityEnded(data)
     };
   }
 

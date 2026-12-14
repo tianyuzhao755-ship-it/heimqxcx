@@ -19,7 +19,7 @@ Page({
     submitting: false,
     hasPhone: false,
     navStyle: "",
-    pageStyle: "",
+    ...theme.getPageThemeData({ route: "pages/matches/matches" }),
     view: "empty",
     weekLabel: "",
     revealLines: {},
@@ -35,7 +35,6 @@ Page({
     emptyText: "还没有专场记录，去首页报名煤球派对吧！",
     rawData: null,
     showFeedbackModal: false,
-    customColor: theme.DEFAULT_COLOR,
     emojis: ["😞", "😕", "😐", "🙂", "😊"],
     selectedOverall: 0,
     scoreDims: SCORE_DIMS,
@@ -49,6 +48,7 @@ Page({
 
   onLoad() {
     nav.syncNavBar(this);
+    theme.syncPageTheme(this);
   },
 
   onShow() {

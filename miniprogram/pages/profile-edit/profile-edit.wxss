@@ -261,6 +261,33 @@ page {
   }
 }
 
+.draft-status {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 4rpx 4rpx 10rpx;
+}
+
+.draft-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #6BBF59;
+  box-shadow: 0 0 0 4rpx rgba(107, 191, 89, 0.18);
+  flex-shrink: 0;
+}
+
+.draft-dot.is-error {
+  background: #E0664A;
+  box-shadow: 0 0 0 4rpx rgba(224, 102, 74, 0.18);
+}
+
+.draft-text {
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: var(--text-muted, #8A7358);
+}
+
 .sticky-bar {
   flex-shrink: 0;
   padding: 12rpx 32rpx calc(12rpx + env(safe-area-inset-bottom));
@@ -368,7 +395,7 @@ page {
 .label-sub {
   font-size: 22rpx;
   font-weight: 600;
-  color: rgba(245, 245, 247, 0.45);
+  color: var(--text-muted, #9A8168);
 }
 
 .section-head .label-sub,
@@ -376,7 +403,10 @@ page {
   margin-left: auto;
 }
 
-.form-group { margin-bottom: 24rpx; }
+.form-group {
+  margin-bottom: 28rpx;
+  padding: 2rpx 0;
+}
 .form-group:last-child { margin-bottom: 0; }
 
 .form-row {
@@ -396,13 +426,30 @@ page {
   min-height: 88rpx;
   font-size: 28rpx;
   line-height: 48rpx;
+  background: var(--card-bg, #FFFCFA);
+  border: 2rpx solid rgba(92, 24, 24, 0.14);
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  color: var(--page-text, #3D2A1F);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.input:focus {
+  border-color: var(--accent-color, #5C1818);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 6rpx var(--accent-border-soft, rgba(92, 24, 24, 0.12));
+}
+
+.input-placeholder,
+.input::placeholder {
+  color: #B29A84;
 }
 
 .picker-value {
-  background: var(--card-subtle, #FFE9C8);
-  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
-  border-radius: 12rpx;
-  padding: 20rpx;
+  background: var(--card-bg, #FFFCFA);
+  border: 2rpx solid rgba(92, 24, 24, 0.14);
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
   color: var(--page-text, #3D2A1F);
   font-size: 28rpx;
   min-height: 88rpx;
@@ -410,10 +457,21 @@ page {
   display: flex;
   align-items: center;
   width: 100%;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.picker-value::after {
+  content: "▾";
+  margin-left: auto;
+  padding-left: 12rpx;
+  font-size: 24rpx;
+  color: var(--text-muted, #9A8168);
+  flex-shrink: 0;
 }
 
 .picker-value:empty::before {
-  color: #666;
+  content: "请选择";
+  color: #B29A84;
 }
 
 .birth-row {
@@ -433,12 +491,124 @@ page {
   margin-bottom: 12rpx;
 }
 
+.form-label-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 12rpx;
+}
+
+.form-label-row .form-label {
+  margin-bottom: 0;
+}
+
+.required-badge {
+  flex-shrink: 0;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent-color, #5C1818);
+  background: var(--accent-bg, rgba(92, 24, 24, 0.08));
+}
+
+/* ── 煤球频率：可点选卡片（比下拉更容易看清要填什么） ── */
+.seeking-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-bottom: 12rpx;
+}
+
+.seeking-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 20rpx 20rpx;
+  border-radius: 18rpx;
+  background: var(--card-bg, #FFFCFA);
+  border: 2rpx solid rgba(92, 24, 24, 0.12);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+
+.seeking-card:active {
+  transform: scale(0.985);
+}
+
+.seeking-card.active {
+  border-color: var(--accent-color, #5C1818);
+  background: var(--accent-bg, rgba(92, 24, 24, 0.06));
+  box-shadow: 0 6rpx 20rpx var(--shadow-soft, rgba(180, 120, 60, 0.16));
+}
+
+.seeking-card-index {
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 800;
+  color: var(--accent-color, #5C1818);
+  background: var(--accent-bg, rgba(92, 24, 24, 0.08));
+  margin-top: 2rpx;
+}
+
+.seeking-card.active .seeking-card-index {
+  color: var(--btn-on-accent, #FFF8F0);
+  background: var(--accent-color, #5C1818);
+}
+
+.seeking-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.seeking-card-title {
+  font-size: 28rpx;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--page-text, #3D2A1F);
+}
+
+.seeking-card-desc {
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--text-muted, #8A7358);
+}
+
+.seeking-card-check {
+  flex-shrink: 0;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(92, 24, 24, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 900;
+  color: var(--btn-on-accent, #FFF8F0);
+  margin-top: 2rpx;
+}
+
+.seeking-card.active .seeking-card-check {
+  background: var(--accent-color, #5C1818);
+  border-color: var(--accent-color, #5C1818);
+}
+
 .field-hint, .section-hint {
   display: block;
-  font-size: 28rpx;
-  color: #666;
-  line-height: 1.45;
-  margin-bottom: 12rpx;
+  font-size: 24rpx;
+  color: var(--text-muted, #8A7358);
+  line-height: 1.5;
+  margin-bottom: 14rpx;
 }
 
 .form-row .form-group {
@@ -473,12 +643,17 @@ page {
 }
 
 .tag-chip {
-  padding: 12rpx 18rpx;
+  padding: 14rpx 22rpx;
   border-radius: 999rpx;
   font-size: 28rpx;
-  background: var(--card-subtle, #FFE9C8);
-  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.08));
-  color: var(--text-muted, #9a8168);
+  background: var(--card-bg, #FFFCFA);
+  border: 2rpx solid rgba(92, 24, 24, 0.14);
+  color: var(--page-text, #3D2A1F);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.1s ease;
+}
+
+.tag-chip:active {
+  transform: scale(0.96);
 }
 
 .tag-chip.active {
@@ -518,16 +693,50 @@ page {
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12rpx;
+  gap: 16rpx;
   margin-bottom: 12rpx;
 }
 
 .photo-item {
   position: relative;
-  aspect-ratio: 3/4;
-  border-radius: 16rpx;
+  aspect-ratio: 1/1;
+  border-radius: 20rpx;
   overflow: hidden;
   background: var(--card-subtle, #FFE9C8);
+}
+
+/* 方框加号卡片：与照片同尺寸的方框 */
+.photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  border: 2rpx dashed var(--accent-border-soft, rgba(92, 24, 24, 0.28));
+  background: var(--card-bg, #FFFCFA);
+  color: var(--accent-color, #5C1818);
+  transition: transform 0.1s ease, border-color 0.18s ease;
+}
+
+.photo-add:active {
+  transform: scale(0.97);
+}
+
+.photo-add.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.photo-add-icon {
+  font-size: 64rpx;
+  line-height: 1;
+  font-weight: 300;
+}
+
+.photo-add-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--text-muted, #9A8168);
 }
 
 .photo-img {
@@ -873,4 +1082,187 @@ page {
   min-height: 180rpx;
   width: 100%;
   box-sizing: border-box;
+  background: var(--card-bg, #FFFCFA);
+  border: 2rpx solid rgba(92, 24, 24, 0.14);
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  font-size: 28rpx;
+  line-height: 1.55;
+  color: var(--page-text, #3D2A1F);
+}
+
+.textarea:focus {
+  border-color: var(--accent-color, #5C1818);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 6rpx var(--accent-border-soft, rgba(92, 24, 24, 0.12));
+}
+
+/* ─────────────────────────────────────────────
+ * 黑主题（经典黑）：表单控件统一换成深色描边 + 深底，
+ * 避免浅色边框 / 白色底在深色背景上糊成一片看不清。
+ * ───────────────────────────────────────────── */
+.edit-page.theme-dark .input,
+.edit-page.theme-dark .textarea,
+.edit-page.theme-dark .picker-value,
+.edit-page.theme-dark .tag-chip,
+.edit-page.theme-dark .seeking-card,
+.edit-page.theme-dark .consent-item,
+.edit-page.theme-dark .consent-box,
+.edit-page.theme-dark .photo-add {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.edit-page.theme-dark .input,
+.edit-page.theme-dark .textarea {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.edit-page.theme-dark .picker-value {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.edit-page.theme-dark .input:focus,
+.edit-page.theme-dark .textarea:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--accent-color, #B8D84A);
+}
+
+.edit-page.theme-dark .input-placeholder,
+.edit-page.theme-dark .input::placeholder,
+.edit-page.theme-dark .picker-value:empty::before {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.edit-page.theme-dark .tag-chip {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.edit-page.theme-dark .tag-chip.active {
+  background: var(--accent-color, #B8D84A);
+  border-color: var(--accent-color, #B8D84A);
+  color: var(--btn-on-accent, #0a0a0a);
+}
+
+.edit-page.theme-dark .seeking-card {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.edit-page.theme-dark .seeking-card.active {
+  background: var(--accent-bg, rgba(184, 216, 74, 0.14));
+  border-color: var(--accent-color, #B8D84A);
+}
+
+.edit-page.theme-dark .seeking-card-check {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.edit-page.theme-dark .consent-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 已勾选：强调色描边 + 淡强调底，和未勾选拉开对比 */
+.edit-page.theme-dark .consent-item.is-on {
+  background: var(--accent-bg, rgba(184, 216, 74, 0.14));
+  border-color: var(--accent-color, #B8D84A);
+}
+
+/* 未勾选：浅色描边方框，在深底上清晰可辨 */
+.edit-page.theme-dark .consent-box {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #0a0a0a;
+  opacity: 1;
+}
+
+/* 已勾选：实心强调色 + 深色对勾（必须放在上面两条之后才能覆盖） */
+.edit-page.theme-dark .consent-box.on {
+  background: var(--accent-color, #B8D84A);
+  border-color: var(--accent-color, #B8D84A);
+  color: #0a0a0a;
+  opacity: 1;
+  box-shadow: 0 0 0 4rpx var(--accent-bg, rgba(184, 216, 74, 0.18));
+}
+
+.edit-page.theme-dark .consent-text {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.edit-page.theme-dark .consent-head {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.edit-page.theme-dark .consent-head-kicker {
+  color: var(--accent-color, #B8D84A);
+}
+
+.edit-page.theme-dark .consent-block {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.edit-page.theme-dark .section-card {
+  background: var(--card-bg, #141416);
+  box-shadow: 0 10rpx 32rpx rgba(0, 0, 0, 0.4);
+}
+
+.edit-page.theme-dark .section-card.priority-card {
+  background: linear-gradient(180deg, rgba(184, 216, 74, 0.05) 0%, var(--card-bg, #141416) 48%);
+  border-color: rgba(184, 216, 74, 0.22);
+}
+
+.edit-page.theme-dark .step-dash-label {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.edit-page.theme-dark .step-dash-label.done {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.edit-page.theme-dark .step-info {
+  background: linear-gradient(
+    160deg,
+    rgba(184, 216, 74, 0.08) 0%,
+    rgba(255, 255, 255, 0.05) 52%,
+    var(--card-bg, #141416) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+  border-left-color: var(--accent-color, #B8D84A);
+}
+
+.edit-page.theme-dark .step-tag {
+  color: var(--accent-color, #B8D84A);
+  background: var(--accent-bg, rgba(184, 216, 74, 0.12));
+}
+
+.edit-page.theme-dark .required-badge {
+  color: var(--accent-color, #B8D84A);
+  background: var(--accent-bg, rgba(184, 216, 74, 0.12));
+}
+
+.edit-page.theme-dark .self-appearance-block,
+.edit-page.theme-dark .section-subtitle.small {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.edit-page.theme-dark .income-min-input-wrap {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.edit-page.theme-dark .income-min-or {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.edit-page.theme-dark .photo-add {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.edit-page.theme-dark .photo-item {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.edit-page.theme-dark .sticky-bar {
+  background: var(--header-bg, #0f0f11);
+  border-top-color: var(--border-color, #2c2c2e);
 }

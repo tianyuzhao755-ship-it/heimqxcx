@@ -1,8 +1,8 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="matches-page" style="{{pageStyle}}">
   <view class="page-header" style="{{navStyle}}">
     <view class="icon-btn" bindtap="goHome">←</view>
     <text class="page-header-title">🏆 我的专场结果</text>
-    <view class="icon-btn placeholder" />
   </view>
 
   <scroll-view scroll-y class="matches-scroll">
@@ -113,3 +113,4 @@
   </view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

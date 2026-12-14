@@ -1,3 +1,4 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="welcome-page {{entering ? 'entering' : ''}}" style="{{pageStyle}}">
   <view class="welcome-body">
     <view class="welcome-top">
@@ -28,3 +29,4 @@
   </view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

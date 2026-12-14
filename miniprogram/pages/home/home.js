@@ -7,28 +7,27 @@ const authState = require("../../utils/auth-state");
 const scheduleUtil = require("../../utils/tuesday-schedule");
 
 const FORCE_AUTH_SHEET_KEY = "coal_force_auth_sheet";
-const WHISPER_SHOW_MS = 10000;
-const WHISPER_HIDE_MS = 5000;
+const WHISPER_SHOW_MS = 6000;
+const WHISPER_HIDE_MS = 2000;
+const SWIPE_HINT_KEY = "coal_swipe_hint_done";
 const TAP_ANIM_MS = 520;
 const BUBBLE_FADE_MS = 420;
 /** 滑动切换煤球主题：判定阈值（px）与跟手位移上限 */
 const SWIPE_THRESHOLD_PX = 42;
 const SWIPE_MAX_PX = 120;
 
-const initialColor = theme.getThemeColor();
-
 Page({
   data: {
     quoteIndex: 0,
     quote: COAL_POSITIVE_QUOTES[0],
-    pageStyle: theme.toPageStyle(initialColor),
-    customColor: initialColor,
-    coalBallImage: theme.getCoalBallImage(initialColor),
+    ...theme.getPageThemeData({ route: "pages/home/home" }),
     navStyle: "",
     ballAnim: false,
     bubbleVisible: false,
     bubbleOpen: false,
     bubbleAnim: "",
+    whisperPaused: false,
+    showSwipeHint: true,
     showHeartpickEntry: false,
     slideStyle: "",
     slideAnim: "",
@@ -38,6 +37,7 @@ Page({
   },
 
   onLoad() {
+    try { this.setData({ showSwipeHint: !wx.getStorageSync(SWIPE_HINT_KEY) }); } catch (e) {}
     nav.syncNavBar(this);
     theme.syncPageTheme(this, { withHomeAccent: true });
     this.loadPartySchedule();
@@ -127,6 +127,7 @@ Page({
   },
 
   scheduleHide() {
+    if (this.data.whisperPaused) return;
     if (this._whisperTimer) clearTimeout(this._whisperTimer);
     this._whisperTimer = setTimeout(() => {
       this.hideBubble(() => this.scheduleShow());
@@ -134,6 +135,7 @@ Page({
   },
 
   scheduleShow() {
+    if (this.data.whisperPaused) return;
     if (this._whisperTimer) clearTimeout(this._whisperTimer);
     this._whisperTimer = setTimeout(() => {
       this.nextQuote();
@@ -146,6 +148,14 @@ Page({
     this.clearWhisperTimers();
     this.showBubble(true);
     this.scheduleHide();
+  },
+
+  toggleWhisper() {
+    const paused = !this.data.whisperPaused;
+    this.setData({ whisperPaused: paused });
+    if (paused) this.clearWhisperTimers();
+    else if (this.data.bubbleVisible) this.scheduleHide();
+    else this.startWhisperCycle();
   },
 
   playBallTap() {
@@ -229,6 +239,10 @@ Page({
       return;
     }
     this._suppressTap = true;
+    if (this.data.showSwipeHint) {
+      try { wx.setStorageSync(SWIPE_HINT_KEY, true); } catch (e) {}
+      this.setData({ showSwipeHint: false });
+    }
     this.applySwipeTheme(dx > 0 ? -1 : 1);
   },
 
@@ -288,6 +302,10 @@ Page({
       this.setData({ slideStyle: "", slideAnim: "" });
     }, 320);
     wx.vibrateShort({ type: "light" }).catch(() => {});
+  },
+
+  goNeeds() {
+    wx.navigateTo({ url: "/pages/needs/needs" });
   },
 
   goMatching() {

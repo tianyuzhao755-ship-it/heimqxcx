@@ -24,7 +24,7 @@
   padding: 16rpx 40rpx;
   border-radius: 999rpx;
   background: var(--accent-color, #d9ff00);
-  color: #0a0a0a;
+  color: var(--btn-on-accent, #fff8f0);
   font-weight: 700;
 }
 
@@ -44,8 +44,8 @@
 .profile-card {
   padding: 40rpx 32rpx 32rpx;
   border-radius: 28rpx;
-  background: linear-gradient(165deg, #1c1c1f 0%, #121214 100%);
-  border: 1rpx solid #2c2c2e;
+  background: var(--card-bg, #fffdf8);
+  border: 1rpx solid var(--border-color, #39372f);
   text-align: center;
 }
 
@@ -99,20 +99,20 @@
 
 .profile-city {
   font-size: 26rpx;
-  color: #a1a1aa;
+  color: var(--text-muted, #77685a);
 }
 
 .profile-bio {
   margin-top: 24rpx;
   padding: 20rpx 24rpx;
   border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--card-subtle, #efe5d5);
   text-align: left;
 }
 
 .profile-bio-text {
   font-size: 28rpx;
-  color: #d4d4d8;
+  color: var(--page-text, #302923);
   line-height: 1.6;
 }
 
@@ -121,7 +121,7 @@
   align-items: stretch;
   border-radius: 24rpx;
   background: var(--card-bg, #141416);
-  border: 1rpx solid #2c2c2e;
+  border: 1rpx solid var(--border-color, #39372f);
   overflow: hidden;
 }
 
@@ -133,7 +133,7 @@
 
 .stat-divider {
   width: 1rpx;
-  background: #2c2c2e;
+  background: var(--border-color, #39372f);
   margin: 20rpx 0;
 }
 
@@ -149,7 +149,7 @@
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #71717a;
+  color: var(--text-muted, #77685a);
 }
 
 .contact-card {
@@ -179,7 +179,7 @@
   padding: 22rpx 0;
   border-radius: 999rpx;
   background: var(--accent-color, #d9ff00);
-  color: #0a0a0a;
+  color: var(--btn-on-accent, #fff8f0);
   font-size: 30rpx;
   font-weight: 800;
   text-align: center;
@@ -226,7 +226,7 @@
   display: flex;
   gap: 20rpx;
   background: var(--card-bg, #141416);
-  border: 1rpx solid #2c2c2e;
+  border: 1rpx solid var(--border-color, #39372f);
   border-radius: 20rpx;
   overflow: hidden;
 }
@@ -275,7 +275,7 @@
   text-align: center;
   border-radius: 20rpx;
   background: var(--card-bg, #141416);
-  border: 1rpx dashed #2c2c2e;
+  border: 1rpx dashed var(--border-color, #39372f);
 }
 
 .scroll-bottom-spacer {

@@ -1,6 +1,6 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="cabin-page" style="{{pageStyle}}">
   <view class="page-header cabin-header" style="{{navStyle}}">
-    <view class="icon-btn" bindtap="goBack">←</view>
     <view class="cabin-header-center">
       <text class="page-header-title">煤球好感度乐园</text>
       <view class="live-status">
@@ -8,7 +8,6 @@
         <text class="live-label">和你的煤球 AI 小助理 · 随时开聊</text>
       </view>
     </view>
-    <view class="icon-btn placeholder" />
   </view>
 
   <!-- 煤球 IP（气泡与点击/长按交互已暂时关闭） -->
@@ -206,3 +205,4 @@
   </view>
 </view>
 <privacy-popup show="{{showPrivacyPopup}}" />
+<page-loading show="{{pageLoading}}" />

@@ -41,6 +41,10 @@ Component({
   lifetimes: {
     attached() {
       this.setData({ sheetStyle: theme.toPageStyle(theme.getThemeColor()) });
+      // 主题切换时弹层立即换肤
+      this._unsubscribeTheme = theme.subscribe((snap) => {
+        this.setData({ sheetStyle: snap.paletteStyle });
+      });
       this._onKeyboardHeight = (res) => {
         const h = Math.max(0, Number(res && res.height) || 0);
         const lift = h > 0 ? h + KEYBOARD_EXTRA_LIFT_PX : 0;
@@ -63,6 +67,10 @@ Component({
         wx.offKeyboardHeightChange(this._onKeyboardHeight);
       }
       this._onKeyboardHeight = null;
+      if (this._unsubscribeTheme) {
+        this._unsubscribeTheme();
+        this._unsubscribeTheme = null;
+      }
     }
   },
 

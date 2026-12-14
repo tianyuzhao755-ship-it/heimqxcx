@@ -290,6 +290,7 @@ async function initSchema() {
     );
     CREATE INDEX IF NOT EXISTS idx_tme_week ON tuesday_match_enrollments (week_key);
   `);
+  await query(`CREATE TABLE IF NOT EXISTS tuesday_match_week_limits (week_key TEXT PRIMARY KEY, max_participants INTEGER NOT NULL DEFAULT 0 CHECK (max_participants >= 0))`);
   await query(`
     ALTER TABLE tuesday_match_enrollments
     ADD COLUMN IF NOT EXISTS weekly_mood TEXT NOT NULL DEFAULT '';
@@ -1996,7 +1997,18 @@ async function upsertTuesdayMatchEnrollment(memberId, weekKey, opts = {}) {
   const moodNote = options.moodStatusNote != null ? String(options.moodStatusNote).trim().slice(0, 200) : '';
   const moodAt = options.moodStatusAt || (options.moodStatusSource ? new Date().toISOString() : null);
 
-  await query(
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['tuesday-match:' + weekKey]);
+    const { rows } = await client.query(`SELECT COALESCE((SELECT max_participants FROM tuesday_match_week_limits WHERE week_key = $1), 0) AS max_participants,
+      (SELECT COUNT(*)::int FROM tuesday_match_enrollments WHERE week_key = $1) AS enrolled,
+      EXISTS(SELECT 1 FROM tuesday_match_enrollments WHERE week_key = $1 AND member_id = $2) AS existing`, [weekKey, memberId]);
+    if (!rows[0].existing && rows[0].max_participants > 0 && rows[0].enrolled >= rows[0].max_participants) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+    await client.query(
     `INSERT INTO tuesday_match_enrollments (
        member_id, week_key, weekly_mood, mood_status, mood_status_source, mood_status_note, mood_status_at
      ) VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -2024,7 +2036,32 @@ async function upsertTuesdayMatchEnrollment(memberId, weekKey, opts = {}) {
          ELSE EXCLUDED.mood_status_at
        END`,
     [memberId, weekKey, mood, moodStatus, moodSource, moodNote, moodAt]
-  );
+    );
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally { client.release(); }
+}
+
+async function getTuesdayMatchCapacity(weekKey) {
+  const { rows } = await query(`SELECT COALESCE((SELECT max_participants FROM tuesday_match_week_limits WHERE week_key = $1), 0) AS max_participants,
+    (SELECT COUNT(*)::int FROM tuesday_match_enrollments WHERE week_key = $1) AS enrolled`, [weekKey]);
+  return { maxParticipants: rows[0].max_participants, enrollmentCount: rows[0].enrolled,
+    isFull: rows[0].max_participants > 0 && rows[0].enrolled >= rows[0].max_participants };
+}
+async function setTuesdayMatchCapacity(weekKey, maxParticipants) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['tuesday-match:' + weekKey]);
+    await client.query(`INSERT INTO tuesday_match_week_limits (week_key, max_participants) VALUES ($1, $2)
+      ON CONFLICT (week_key) DO UPDATE SET max_participants = EXCLUDED.max_participants`, [weekKey, maxParticipants]);
+    await client.query('COMMIT');
+  } catch (err) { await client.query('ROLLBACK'); throw err; }
+  finally { client.release(); }
+  return getTuesdayMatchCapacity(weekKey);
 }
 
 async function getTuesdayMatchEnrollment(memberId, weekKey) {
@@ -2521,6 +2558,8 @@ async function listTuesdayMatchWeeks(limit = 20) {
        SELECT week_key FROM tuesday_match_enrollments
        UNION
        SELECT week_key FROM tuesday_match_results
+       UNION
+       SELECT week_key FROM tuesday_match_week_limits
      ) w(week_key)
      LEFT JOIN (
        SELECT week_key, COUNT(*)::int AS cnt, MAX(enrolled_at) AS last_at
@@ -4159,6 +4198,8 @@ module.exports = {
   findAssessmentMatchInterestById,
   updateAssessmentMatchInterest,
   upsertTuesdayMatchEnrollment,
+  getTuesdayMatchCapacity,
+  setTuesdayMatchCapacity,
   getTuesdayMatchEnrollment,
   setTuesdayMatchEnrollmentMoodStatus,
   insertTuesdayMatchApplicationLog,

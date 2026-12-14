@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "usingComponents": {
-    "activity-entry-sheet": "/components/activity-entry-sheet/activity-entry-sheet"
+    "activity-entry-sheet": "/components/activity-entry-sheet/activity-entry-sheet",
+    "page-loading": "/components/page-loading/page-loading"
   }
 }

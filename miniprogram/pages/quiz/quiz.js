@@ -13,7 +13,7 @@ const DEFAULT_INTRO =
 Page({
   data: {
     navStyle: "",
-    pageStyle: "",
+    pageStyle: theme.toPageStyle(theme.getThemeColor()),
     phase: "loading",
     memberId: "",
     questions: [],
@@ -35,8 +35,8 @@ Page({
     result: mapAssessmentResult(null),
     canGoPrev: false,
     isLastQuestion: false,
-    coalBallImage: theme.getCoalBallImage(theme.getThemeColor()),
     coalMood: quizCoalMood.loadingMood(),
+    coalSpriteStyle: quizCoalMood.spriteStyle(quizCoalMood.loadingMood()),
     slideAnim: "",
     backConfirmEnabled: false,
     backConfirmContent: "确定要退出煤球人格测试吗？",
@@ -75,6 +75,15 @@ Page({
     }
   },
 
+  /** 切换表情时一起更新雪碧图位置 */
+  setCoalMood(mood, extra) {
+    this.setData({
+      coalMood: mood,
+      coalSpriteStyle: quizCoalMood.spriteStyle(mood),
+      ...(extra || {})
+    });
+  },
+
   parseQuestionPack(questionData) {
     const questions = (questionData && questionData.questions) || [];
     const likertLabels = (questionData && questionData.likertLabels) || this.data.likertLabels;
@@ -109,9 +118,8 @@ Page({
   },
 
   async bootstrap() {
-    this.setData({ phase: "loading", error: "", coalMood: quizCoalMood.loadingMood() }, () =>
-      this.syncBackConfirmContent()
-    );
+    this.setCoalMood(quizCoalMood.loadingMood(), { phase: "loading", error: "" });
+    this.syncBackConfirmContent();
     try {
       const [resolved, questionData] = await Promise.all([
         memberSession.resolveMember(api).catch(() => null),
@@ -140,18 +148,18 @@ Page({
         return;
       }
 
-      this.setData({
+      this.setCoalMood(quizCoalMood.idleMood(), {
         phase: "intro",
         showResult: false,
-        coalMood: quizCoalMood.idleMood(),
         ...basePayload
-      }, () => this.syncBackConfirmContent());
+      });
+      this.syncBackConfirmContent();
     } catch (e) {
-      this.setData({
+      this.setCoalMood(quizCoalMood.idleMood(), {
         phase: "intro",
-        coalMood: quizCoalMood.idleMood(),
         error: e.message || "加载失败，请稍后重试"
-      }, () => this.syncBackConfirmContent());
+      });
+      this.syncBackConfirmContent();
     }
   },
 
@@ -172,6 +180,7 @@ Page({
         : "请选择最符合你期待的一项";
     }
 
+    const mood = quizCoalMood.moodForQuestion(q);
     return {
       current: q,
       currentIndex: index,
@@ -182,7 +191,8 @@ Page({
       canGoPrev: index > 0,
       isLastQuestion: index === questions.length - 1,
       selectedValue: null,
-      coalMood: quizCoalMood.moodForQuestion(q)
+      coalMood: mood,
+      coalSpriteStyle: quizCoalMood.spriteStyle(mood)
     };
   },
 
@@ -213,10 +223,13 @@ Page({
   },
 
   showAssessmentResult(assessment, extra = {}) {
+    const mood = quizCoalMood.resultMood(assessment);
     this.setData({
       phase: "result",
       showResult: true,
       result: mapAssessmentResult(assessment),
+      coalMood: mood,
+      coalSpriteStyle: quizCoalMood.spriteStyle(mood),
       memberId: extra.memberId || this.data.memberId,
       questions: extra.questions || this.data.questions,
       likertLabels: extra.likertLabels || this.data.likertLabels,
@@ -402,11 +415,13 @@ Page({
       return;
     }
 
+    const mood = quizCoalMood.submittingMood();
     this.setData({
       phase: "submitting",
       submitting: true,
       error: "测算中…",
-      coalMood: quizCoalMood.submittingMood()
+      coalMood: mood,
+      coalSpriteStyle: quizCoalMood.spriteStyle(mood)
     }, () => this.syncBackConfirmContent());
     try {
       const res = await api.submitAssessment(memberId, answers);

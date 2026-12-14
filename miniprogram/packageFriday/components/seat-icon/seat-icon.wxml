@@ -1,0 +1,7 @@
+<view class="seat-icon is-{{kind}} is-{{state}}" bindtap="onTap">
+  <image class="seat-icon-img" src="{{src}}" mode="aspectFit" />
+  <view wx:if="{{kind === 'table'}}" class="seat-icon-table-copy">
+    <text class="seat-icon-table-tag">桌</text>
+    <text class="seat-icon-table-no">{{label}}</text>
+  </view>
+</view>

@@ -1,5 +1,5 @@
 (function () {
-  const TDM_ADMIN_ASSET_V = 20;
+  const TDM_ADMIN_ASSET_V = 21;
   const assetKey = 'tdmAdminAssetV';
   if (window.AdminEmbed?.isEmbed?.()) {
     const params = new URLSearchParams(location.search);
@@ -644,6 +644,7 @@
 
   function applyOverview(data) {
     weekKey = data.weekKey;
+    if ($('weekCapacity')) $('weekCapacity').value = data.maxParticipants ?? 0;
     renderWeekSelect(data.weeks, data.weekKey);
 
     const s = data.stats || {};
@@ -1088,6 +1089,18 @@
     } catch (e) {
       $('pinError').textContent = e.message || 'PIN 错误';
     }
+  });
+
+  $('btnSaveCapacity')?.addEventListener('click', async () => {
+    const raw = $('weekCapacity').value;
+    const max = Number(raw);
+    if (!raw || !Number.isSafeInteger(max) || max < 0 || max > 100000) { setRunMsg('请输入有效的人数上限', false); return; }
+    const wk = currentWeek();
+    try {
+      await ManageAPI.setTuesdayMatchCapacity(wk, max);
+      await loadOverview(wk);
+      setRunMsg(max ? `已设置 ${wk} 人数上限为 ${max} 人` : `已设置 ${wk} 不限人数`, true);
+    } catch (e) { setRunMsg(e.message || '保存失败', false); }
   });
 
   $('weekSelect')?.addEventListener('change', () => {

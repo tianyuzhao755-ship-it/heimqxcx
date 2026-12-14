@@ -1,8 +1,7 @@
 {
   "navigationStyle": "custom",
-  "backgroundColor": "#FFF6E8",
-  "backgroundColorContent": "#FFF6E8",
   "usingComponents": {
-    "heartpick-entry-sheet": "/components/heartpick-entry-sheet/heartpick-entry-sheet"
+    "heartpick-entry-sheet": "/components/heartpick-entry-sheet/heartpick-entry-sheet",
+    "page-loading": "/components/page-loading/page-loading"
   }
 }

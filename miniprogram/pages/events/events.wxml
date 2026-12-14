@@ -1,3 +1,4 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="tab-page events-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-header page-header--tab" style="{{navStyle}}">
     <text class="page-header-title">活动</text>
@@ -54,7 +55,7 @@
       </view>
     </scroll-view>
 
-    <view wx:if="{{!loading && resultCount >= 0}}" class="result-hint">
+    <view wx:if="{{!loading && !browseError && resultCount >= 0}}" class="result-hint">
       <text>{{resultHintText}}</text>
     </view>
 
@@ -71,7 +72,12 @@
     bindscrolltolower="loadMore"
     enable-back-to-top
   >
-    <view wx:if="{{loading && !displayEvents.length}}" class="skeleton-list">
+    <view wx:if="{{browseError}}" class="empty-state">
+      <text class="empty-title">活动加载失败</text>
+      <button size="mini" bindtap="retryBrowse">重新加载</button>
+    </view>
+
+    <view wx:elif="{{loading && !displayEvents.length}}" class="skeleton-list">
       <view class="skeleton-row" wx:for="{{[1,2,3,4]}}" wx:key="*this">
         <view class="skeleton-thumb" />
         <view class="skeleton-body">
@@ -101,7 +107,7 @@
       <text class="loading-dot text-accent">●</text>
       <text class="text-muted">加载更多…</text>
     </view>
-    <view wx:elif="{{!hasMore && displayEvents.length}}" class="list-footer text-muted">— 已经到底啦 —</view>
+    <view wx:elif="{{!loading && !browseError && !hasMore && displayEvents.length}}" class="list-footer text-muted">— 已经到底啦 —</view>
     <view class="list-bottom-spacer" />
   </scroll-view>
 
@@ -165,3 +171,4 @@
     </view>
   </view>
 </template>
+<page-loading show="{{pageLoading}}" />

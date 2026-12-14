@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.tbl {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2rpx;
+  padding: 6rpx;
+  border-radius: 18rpx;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.tbl-side,
+.tbl-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rpx;
+}
+
+.tbl.is-focused {
+  gap: 8rpx;
+}

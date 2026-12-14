@@ -28,40 +28,40 @@ const COLOR_PRESETS = [
  * 奶油杏黄皮肤 — 年轻浅暖；黑主题 PALETTE_DARK 勿改
  */
 const PALETTE_YELLOW = {
-  pageBg: "#FFF6E8",
-  pageText: "#3D2A1F",
-  headerBg: "#FFF6E8",
+  pageBg: "#F7F2E9",
+  pageText: "#302923",
+  headerBg: "#F7F2E9",
   borderColor: "rgba(92,24,24,0.08)",
-  cardBg: "#FFFCFA",
-  cardSubtle: "#FFE9C8",
+  cardBg: "#FFFDF8",
+  cardSubtle: "#EFE5D5",
   iconBtnBg: "#5C1818",
-  iconBtnText: "#FFF6E8",
-  tabBarBg: "#FFFBF5",
+  iconBtnText: "#F7F2E9",
+  tabBarBg: "#FCF8F1",
   tabBarBorder: "rgba(92,24,24,0.06)",
-  tabMuted: "#B39A82",
-  tabCenterRing: "#FFF6E8",
-  textMuted: "#9A8168",
+  tabMuted: "#8C7967",
+  tabCenterRing: "#F7F2E9",
+  textMuted: "#77685A",
   textSoft: "rgba(61,42,31,0.40)",
-  cardGradientFrom: "#FFFCFA",
-  cardGradientTo: "#FFE9C8",
+  cardGradientFrom: "#FFFDF8",
+  cardGradientTo: "#EFE5D5",
   shadowSoft: "rgba(180,120,60,0.12)",
   btnOnAccent: "#FFF8F0",
-  navBarBg: "#FFF6E8",
+  navBarBg: "#F7F2E9",
   navBarTextStyle: "black",
-  windowBg: "#FFF6E8",
+  windowBg: "#F7F2E9",
   bgTextStyle: "dark",
-  welcomePageBg: "#FFE8C4",
-  welcomeTitle: "#3D2A1F",
+  welcomePageBg: "#EDE1CE",
+  welcomeTitle: "#302923",
   welcomeSlogan: "#5C4030",
   brandHoney: "#C9BE14",
   brandBurgundy: "#5C1818",
   pageBgGlow:
     "radial-gradient(ellipse at 30% 0%, rgba(255,255,255,0.85) 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(201,190,20,0.10) 0%, transparent 50%)",
-  profileHeroTop: "#FFEFD8",
-  profileHeroMid: "#FFE0B0",
-  bubbleBg: "#FFFCFA",
+  profileHeroTop: "#F4EBDD",
+  profileHeroMid: "#E8D6BD",
+  bubbleBg: "#FFFDF8",
   bubbleBorder: "rgba(92,24,24,0.10)",
-  sheetBg: "#FFFCFA",
+  sheetBg: "#FFFDF8",
   sheetMask: "rgba(61,42,31,0.32)",
   menuRowHighlight: "rgba(92,24,24,0.05)",
   menuRowPress: "rgba(61,42,31,0.04)",
@@ -71,39 +71,39 @@ const PALETTE_YELLOW = {
 
 /** 原黑主题皮肤 */
 const PALETTE_DARK = {
-  pageBg: "#0a0a0a",
-  pageText: "#f2f2f2",
-  headerBg: "#0f0f11",
-  borderColor: "#2c2c2e",
-  cardBg: "#141416",
-  cardSubtle: "#1c1c1e",
-  iconBtnBg: "#1c1c1e",
-  iconBtnText: "#cccccc",
-  tabBarBg: "#0f0f11",
+  pageBg: "#171715",
+  pageText: "#F2EDE4",
+  headerBg: "#1C1C19",
+  borderColor: "#39372F",
+  cardBg: "#242420",
+  cardSubtle: "#2B2A25",
+  iconBtnBg: "#2B2A25",
+  iconBtnText: "#E4D9C9",
+  tabBarBg: "#1C1C19",
   tabBarBorder: "rgba(255,255,255,0.08)",
-  tabMuted: "#8a8a8a",
-  tabCenterRing: "#0a0a0a",
-  textMuted: "#888888",
+  tabMuted: "#A99D8D",
+  tabCenterRing: "#171715",
+  textMuted: "#B5A99A",
   textSoft: "rgba(255,255,255,0.32)",
-  cardGradientFrom: "#1c1c1e",
-  cardGradientTo: "#2c2c2e",
+  cardGradientFrom: "#2B2A25",
+  cardGradientTo: "#39372F",
   shadowSoft: "rgba(0,0,0,0.3)",
-  btnOnAccent: "#0a0a0a",
-  navBarBg: "#0A0A0A",
+  btnOnAccent: "#171715",
+  navBarBg: "#171715",
   navBarTextStyle: "white",
-  windowBg: "#0A0A0A",
+  windowBg: "#171715",
   bgTextStyle: "light",
   welcomeTitle: "",
   welcomeSlogan: "",
   welcomePageBg: "",
   brandHoney: "#B8D84A",
   brandBurgundy: "#B8D84A",
-  pageBgGlow: "linear-gradient(180deg, #111115 0%, #0a0a0a 100%)",
-  profileHeroTop: "#18181b",
-  profileHeroMid: "#121214",
+  pageBgGlow: "linear-gradient(180deg, #111115 0%, #171715 100%)",
+  profileHeroTop: "#292823",
+  profileHeroMid: "#1E1E1A",
   bubbleBg: "rgba(29,29,34,0.96)",
   bubbleBorder: "rgba(184,216,74,0.28)",
-  sheetBg: "#141416",
+  sheetBg: "#242420",
   sheetMask: "rgba(0,0,0,0.55)",
   menuRowHighlight: "rgba(184,216,74,0.06)",
   menuRowPress: "rgba(255,255,255,0.03)",
@@ -147,21 +147,61 @@ function getDefaultAccent(skin) {
 /** @deprecated 兼容旧引用：默认强调色随当前皮肤 */
 const DEFAULT_COLOR = DEFAULT_COLOR_BY_SKIN[DEFAULT_SKIN];
 
+// 主题版本号：每次主题变化 +1。页面在 onLoad/onShow 时对比自己的版本，
+// 不一致说明页面数据是旧主题（还没就绪），用于决定是否盖上加载遮罩。
+let themeVersion = 0;
+
+function getThemeVersion() {
+  return themeVersion;
+}
+
+function bumpThemeVersion() {
+  themeVersion += 1;
+  return themeVersion;
+}
+
+// 主题订阅：页面 / 组件（弹层、隐私弹窗等）注册后，主题变化时同步收到通知
+const themeListeners = [];
+
+function subscribe(listener) {
+  if (typeof listener !== "function") return () => {};
+  if (themeListeners.indexOf(listener) < 0) themeListeners.push(listener);
+  return function unsubscribe() {
+    const idx = themeListeners.indexOf(listener);
+    if (idx >= 0) themeListeners.splice(idx, 1);
+  };
+}
+
+function notifyThemeChange() {
+  const snapshot = {
+    skin: getUiTheme(),
+    accent: getThemeColor(),
+    paletteStyle: toPageStyle(getThemeColor())
+  };
+  themeListeners.slice().forEach((listener) => {
+    try {
+      listener(snapshot);
+    } catch (e) {}
+  });
+}
+
 function getPresetByColor(color) {
   const accent = normalizeColor(color);
   return COLOR_PRESETS.find((item) => normalizeColor(item.color) === accent) || COLOR_PRESETS[0];
 }
 
 function getUiTheme() {
+  // 本地存储是唯一事实来源：applyUiTheme 会同时写 storage 与 globalData。
+  // 若先读 globalData，冷启动时它的默认值（yellow）会盖掉用户上次选的皮肤。
+  try {
+    const stored = wx.getStorageSync(STORAGE_SKIN_KEY);
+    if (stored) return normalizeSkin(stored);
+  } catch (e) {}
   try {
     const app = getApp();
     if (app && app.globalData && app.globalData.uiTheme) {
       return normalizeSkin(app.globalData.uiTheme);
     }
-  } catch (e) {}
-  try {
-    const stored = wx.getStorageSync(STORAGE_SKIN_KEY);
-    if (stored) return normalizeSkin(stored);
   } catch (e) {}
   return DEFAULT_SKIN;
 }
@@ -306,28 +346,24 @@ function toWelcomeAccentStyles(color) {
   };
 }
 
-function syncWelcomeTheme(color) {
-  const accent = normalizeColor(color || getThemeColor());
-  const image = getCoalBallImage(accent);
-  const patch = {
-    customColor: accent,
-    uiTheme: getUiTheme(),
-    pageStyle: toPageStyle(accent),
-    coalBallImage: image,
-    ...toWelcomeAccentStyles(accent)
-  };
+function forEachLivePage(fn) {
   try {
+    const seen = [];
+    const visit = (page) => {
+      if (!page || seen.indexOf(page) >= 0) return;
+      seen.push(page);
+      fn(page);
+    };
     const pages = getCurrentPages();
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      if (!page || typeof page.setData !== "function") continue;
-      const route = page.route || "";
-      if (route.endsWith("pages/welcome/welcome")) {
-        page.setData(patch);
-      }
-    }
+    for (let i = 0; i < pages.length; i++) visit(pages[i]);
+    const registry = require("./page-registry");
+    registry.list().forEach(visit);
   } catch (e) {}
-  return patch;
+}
+
+function syncWelcomeTheme(color) {
+  // 兼容旧调用：欢迎页也在统一广播里处理
+  syncAllVisiblePages(color);
 }
 
 function saveCoalThemeIndex(index) {
@@ -371,8 +407,11 @@ function applyTheme(color) {
   if (idx >= 0) saveCoalThemeIndex(idx);
   applyChrome(getUiTheme(), accent);
   syncTabBarTheme(accent);
-  syncHomeCoalBall(accent);
-  syncWelcomeTheme(accent);
+  // 先递增主题版本再广播：页面收到的数据就是「最新版本」，切页时不会误判为未就绪
+  bumpThemeVersion();
+  // 一次性广播到所有存活页面（首页 / 欢迎页的专属样式也在里面处理）
+  syncAllVisiblePages(accent);
+  notifyThemeChange();
   return accent;
 }
 
@@ -438,37 +477,45 @@ function applyUiTheme(skin, options = {}) {
 
   applyChrome(next, accent);
   syncTabBarTheme(accent);
-  syncHomeCoalBall(accent);
-  syncWelcomeTheme(accent);
+  bumpThemeVersion();
   syncAllVisiblePages(accent);
+  notifyThemeChange();
   return next;
 }
 
-function syncAllVisiblePages(color) {
-  const accent = normalizeColor(color || getThemeColor());
-  const patch = {
+/**
+ * 单个页面的主题快照（onLoad 首帧前注入，避免先渲染旧主题再跳变）。
+ * @param {object} page 页面实例（可选，用于首页 / 欢迎页专属样式）
+ */
+function getPageThemeData(page) {
+  const accent = getThemeColor();
+  const data = {
     customColor: accent,
     uiTheme: getUiTheme(),
     pageStyle: toPageStyle(accent),
     themeLabel: getThemeLabel(accent),
-    coalBallImage: getCoalBallImage(accent)
+    coalBallImage: getCoalBallImage(accent),
+    themeReady: true,
+    themeVersion: getThemeVersion()
   };
-  try {
-    const pages = getCurrentPages();
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      if (!page || typeof page.setData !== "function") continue;
-      const data = { ...patch };
-      const route = page.route || "";
-      if (route.endsWith("pages/home/home")) {
-        Object.assign(data, toHomeAccentStyles(accent));
-      }
-      if (route.endsWith("pages/welcome/welcome")) {
-        Object.assign(data, toWelcomeAccentStyles(accent));
-      }
-      page.setData(data);
-    }
-  } catch (e) {}
+  const route = (page && page.route) || "";
+  if (route.endsWith("pages/home/home")) {
+    Object.assign(data, toHomeAccentStyles(accent));
+  }
+  if (route.endsWith("pages/welcome/welcome")) {
+    Object.assign(data, toWelcomeAccentStyles(accent));
+  }
+  return data;
+}
+
+function syncAllVisiblePages(color) {
+  const accent = normalizeColor(color || getThemeColor());
+  forEachLivePage((page) => {
+    if (typeof page.setData !== "function") return;
+    // 每页单独构造：首页 / 欢迎页需要额外样式
+    page.setData(getPageThemeData(page));
+  });
+  return accent;
 }
 
 function getCoalBallImage(color) {
@@ -489,27 +536,8 @@ function getThemeLabel(color) {
 }
 
 function syncHomeCoalBall(color) {
-  const accent = normalizeColor(color);
-  const image = getCoalBallImage(accent);
-  const patch = {
-    coalBallImage: image,
-    customColor: accent,
-    uiTheme: getUiTheme(),
-    pageStyle: toPageStyle(accent),
-    ...toHomeAccentStyles(accent)
-  };
-  try {
-    const pages = getCurrentPages();
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      if (!page || typeof page.setData !== "function") continue;
-      const route = page.route || "";
-      if (route.endsWith("pages/home/home")) {
-        page.setData(patch);
-      }
-    }
-  } catch (e) {}
-  return image;
+  // 兼容旧调用：首页也在统一广播里处理
+  syncAllVisiblePages(color);
 }
 
 function getThemeColor() {
@@ -552,45 +580,67 @@ function syncTabBarTheme(color) {
   const accent = normalizeColor(color || getThemeColor());
   const tabBarStyle = toTabBarStyle(accent);
   const coalMain = getCoalBallImage(accent);
+  const skin = getUiTheme();
+  const syncOne = (page) => {
+    if (!page || typeof page.getTabBar !== "function") return;
+    let tabBar = null;
+    try {
+      tabBar = page.getTabBar();
+    } catch (e) {
+      tabBar = null;
+    }
+    if (!tabBar || typeof tabBar.setData !== "function") return;
+    // 值没变就不 setData：避免切页时底栏重渲染
+    const data = tabBar.data || {};
+    if (
+      data.accentColor === accent &&
+      data.tabBarStyle === tabBarStyle &&
+      data.coalMain === coalMain &&
+      data.uiTheme === skin
+    ) {
+      return;
+    }
+    tabBar.setData({
+      accentColor: accent,
+      tabBarStyle,
+      coalMain,
+      uiTheme: skin
+    });
+  };
   try {
+    // 当前栈内的 tab 页
     const pages = getCurrentPages();
     for (let i = pages.length - 1; i >= 0; i--) {
-      const page = pages[i];
-      if (typeof page.getTabBar === "function") {
-        const tabBar = page.getTabBar();
-        if (tabBar) {
-          tabBar.setData({
-            accentColor: accent,
-            tabBarStyle,
-            coalMain,
-            uiTheme: getUiTheme()
-          });
-        }
-      }
+      syncOne(pages[i]);
     }
+    // 被缓存的 tab 页：它们各自的底栏也要立刻换肤
+    const registry = require("./page-registry");
+    registry.list().forEach(syncOne);
   } catch (e) {}
   return accent;
 }
 
 function syncPageTheme(page, options = {}) {
-  const color = getThemeColor();
-  const data = {
-    customColor: color,
-    uiTheme: getUiTheme(),
-    pageStyle: toPageStyle(color),
-    themeLabel: getThemeLabel(color),
-    coalBallImage: getCoalBallImage(color)
-  };
-  if (options.withHomeAccent) {
-    Object.assign(data, toHomeAccentStyles(color));
+  // 统一走 getPageThemeData：同一份快照给页面自己的 setData 和广播用，避免多处数据不一致
+  const data = getPageThemeData(page);
+  if (options.withHomeAccent && !data.ballGlowStyle) {
+    Object.assign(data, toHomeAccentStyles(data.customColor));
   }
-  if (options.withWelcomeAccent) {
-    Object.assign(data, toWelcomeAccentStyles(color));
+  if (options.withWelcomeAccent && !data.welcomeGlowStyle) {
+    Object.assign(data, toWelcomeAccentStyles(data.customColor));
   }
-  page.setData(data);
-  syncTabBarTheme(color);
-  applyChrome(getUiTheme(), color);
-  return color;
+  // 数据已是最新主题就不再 setData：避免切页 onShow 重复渲染造成布局跳动
+  const current = page.data || {};
+  const unchanged =
+    current.pageStyle === data.pageStyle &&
+    current.uiTheme === data.uiTheme &&
+    current.customColor === data.customColor &&
+    current.coalBallImage === data.coalBallImage &&
+    current.themeVersion === data.themeVersion;
+  if (!unchanged) page.setData(data);
+  syncTabBarTheme(data.customColor);
+  applyChrome(getUiTheme(), data.customColor);
+  return data.customColor;
 }
 
 /**
@@ -656,5 +706,9 @@ module.exports = {
   syncHomeCoalBall,
   syncWelcomeTheme,
   syncAllVisiblePages,
-  fetchAndApplyRemoteTheme
+  fetchAndApplyRemoteTheme,
+  subscribe,
+  notifyThemeChange,
+  getPageThemeData,
+  getThemeVersion
 };

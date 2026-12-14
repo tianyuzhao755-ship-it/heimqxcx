@@ -337,6 +337,10 @@ window.ManageAPI = (function () {
     return request(`/api/manage/tuesday-match/overview${q}`);
   }
 
+  async function setTuesdayMatchCapacity(weekKey, maxParticipants) {
+    return request('/api/manage/tuesday-match/capacity', { method: 'POST', body: JSON.stringify({ weekKey, maxParticipants }) });
+  }
+
   async function runTuesdayMatch(weekKey) {
     return request('/api/manage/tuesday-match/run', {
       method: 'POST',
@@ -619,6 +623,7 @@ window.ManageAPI = (function () {
     getHeartpickSession,
     listHeartpickMemberStats,
     getTuesdayMatchOverview,
+    setTuesdayMatchCapacity,
     runTuesdayMatch,
     getTuesdayMatchCandidates,
     getTuesdayMatchAbnormalMembers,

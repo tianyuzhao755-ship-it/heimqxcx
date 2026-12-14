@@ -91,8 +91,9 @@
                 <label for="seekingType"><span class="mq-step1-label-icon" aria-hidden="true">💫</span> 煤球频率</label>
                 <select class="mq-select" id="seekingType" required>
                   <option value="">请选择</option>
-                  <option>积极社交</option>
-                  <option>煤球随缘，不设限</option>
+                  <option>煤球随缘，轻松认识</option>
+                  <option>愿意主动，认识新朋友</option>
+                  <option>期待深度合拍的关系</option>
                 </select>
               </div>
               <div class="mq-field-row mq-step1-duo">
@@ -252,7 +253,7 @@
           </div>
           <div class="mq-section-card mq-section-card-secondary">
             <p class="mq-section-card-title">家庭与资产 <small>选填 · 基础参考</small></p>
-            <div class="mq-field-row">
+            <div class="mq-field-row mq-seek-group" data-seek-group="maritalStatus">
               <div class="mq-field">
                 <label>婚姻状况</label>
                 <select class="mq-select" id="marital" required>
@@ -485,7 +486,7 @@
             先填同频期待 · 条件偏好可展开后补充
           </div>
 
-          <div class="mq-section-card mq-reg-plan-card">
+          <div class="mq-section-card mq-reg-plan-card mq-seek-group" data-seek-group="relationshipPlan">
             <p class="mq-section-card-title">我的相处规划</p>
             <div class="mq-field-row">
               <div class="mq-field">
@@ -516,7 +517,7 @@
 
           <div class="mq-section-card mq-section-card-priority">
             <p class="mq-section-card-title">长期相处偏好 <span class="mq-inline-badge">相处参考</span></p>
-            <div class="mq-field">
+            <div class="mq-field mq-seek-group" data-seek-group="romanceTags">
               <div class="mq-tag-field-head">
                 <label>情感表达方式</label>
                 <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/3</span>
@@ -524,7 +525,7 @@
               <p class="mq-field-hint">参考「爱的五种语言」，5 选 3 · 点选切换</p>
               <div class="mq-tag-grid" id="loveLanguageTags"></div>
             </div>
-            <div class="mq-field">
+            <div class="mq-field mq-seek-group" data-seek-group="romanceTags">
               <div class="mq-tag-field-head">
                 <label>冲突处理方式</label>
                 <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/2</span>
@@ -532,7 +533,7 @@
               <p class="mq-field-hint">5 选 2 · 点选切换</p>
               <div class="mq-tag-grid" id="conflictStyleTags"></div>
             </div>
-            <div class="mq-field-row">
+            <div class="mq-field-row mq-seek-group" data-seek-group="familyMoney">
               <div class="mq-field">
                 <label>家庭边界</label>
                 <select class="mq-select" id="familyBoundary" required>
@@ -640,7 +641,7 @@
                 <input type="hidden" id="partnerHeightMin" value="">
                 <input type="hidden" id="partnerHeightMax" value="">
               </div>
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra">
                 <label>最低学历</label>
                 <p class="mq-field-hint" id="hintPartnerEducation">对应你的学历</p>
                 <select class="mq-select" id="partnerEducationMin">
@@ -652,7 +653,7 @@
                   <option>高中及以下</option>
                 </select>
               </div>
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra">
                 <label>最低收入</label>
                 <p class="mq-field-hint" id="hintPartnerIncome">对应你的收入</p>
                 <select class="mq-select" id="partnerIncomeMin">
@@ -682,7 +683,7 @@
             </div>
             <p class="mq-prefs-more-title">更多条件 <small>选填</small></p>
             <div class="mq-prefs-grid mq-prefs-grid--more">
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerMarital">
                 <label>接受对方婚史</label>
                 <p class="mq-field-hint" id="hintPartnerMarital">对应你的婚姻状况</p>
                 <select class="mq-select" id="acceptMaritalHistory">
@@ -692,7 +693,7 @@
                   <option>未婚或离异</option>
                 </select>
               </div>
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerMarital">
                 <label>接受对方有孩子</label>
                 <p class="mq-field-hint" id="hintPartnerChildren">对应你的子女情况 / 生育意愿</p>
                 <select class="mq-select" id="acceptPartnerChildren">
@@ -767,7 +768,7 @@
                   <option>均衡型</option>
                 </select>
               </div>
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra">
                 <label>对方住房</label>
                 <p class="mq-field-hint" id="hintPartnerHousing">对应你的住房情况</p>
                 <select class="mq-select" id="partnerHousingPref">
@@ -779,7 +780,7 @@
                   <option>计划购房可</option>
                 </select>
               </div>
-              <div class="mq-field">
+              <div class="mq-field mq-seek-group" data-seek-group="partnerHardExtra">
                 <label>对方车辆</label>
                 <p class="mq-field-hint" id="hintPartnerCar">对应你的车辆情况</p>
                 <select class="mq-select" id="partnerCarPref">
@@ -791,7 +792,7 @@
                 </select>
               </div>
             </div>
-            <div class="mq-field mq-reg-tag-row">
+            <div class="mq-field mq-reg-tag-row mq-seek-group" data-seek-group="partnerHardExtra">
               <div class="mq-tag-field-head">
                 <label>单位性质偏好</label>
                 <span class="mq-tag-counter" data-tag-counter aria-live="polite">0/4</span>

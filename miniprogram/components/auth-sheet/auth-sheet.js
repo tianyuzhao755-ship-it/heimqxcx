@@ -88,6 +88,9 @@ Component({
   lifetimes: {
     attached() {
       this.syncSheetTheme();
+      // 主题切换时弹层立即换肤（含被缓存的页面上的弹层）
+      const themeUtil = require("../../utils/theme");
+      this._unsubscribeTheme = themeUtil.subscribe(() => this.syncSheetTheme());
       this._onKeyboardHeight = (res) => {
         const h = Math.max(0, Number(res && res.height) || 0);
         this.setData({
@@ -103,6 +106,10 @@ Component({
         wx.offKeyboardHeightChange(this._onKeyboardHeight);
       }
       this._onKeyboardHeight = null;
+      if (this._unsubscribeTheme) {
+        this._unsubscribeTheme();
+        this._unsubscribeTheme = null;
+      }
     }
   },
 
@@ -118,10 +125,11 @@ Component({
     syncSheetTheme() {
       try {
         const themeUtil = require("../../utils/theme");
-        this.setData({
-          sheetStyle: themeUtil.toPageStyle(themeUtil.getThemeColor()),
-          accentColor: themeUtil.getThemeColor()
-        });
+        const sheetStyle = themeUtil.toPageStyle(themeUtil.getThemeColor());
+        const accentColor = themeUtil.getThemeColor();
+        // 值没变就不 setData：避免每次显示弹层都重渲染
+        if (this.data.sheetStyle === sheetStyle && this.data.accentColor === accentColor) return;
+        this.setData({ sheetStyle, accentColor });
       } catch (e) {}
     },
 

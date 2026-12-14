@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+
+.seat-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background: transparent;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+.seat-icon:active {
+  transform: scale(0.94);
+}
+
+.seat-icon.is-left,
+.seat-icon.is-right {
+  width: 64rpx;
+  height: 100rpx;
+}
+
+.seat-icon.is-table {
+  width: 96rpx;
+  height: 96rpx;
+}
+
+.seat-icon-img {
+  width: 100%;
+  height: 100%;
+}
+
+/* 状态：空闲浅灰 / 选中 / 他人已落座蓝 / 我的绿色 */
+.seat-icon.is-empty {
+  background: rgba(154, 129, 104, 0.08);
+}
+
+.seat-icon.is-selected {
+  background: rgba(92, 24, 24, 0.12);
+  box-shadow: 0 0 0 3rpx rgba(92, 24, 24, 0.35);
+  transform: scale(1.06);
+}
+
+.seat-icon.is-male {
+  background: rgba(70, 128, 200, 0.16);
+  box-shadow: 0 0 0 3rpx rgba(70, 128, 200, 0.45);
+}
+
+.seat-icon.is-female {
+  background: rgba(240, 96, 138, 0.16);
+  box-shadow: 0 0 0 3rpx rgba(240, 96, 138, 0.4);
+}
+
+.seat-icon.is-mine {
+  background: rgba(47, 122, 91, 0.18);
+  box-shadow: 0 0 0 3rpx rgba(47, 122, 91, 0.5);
+}
+
+/* 已落座但性别未知：中性暖色，不要误显示成蓝色 */
+.seat-icon.is-taken {
+  background: rgba(154, 129, 104, 0.14);
+  box-shadow: 0 0 0 3rpx rgba(154, 129, 104, 0.4);
+}
+
+.seat-icon-table-copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.seat-icon-table-tag {
+  font-size: 18rpx;
+  line-height: 1.1;
+  letter-spacing: 2rpx;
+  color: #7A6A5C;
+}
+
+.seat-icon-table-no {
+  font-size: 30rpx;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #3D2A1F;
+}

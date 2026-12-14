@@ -1,3 +1,4 @@
+<page-meta page-style="{{pageStyle}}" />
 <view class="tab-page home-page" style="{{pageStyle}}">
   <view class="home-header" style="{{navStyle}}">
     <view class="brand">
@@ -21,6 +22,7 @@
             <text class="bubble-tag-label">COAL BALL'S WHISPER</text>
           </view>
           <text class="bubble-text">"{{quote}}"</text>
+         
           <view class="bubble-tail" />
         </view>
         <view
@@ -38,12 +40,15 @@
               </view>
             </view>
           </view>
-          <text class="hero-swipe-hint">左右滑动煤球 · 换一种焰色</text>
+          <text wx:if="{{showSwipeHint}}" class="hero-swipe-hint">左右滑动煤球 · 找到你的焰色</text>
         </view>
       </view>
     </view>
 
     <view class="action-list">
+      <view class="card-gradient action-card" bindtap="goNeeds">
+        <view class="action-left"><text class="action-tag text-accent">TELL COAL BALL</text><view class="action-title-row"><text class="action-title">有事找煤球</text></view><text class="action-desc text-muted">你说想做什么，煤球看看怎么一起办</text></view>
+      </view>
       <view class="card-gradient action-card" bindtap="goMatching">
         <view class="action-left">
           <text class="action-tag text-accent">COAL PARTY</text>
@@ -81,4 +86,5 @@
   </view>
 </view>
 <heartpick-entry-sheet show="{{showHeartpickEntry}}" bind:close="onHeartpickEntryClose" />
+<page-loading show="{{pageLoading}}" />
 <privacy-popup show="{{showPrivacyPopup}}" />

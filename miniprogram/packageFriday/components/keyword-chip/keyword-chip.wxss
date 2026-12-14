@@ -1,0 +1,31 @@
+:host {
+  display: inline-block;
+}
+
+.kw-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid var(--accent-border-soft, rgba(92, 24, 24, 0.18));
+  background: var(--card-bg, #FFFDF9);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1.2), box-shadow 0.18s ease;
+}
+
+.kw-chip-word {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--text-muted, #6B5442);
+}
+
+.kw-chip.is-active {
+  border-color: var(--accent-color, #5C1818);
+  background: var(--accent-color, #5C1818);
+  box-shadow: 0 6rpx 14rpx var(--accent-border-soft, rgba(92, 24, 24, 0.2));
+  transform: scale(1.08);
+}
+
+.kw-chip.is-active .kw-chip-word {
+  color: var(--btn-on-accent, #FFF6E8);
+}

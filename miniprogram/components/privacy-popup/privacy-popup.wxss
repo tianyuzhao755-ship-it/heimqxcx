@@ -18,15 +18,15 @@
   max-width: 620rpx;
   padding: 40rpx 36rpx 32rpx;
   border-radius: 24rpx;
-  background: var(--card-bg, #141416);
-  border: 1rpx solid #2c2c2e;
+  background: var(--card-bg, #FFFCFA);
+  border: 1rpx solid var(--border-color, rgba(92, 24, 24, 0.12));
 }
 
 .privacy-title {
   display: block;
   font-size: 34rpx;
   font-weight: 700;
-  color: var(--page-text, #fff);
+  color: var(--page-text, #3D2A1F);
   margin-bottom: 20rpx;
 }
 
@@ -34,15 +34,15 @@
   display: block;
   font-size: 28rpx;
   line-height: 1.6;
-  color: var(--text-muted, #aaa);
+  color: var(--text-muted, #9A8168);
   margin-bottom: 32rpx;
 }
 
 .privacy-agree {
   width: 100%;
   margin-bottom: 16rpx;
-  background: var(--accent-color, #d9ff00) !important;
-  color: #0a0a0a !important;
+  background: var(--accent-color, #8B5E3C) !important;
+  color: var(--btn-on-accent, #FFF8F0) !important;
   font-weight: 700;
   border-radius: 999rpx;
   font-size: 30rpx;
@@ -51,6 +51,6 @@
 .privacy-disagree {
   width: 100%;
   background: transparent !important;
-  color: var(--text-muted, #888) !important;
+  color: var(--text-muted, #9A8168) !important;
   font-size: 28rpx;
 }

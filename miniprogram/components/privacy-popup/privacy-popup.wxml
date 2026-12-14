@@ -1,4 +1,4 @@
-<view wx:if="{{show}}" class="privacy-mask" catchtouchmove="noop">
+<view wx:if="{{show}}" class="privacy-mask" catchtouchmove="noop" style="{{themeStyle}}">
   <view class="privacy-panel">
     <text class="privacy-title">用户隐私保护提示</text>
     <text class="privacy-desc">我们将使用你的手机号用于登录注册与会员资料同步；使用模糊位置信息用于活动距离排序与附近推荐；使用相册/相机用于上传活动图片与影集。请阅读并同意《用户隐私保护指引》。</text>
