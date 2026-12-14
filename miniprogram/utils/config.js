@@ -1,8 +1,8 @@
-// 小程序 API：本地联调走 127.0.0.1:8080（开发者工具）/ 局域网 IP:8080（真机 develop）
-// 上线前把 DEVTOOLS_USE_LOCAL_API 改回 false，API_ENV 改回 "production"
-const API_ENV = "development";
-/** true=模拟器 127.0.0.1:8080，手机 develop/trial 预览走局域网 8080；上线前改 false */
-const DEVTOOLS_USE_LOCAL_API = true;
+// 小程序 API：统一走线上后台 https://heimq.cn
+// 本地联调时再临时改为 API_ENV = "development"、DEVTOOLS_USE_LOCAL_API = true
+const API_ENV = "production";
+/** false=统一走线上 https://heimq.cn；true=模拟器 127.0.0.1:8080，手机 develop/trial 预览走局域网 8080 */
+const DEVTOOLS_USE_LOCAL_API = false;
 
 /** 线上 API 根地址（勿加末尾 /，勿用 IP:端口） */
 const PROD_API_BASE = "https://heimq.cn";
