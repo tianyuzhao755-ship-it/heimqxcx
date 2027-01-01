@@ -1,4 +1,5 @@
 const api = require("../../utils/api");
+const memberAccess = require("../../utils/member-access");
 const theme = require("../../utils/theme");
 const nav = require("../../utils/nav");
 const session = require("../../utils/session");
@@ -25,6 +26,7 @@ function createPageData() {
     uiTheme: theme.getUiTheme(),
     navStyle: "",
     // 进入页面先播放加载画面，资料就绪且满 2 秒后再展示表单
+    profileAccessGranted: false,
     pageReady: false,
     pageLoading: true,
     currentStep: 0,
@@ -68,6 +70,18 @@ Page({
   data: createPageData(),
 
   onLoad() {
+    this._profileAccessActive = true;
+    memberAccess.ensureWritable().then(() => {
+      if (!this._profileAccessActive) return;
+      this.setData({ profileAccessGranted: true });
+      this.initProfileEdit();
+    }).catch(err => {
+      if (!this._profileAccessActive) return;
+      wx.switchTab({ url: "/pages/home/home", success: () => wx.showToast({ title: err.message || "无法确认账号状态", icon: "none" }) });
+    });
+  },
+
+  initProfileEdit() {
     nav.syncNavBar(this);
     theme.syncPageTheme(this);
     this._submitted = false;
@@ -130,6 +144,15 @@ Page({
   },
 
   onShow() {
+    this._profileAccessActive = true;
+    if (this.data.profileAccessGranted) {
+      this.setData({ profileAccessGranted: false });
+      memberAccess.ensureWritable().then(() => {
+        if (this._profileAccessActive) this.setData({ profileAccessGranted: true });
+      }).catch(err => {
+        if (this._profileAccessActive) wx.switchTab({ url: "/pages/home/home", success: () => wx.showToast({ title: err.message || "无法确认账号状态", icon: "none" }) });
+      });
+    }
     theme.syncPageTheme(this);
     nav.syncNavBar(this);
     // 返回页面后允许下一次退出再保存
@@ -137,18 +160,21 @@ Page({
   },
 
   onHide() {
+    this._profileAccessActive = false;
+    if (!this.data.profileAccessGranted) return;
     this.flushDraft();
     // 退出页面（含跳转其它页/切后台）时，未提交的改动立即保存
     this.saveExit();
   },
 
   onUnload() {
+    this._profileAccessActive = false;
     this.clearAutoSubmitTimer();
     if (this._loadingTimer) {
       clearTimeout(this._loadingTimer);
       this._loadingTimer = null;
     }
-    this.saveExit();
+    if (this.data.profileAccessGranted) this.saveExit();
   },
 
   /**

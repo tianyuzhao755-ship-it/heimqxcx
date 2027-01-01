@@ -3,14 +3,11 @@
     一键开关「煤球派对临时功能」。
 
 .DESCRIPTION
-    管理两项临时功能（恢复时只需跑一次 -Mode Disable 即可完全还原）：
+    管理临时功能（恢复时只需跑一次 -Mode Disable 即可完全还原）：
 
       1) 临时关闭煤球派对时间限制
          - 小程序：miniprogram/utils/config.js  → TEMP_RELAX_MATCH_TIME
          - 后端  ：.env                        → TUESDAY_MATCH_RELAX_TIME=1
-
-      2) 临时改为「只要有手机号就能登录账号」
-         - 小程序：miniprogram/utils/config.js  → TEMP_PHONE_ONLY_LOGIN
 
     后端开关刻意使用 TUESDAY_MATCH_RELAX_TIME（而不是 TUESDAY_MATCH_TEST_MODE），
     这样放开时间限制的同时不会暴露 /api/manage/tuesday-match/reset-feedbacks
@@ -111,9 +108,7 @@ function Show-Status {
     Write-Host " 当前临时功能状态 " -ForegroundColor Yellow
     Write-Host " ----------------------------------------"
     $relax = Get-MpFlag 'TEMP_RELAX_MATCH_TIME'
-    $phone = Get-MpFlag 'TEMP_PHONE_ONLY_LOGIN'
     Write-Host ("  小程序 TEMP_RELAX_MATCH_TIME : {0}" -f $(if ($null -eq $relax) { '未找到' } elseif ($relax) { 'ON  （时间限制已关闭）' } else { 'OFF' }))
-    Write-Host ("  小程序 TEMP_PHONE_ONLY_LOGIN : {0}" -f $(if ($null -eq $phone) { '未找到' } elseif ($phone) { 'ON  （仅手机号可登录）' } else { 'OFF' }))
     foreach ($f in $EnvFiles) {
         if (Test-Path -LiteralPath $f) {
             $v = Get-EnvFlag $f 'TUESDAY_MATCH_RELAX_TIME'
@@ -139,9 +134,6 @@ if (-not $BackendOnly) {
     Write-Step '小程序（miniprogram/utils/config.js）'
     if (Set-MpFlag 'TEMP_RELAX_MATCH_TIME' $on) {
         Write-Ok ("TEMP_RELAX_MATCH_TIME = {0}" -f $(if ($on) { 'true' } else { 'false' }))
-    }
-    if (Set-MpFlag 'TEMP_PHONE_ONLY_LOGIN' $on) {
-        Write-Ok ("TEMP_PHONE_ONLY_LOGIN = {0}" -f $(if ($on) { 'true' } else { 'false' }))
     }
 }
 

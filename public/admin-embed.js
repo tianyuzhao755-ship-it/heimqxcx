@@ -4,6 +4,7 @@
  */
 (function () {
   const PAGE_FILES = {
+    'activity-ideas': 'activity-ideas.html',
     'social-activity-admin': 'social-activity-admin.html',
     'heartpick-live': 'index.html',
     'heartpick-history': 'heartpick-history.html',

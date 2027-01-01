@@ -617,12 +617,19 @@ function mapPublishedActivity(item, opts) {
   };
 }
 
+/**
+ * 接口没返回 stats 时的兜底估算（与后端 computeMemberActivityStats 口径一致）。
+ * 正常情况以后端 /api/social-activities/mine 的 stats 为准（按会员去重）。
+ */
 function computeMemberActivityStats(joined) {
   const rows = joined || [];
-  const registered = rows.filter((j) => (j.status || "registered") === "registered");
-  const eventsJoined = registered.length;
-  const peopleMet = registered.reduce(
-    (sum, item) => sum + Math.max(0, (item.registrationCount || 0) - 1),
+  const attended = rows.filter((j) =>
+    ["registered", "pending_payment"].includes(j.status || "registered")
+  );
+  const eventsJoined = attended.length;
+  // 同一人会在多场活动重复出现，无法去重：取单场最多人数（不含自己）作为下限
+  const peopleMet = attended.reduce(
+    (max, item) => Math.max(max, Math.max(0, (item.registrationCount || 0) - 1)),
     0
   );
   return { eventsJoined, peopleMet };

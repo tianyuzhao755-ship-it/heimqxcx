@@ -1,5 +1,6 @@
 const { getApiBase } = require("./config");
 const mediaUrl = require("./media-url");
+const memberAccess = require("./member-access");
 
 const TAG_LIST = [
   { id: "slow", label: "慢热型", emoji: "🌙" },
@@ -96,7 +97,9 @@ function formatTagLabels(ids) {
 
 function requestHeartpick(url, options = {}) {
   const base = getApiBase();
-  return new Promise((resolve, reject) => {
+  const isWrite = !["GET", "HEAD", "OPTIONS"].includes(String(options.method || "GET").toUpperCase());
+  return (isWrite ? memberAccess.ensureWritable() : Promise.resolve()).then(() => new Promise((resolve, reject) => {
+    const auth = memberAccess.credentials();
     wx.request({
       url: `${base}${url}`,
       method: options.method || "GET",
@@ -104,6 +107,7 @@ function requestHeartpick(url, options = {}) {
       timeout: options.timeout || 60000,
       header: {
         "Content-Type": "application/json",
+        ...((auth && auth.header) || {}),
         ...(options.header || {})
       },
       success(res) {
@@ -123,7 +127,7 @@ function requestHeartpick(url, options = {}) {
         reject(new Error((err && err.errMsg) || "网络请求失败"));
       }
     });
-  });
+  }));
 }
 
 function verifyEventActive(eventId) {

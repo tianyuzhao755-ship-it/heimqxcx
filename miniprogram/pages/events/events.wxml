@@ -5,6 +5,7 @@
   </view>
 
   <view class="events-top">
+    <view class="events-intro" aria-hidden="true"><view class="events-intro-copy"><view class="events-intro-kicker">HEY! MEET YOU <text>✳</text></view><view class="events-intro-title">好玩的，都在现场<text>↗</text></view></view><view class="events-intro-stamp">LET’S<br/>MEET!</view></view>
     <view wx:if="{{needsMember}}" class="member-banner" bindtap="goProfileEdit">
       <text class="member-banner-text">完成会员登记后，才能进入现场活动</text>
       <text class="member-banner-link">去登记 ›</text>
@@ -12,7 +13,7 @@
 
     <view class="search-row">
       <view class="search-wrap">
-        <text class="search-icon">🔍</text>
+        <view class="search-icon" aria-hidden="true"></view>
         <input
           class="search-input"
           placeholder="搜索活动、地点或主理人"
@@ -89,7 +90,7 @@
     </view>
 
     <view wx:elif="{{!displayEvents.length}}" class="empty-state">
-      <text class="empty-emoji">{{selectedPhase === 'ongoing' ? '🎪' : '📷'}}</text>
+      <text class="empty-emoji" aria-hidden="true">✳</text>
       <text class="empty-title">{{selectedPhase === 'ongoing' ? '暂时没有进行中的活动' : '还没有往期回顾'}}</text>
       <text class="empty-sub">{{selectedPhase === 'ongoing' ? '活动现场会在这里出现，记得向主理人要现场码' : '活动结束后，精彩瞬间会留在这里'}}</text>
     </view>
@@ -153,12 +154,12 @@
       </view>
 
       <view class="row-meta-row">
-        <text class="row-meta-icon">🕐</text>
+        <text class="row-meta-icon">TIME</text>
         <text class="row-meta-text">{{item.scheduleText || item.date}}</text>
       </view>
 
       <view class="row-meta-row">
-        <text class="row-meta-icon">📍</text>
+        <text class="row-meta-icon">PLACE</text>
         <text class="row-meta-text">{{item.locationLine || item.locationDisplay || '地点待定'}}</text>
       </view>
 

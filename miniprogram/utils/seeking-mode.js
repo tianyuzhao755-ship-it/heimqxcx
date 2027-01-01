@@ -170,12 +170,12 @@ const DEEP_REQUIRED = [
 ];
 
 const MODE_REQUIRED_EXTRA = {
-  casual: ["communicationPace"],
-  friend: ["communicationPace"],
+  casual: [],
+  friend: [],
   deep: DEEP_REQUIRED,
   dating: DEEP_REQUIRED.filter((k) => k !== "marriagePlan" && k !== "wantChildren" && k !== "familyBoundary" && k !== "moneyStyle"),
   marriage: DEEP_REQUIRED,
-  open: ["communicationPace"]
+  open: []
 };
 
 function normalizeSeekingValue(raw) {

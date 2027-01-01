@@ -12,7 +12,7 @@
         <text wx:if="{{stepSub}}" class="auth-sheet-sub">{{stepSub}}</text>
       </view>
 
-      <!-- 1) 手机号快捷登录 -->
+      <!-- 1) 微信手机号快捷登录 -->
       <scroll-view wx:if="{{step === 'auth'}}" scroll-y enhanced show-scrollbar="{{false}}" class="auth-sheet-body">
         <view class="auth-sheet-body-inner">
           <view class="auth-wechat-block">
@@ -44,44 +44,6 @@
               </view>
               <text wx:if="{{!agreed}}" class="auth-agreement-hint">勾选协议后可登录</text>
 
-              <!-- ⚠️ 临时模式「只要手机号就可以登录账号」：绕过微信授权 -->
-              <block wx:if="{{phoneOnlyMode}}">
-                <view class="auth-field">
-                  <text class="auth-label">手机号</text>
-                  <input
-                    class="auth-input auth-input-phone"
-                    type="number"
-                    maxlength="11"
-                    placeholder="请输入 11 位手机号"
-                    value="{{manualPhone}}"
-                    bindinput="onManualPhoneInput"
-                  />
-                </view>
-                <button
-                  wx:if="{{agreed && !submitting && !phoneBinding}}"
-                  class="auth-submit-btn"
-                  bindtap="onManualPhoneLogin"
-                >
-                  登录
-                </button>
-                <button
-                  wx:elif="{{!agreed}}"
-                  class="auth-submit-btn auth-submit-btn--agreement"
-                  catchtap="onAgreementHint"
-                >
-                  请先勾选协议
-                </button>
-                <button
-                  wx:else
-                  class="auth-submit-btn auth-submit-btn--disabled"
-                  disabled
-                >
-                  登录中…
-                </button>
-              </block>
-
-              <!-- 正常模式：微信手机号快捷登录 -->
-              <block wx:else>
               <button
                 wx:if="{{canAuthorize}}"
                 id="auth-agree-btn"
@@ -109,13 +71,12 @@
               </button>
 
               <text wx:if="{{wechatPreparing}}" class="auth-wechat-status">正在连接微信…</text>
-              </block>
             </block>
           </view>
         </view>
       </scroll-view>
 
-      <!-- 2) 快速登记（手机号已从微信拿到，提交后直接登录，不再弹微信） -->
+      <!-- 2) 快速登记（手机号已验证，提交后直接登录） -->
       <scroll-view wx:elif="{{step === 'register'}}" scroll-y enhanced show-scrollbar="{{false}}" class="auth-sheet-body">
         <view class="auth-sheet-body-inner">
           <input class="auth-hidden-phone" type="number" maxlength="11" value="{{phone}}" disabled />
@@ -173,13 +134,17 @@
             <view class="auth-celebrate-spark" style="--i:6" />
             <view class="auth-celebrate-spark" style="--i:7" />
           </view>
-          <view class="auth-celebrate-badge">#{{celebrateMemberNo}}</view>
+          <view class="auth-celebrate-orbit">
+            <text class="auth-celebrate-ball">🖤</text>
+            <view wx:if="{{celebrateMemberNo && celebrateMemberNo !== '?'}}" class="auth-celebrate-badge">#{{celebrateMemberNo}}</view>
+          </view>
           <text class="auth-celebrate-title">恭喜你！</text>
-          <text class="auth-celebrate-line">
+          <text wx:if="{{celebrateMemberNo && celebrateMemberNo !== '?'}}" class="auth-celebrate-line">
             已成为嘿！煤球第
             <text class="auth-celebrate-num">{{celebrateMemberNo}}</text>
-            位成员
+            名煤球
           </text>
+          <text wx:else class="auth-celebrate-line">已经成为嘿！煤球的一员啦</text>
           <text class="auth-celebrate-sub">一起去认识有趣的人吧！</text>
           <button class="auth-submit-btn auth-celebrate-btn" bindtap="onCelebrateDone">
             开始探索
@@ -189,9 +154,9 @@
 
       <text wx:if="{{error}}" class="auth-error">{{error}}</text>
     </view>
-    <!-- 快速登记页不显示取消按钮（会被底部遮挡），点遮罩即可关闭 -->
-    <button wx:if="{{step !== 'register'}}" class="auth-sheet-cancel" catchtap="onClose">
-      {{step === 'celebrate' ? '先看看' : '取消'}}
+    <!-- 快速登记 / 新成员庆祝页不显示取消按钮（会被底部遮挡），点遮罩即可关闭 -->
+    <button wx:if="{{step !== 'register' && step !== 'celebrate'}}" class="auth-sheet-cancel" catchtap="onClose">
+      取消
     </button>
   </view>
 </view>

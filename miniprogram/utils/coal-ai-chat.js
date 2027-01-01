@@ -8,8 +8,7 @@ const persona = require("./coal-ai-persona");
 const memberCache = require("./member-cache");
 
 const WX_MODEL_ATTEMPTS = [
-  { provider: "hunyuan-exp", model: "hunyuan-2.0-instruct-20251111" },
-  { provider: "cloudbase", model: "deepseek-v4-flash" }
+  { provider: "cloudbase", model: "hy4-flash" }
 ];
 
 const MAX_HISTORY = persona.MAX_HISTORY_TURNS || 10;
@@ -117,7 +116,7 @@ function saveModelCache(provider, model) {
 
 function buildModelAttempts() {
   const cached = loadModelCache();
-  if (!cached) return WX_MODEL_ATTEMPTS.slice();
+  if (!cached || !WX_MODEL_ATTEMPTS.some((a) => a.provider === cached.provider && a.model === cached.model)) return WX_MODEL_ATTEMPTS.slice();
   const rest = WX_MODEL_ATTEMPTS.filter(
     (a) => a.provider !== cached.provider || a.model !== cached.model
   );
@@ -223,6 +222,7 @@ async function streamOneModel(provider, model, messages, onDelta) {
 }
 
 async function streamCoalChat(opts) {
+  await require("./member-access").ensureWritable();
   const {
     message,
     history,
@@ -275,15 +275,20 @@ async function streamCoalChat(opts) {
   let lastErr;
   for (let i = 0; i < attempts.length; i += 1) {
     const attempt = attempts[i];
+    let active = true;
     try {
       const text = await withTimeout(
-        streamOneModel(attempt.provider, attempt.model, messages, onDelta),
+        streamOneModel(attempt.provider, attempt.model, messages, (full, chunk) => {
+          if (active && onDelta) onDelta(full, chunk);
+        }),
         STREAM_TIMEOUT_MS,
         "WX_CLOUD_AI_TIMEOUT"
       );
       saveModelCache(attempt.provider, attempt.model);
+      active = false;
       return dedupeReplyText(text);
     } catch (err) {
+      active = false;
       lastErr = err;
       const msg = String((err && err.message) || err || "");
       console.warn("[coal-ai] model failed:", attempt.provider + "/" + attempt.model, err);

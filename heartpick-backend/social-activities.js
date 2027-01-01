@@ -328,12 +328,25 @@ async function getMemberOverview(phone) {
   for (const row of published || []) {
     publishedEnriched.push(await enrichAndSync(row));
   }
+  const memberId = member.memberId;
+  const [peopleMet, matchesSuccess] = await Promise.all([
+    db.countOtherParticipantsForMember(memberId).catch(() => 0),
+    db.countMatchedTuesdayWeeks(memberId).catch(() => 0),
+  ]);
+  // 与「我的活动」列表口径一致：参与的活动 = 已报名且非自己发起
+  const publishedIds = new Set(
+    publishedEnriched.map((a) => a && a.activityId).filter(Boolean)
+  );
+  const eventsJoined = (joined || []).filter(
+    (j) => j && !publishedIds.has(j.activityId)
+  ).length;
   return {
-    memberId: member.memberId,
+    memberId,
     memberName: memberDisplayName(member),
     phone: normalized,
     published: publishedEnriched,
     joined,
+    stats: { eventsJoined, peopleMet, matchesSuccess }
   };
 }
 

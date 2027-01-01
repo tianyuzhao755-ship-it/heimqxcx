@@ -25,11 +25,18 @@
     "miniprogram": {
       "list": [
         {
-          "name": "packageFriday/pages/matching/matching",
-          "pathName": "pages/select/select",
+          "name": "D:\\cursor开发\\项目5\\小程序开发\\嘿煤球\\.tmp-head.wxml",
+          "pathName": "D:\\cursor开发\\项目5\\小程序开发\\嘿煤球\\.tmp-head.wxml",
           "query": "",
           "scene": null,
           "launchMode": "default"
+        },
+        {
+          "name": "packageFriday/pages/matching/matching",
+          "pathName": "pages/select/select",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
         },
         {
           "name": "周五·落选·结果期",

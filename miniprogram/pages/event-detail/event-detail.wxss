@@ -1260,3 +1260,15 @@
 .detail-page.theme-dark .vote-confirm-panel {
   box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
 }
+/* 活动详情延续欢迎页的暖黄、深色字标和珊瑚色点缀。 */
+.detail-page.theme-yellow { background:#f6f1e5; }
+.detail-page.theme-yellow .detail-header { background:#f6f1e5; border:0; }
+.detail-page.theme-yellow .detail-tabs { background:#f6f1e5; border-color:rgba(41,39,32,.1); }
+.detail-page.theme-yellow .detail-tab.active { color:#292720; font-weight:900; }
+.detail-page.theme-yellow .detail-tab.active::after { background:#e65d46; }
+.detail-page.theme-yellow .detail-panel { background:#f6f1e5; }
+.detail-page.theme-yellow .detail-title { color:#292720; font-weight:900; }
+.detail-page.theme-yellow .detail-tag { background:#f2c943; color:#292720; border:0; border-radius:8rpx; }
+.detail-page.theme-yellow .detail-tag.live { background:#e65d46; color:#fffaf0; }
+.detail-page.theme-yellow .info-rows { background:#fffaf0; border:0; border-radius:18rpx; }
+.detail-page.theme-yellow .entry-code-card,.detail-page.theme-yellow .live-vote-entry { border-radius:18rpx; }

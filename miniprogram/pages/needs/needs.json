@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"有事找煤球"}
+{
+  "navigationBarTitleText": "有事找煤球",
+  "usingComponents": {
+    "coal-contact": "/components/coal-contact/coal-contact"
+  }
+}

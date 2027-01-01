@@ -4,6 +4,7 @@
  */
 const db = require('./db');
 const members = require('./members');
+const { profileCompleteness } = require('./profile-completeness');
 const { QUESTIONS } = require('./assessment');
 const assessmentModel = require('./assessment');
 const tuesdayMatchEngine = require('./tuesday-match-engine');
@@ -121,6 +122,7 @@ function attachProfileReviewFields(payload, member) {
   const reason = profileReviewReasonText(member, status);
   return {
     ...payload,
+    profileCompleteness: profileCompleteness(member),
     profileReviewStatus: status,
     profileReviewPending: status === 'pending',
     profileReviewRejected: status === 'rejected',
@@ -482,11 +484,14 @@ function splitByGender(pool) {
   return { men, women };
 }
 
+function hasCompletedAssessment(member) {
+  const answers = member?.assessment?.answers;
+  return !!answers && Object.keys(answers).length >= Math.ceil(QUESTIONS.length * 0.8);
+}
+
 function isEligibleForMatching(member) {
-  if (!isProfileApprovedForTuesday(member)) return false;
-  if (!member?.assessment?.answers) return false;
-  const answered = Object.keys(member.assessment.answers).length;
-  if (answered < Math.ceil(QUESTIONS.length * 0.8)) return false;
+  if (!isProfileApprovedForTuesday(member) || profileCompleteness(member) < 60) return false;
+  if (!hasCompletedAssessment(member)) return false;
   const gender = member.profile?.gender;
   if (gender !== '男' && gender !== '女') return false;
   return true;
@@ -1222,7 +1227,6 @@ function validateWeeklyMoodText(text) {
 }
 
 async function enrollByPhone(phone, opts = {}) {
-  // 煤球派对不校验资料完整度（客户资料已在登记页维护），仅要求完成测评问卷
   const digits = String(phone || '').replace(/\s/g, '').replace(/\D/g, '');
   if (!/^1\d{10}$/.test(digits)) {
     return { error: '请输入正确的 11 位手机号' };
@@ -1246,6 +1250,11 @@ async function enrollByPhone(phone, opts = {}) {
       blockedReason: blockInfo.blockedReason,
       complaintStatus: blockInfo.complaintStatus,
     };
+  }
+
+  const completeness = profileCompleteness(member);
+  if (completeness < 60) {
+    return { error: '资料完整度需达到60%才能报名，请先完善资料', profileIncomplete: true, profileCompleteness: completeness };
   }
 
   const pendingGate = await tuesdayFeedback.checkPendingDateFeedbackGate(
@@ -1369,7 +1378,11 @@ async function setAutoEnrollByPhone(phone, enabled) {
     }
   }
 
-  if (enabled && !isEligibleForMatching(member)) {
+  if (enabled && profileCompleteness(member) < 60) {
+    return { error: '资料完整度需达到60%才能开启自动报名', profileIncomplete: true, profileCompleteness: profileCompleteness(member) };
+  }
+
+  if (enabled && !hasCompletedAssessment(member)) {
     await setMemberAutoEnroll(member, true, now);
     const refreshed = await db.findMemberById(member.memberId) || member;
     return withEnrollmentManageFlags({
@@ -1384,6 +1397,10 @@ async function setAutoEnrollByPhone(phone, enabled) {
       canEnroll: enrollPhase.canEnroll,
       message: '已开启自动报名，请先完成三观测评问卷；不影响本期手动报名',
     }, weekKey, refreshed, now);
+  }
+
+  if (enabled && !['男', '女'].includes(member.profile?.gender)) {
+    return { error: '请先完善性别资料后再开启自动报名', profileIncomplete: true };
   }
 
   if (enabled) {

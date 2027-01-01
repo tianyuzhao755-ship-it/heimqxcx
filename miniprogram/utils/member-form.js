@@ -824,9 +824,6 @@ function validateStep(stepIndex, form, tags, photoCount) {
     if (!/^1\d{10}$/.test(String(form.phone).replace(/\D/g, ""))) {
       return fieldErr("请填写正确的手机号", "phone");
     }
-    if (!String(form.wechat || "").trim()) {
-      return fieldErr("请填写微信号，便于主理人通知匹配结果", "wechat");
-    }
   }
   if (stepId === "step2") {
     const regionForm = normalizeFormRegions(form);

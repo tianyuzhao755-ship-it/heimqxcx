@@ -666,6 +666,8 @@ async function checkPendingDateFeedbackGate(memberId, currentWeekKey) {
   for (const result of pastResults) {
     const wk = result.week_key;
     await processResultConsentTimeouts(result, wk);
+    const schedule = require('./tuesday-match-schedule').getWeekSchedule(wk);
+    if (!schedule || Date.now() < (schedule.meetingEnd || schedule.resultsEnd)) continue;
     const selfFb = await db.getTuesdayMatchFeedback(memberId, wk);
     if (!selfFb || selfFb.decision !== 'accept' || isDateFeedbackComplete(selfFb)) continue;
 
@@ -724,6 +726,7 @@ async function buildMatchedStatusResponse(member, weekKey, result, extra = {}) {
     reveal: ctx.reveal,
     resultCreatedAt: createdAt ? new Date(createdAt).toISOString() : null,
     consentRemainingMs,
+    activityEnded: !!tuesdaySchedule.getWeekSchedule(weekKey) && Date.now() >= (tuesdaySchedule.getWeekSchedule(weekKey).meetingEnd || tuesdaySchedule.getWeekSchedule(weekKey).resultsEnd),
     canSubmitDateFeedback: dateFeedbackGate.allowed,
     dateFeedbackOpensAt: dateFeedbackGate.opensAt || null,
     feedback: feedbackRow
@@ -859,7 +862,8 @@ async function submitDateFeedbackByPhone(phone, body, getWeekKey) {
   const existing = await db.getTuesdayMatchFeedback(member.memberId, weekKey);
   const tuesdaySchedule = require('./tuesday-match-schedule');
   const dateFeedbackGate = tuesdaySchedule.canSubmitDateFeedback(weekKey);
-  if (!dateFeedbackGate.allowed) {
+  const schedule = tuesdaySchedule.getWeekSchedule(weekKey);
+  if (!schedule || Date.now() < (schedule.meetingEnd || schedule.resultsEnd) || !dateFeedbackGate.allowed) {
     return { error: dateFeedbackGate.error || '派对反馈将在周五 20:00 后开放' };
   }
 

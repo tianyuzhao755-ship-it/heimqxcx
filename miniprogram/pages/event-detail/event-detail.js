@@ -1087,6 +1087,9 @@ Page({
   },
 
   toggleJoin() {
+    const now = Date.now();
+    if (this._joinLoading || now - (this._lastJoinTap || 0) < 1000) return;
+    this._lastJoinTap = now;
     const act = this.data.activity;
     if (!act) return;
 

@@ -1,90 +1,179 @@
 <page-meta page-style="{{pageStyle}}" />
-<view class="tab-page home-page" style="{{pageStyle}}">
+<view class="tab-page home-page {{uiTheme === 'dark' ? 'theme-dark' : 'theme-yellow'}}" style="{{pageStyle}}">
   <view class="home-header" style="{{navStyle}}">
     <view class="brand">
-      <image class="brand-logo" src="{{coalBallImage}}" mode="aspectFill" />
-      <text class="brand-name text-accent">嘿！煤球</text>
+      <view class="brand-mark"></view><text>嘿！煤球</text>
     </view>
   </view>
-
-  <view class="home-body">
-    <view class="home-title-wrap">
-      <text class="home-title-kicker">WHO TO MEET TODAY</text>
-      <text class="home-title">今天想认识谁呢？</text>
-    </view>
-
-    <view class="hero-banner">
-      <view class="hero-glow" />
-      <view class="hero-stage">
-        <view wx:if="{{bubbleVisible}}" class="speech-bubble {{bubbleAnim}}">
-          <view class="bubble-tag">
-            <view class="ping-dot" />
-            <text class="bubble-tag-label">COAL BALL'S WHISPER</text>
+  <scroll-view class="home-scroll" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{guideTarget}}" scroll-with-animation>
+    <view class="home-body">
+      <view class="hero">
+        <view class="hero-word" aria-hidden="true">HEY!</view>
+        <view class="community-sparks" aria-hidden="true"><text class="community-spark cs-one">✳</text><text class="community-spark cs-two">✦</text><text class="community-spark cs-three">✺</text><text class="community-confetti cc-one"></text><text class="community-confetti cc-two"></text><text class="community-confetti cc-three"></text></view>
+        <view class="hero-copy">
+          <view class="hero-overline">
+            <view class="hero-dot"></view><text>在这里，自在做自己</text>
           </view>
-          <text class="bubble-text">"{{quote}}"</text>
-         
-          <view class="bubble-tail" />
+          <view class="hero-title">有趣的灵魂，</view>
+          <view class="hero-title">在煤球<text class="hero-underline">相遇</text>。</view>
+          <view class="hero-description"></view>
         </view>
-        <view
-          class="hero-ball-wrap {{bubbleOpen ? 'bubble-shift' : ''}} {{slideAnim}}"
-          bindtouchstart="onBallTouchStart"
-          bindtouchmove="onBallTouchMove"
-          bindtouchend="onBallTouchEnd"
-          bindtouchcancel="onBallTouchCancel"
-          bindtap="onBallTap"
-        >
-          <view class="hero-ball-drag" style="{{slideStyle}}">
-            <view class="hero-ball-shell {{ballAnim ? 'tapping' : ''}}">
-              <view class="hero-ball-frame">
-                <image class="hero-ball" src="{{coalBallImage}}" mode="aspectFill" />
+        <view class="hero-illustration" aria-hidden="true">
+          <view class="hero-sun"></view>
+          <view class="coal-pair">
+            <view class="home-coal-duo">
+              <image class="home-coal-character home-coal-right" src="/assets/home-coal-right.png" mode="scaleToFill" />
+              <image class="home-coal-character home-coal-left" src="/assets/home-coal-left.png" mode="scaleToFill" />
+              <view class="home-coal-baseline" />
+            </view>
+          </view>
+        </view>
+        <view class="hero-sticker" aria-hidden="true">来玩！<text>✳</text></view>
+        <view wx:if="{{!ideasLoading && !ideasError && (ideas.length || featuredIdeas.length)}}" class="hero-ideas">
+          <view class="hero-ideas-head">
+            <view class="hero-ideas-heading"><view class="hero-ideas-title"><text class="hero-ideas-label">下次玩什么</text><text class="hero-ideas-tagline">{{featuredIdeas.length ? '下一期' : '人气榜'}}</text></view></view>
+            <button class="hero-idea-add" bindtap="openIdeaSheet" aria-label="提出活动想法"><text class="hero-add-plus">＋</text><text class="hero-add-label">提想法</text></button>
+          </view>
+          <view class="hero-ideas-body">
+            <view wx:if="{{ideasLoading}}" class="hero-ideas-empty">正在收集大家的想法…</view>
+            <view wx:elif="{{ideasError}}" class="hero-ideas-empty" bindtap="loadIdeas">提案榜加载失败，点此重试</view>
+            <view wx:elif="{{!ideas.length && !featuredIdeas.length}}" class="hero-ideas-empty"><view class="hero-empty-mark">✳</view><view><view class="hero-empty-title">好点子，等你来提</view><view class="hero-empty-sub">想和大家一起玩什么？</view></view></view>
+            <view wx:elif="{{featuredIdeas.length}}" class="next-event-card" aria-label="下一期活动：{{featuredIdeas[0].displayName}}">
+              <view class="next-event-grid" aria-hidden="true"></view><view class="next-event-wave next-wave-one" aria-hidden="true"></view><view class="next-event-wave next-wave-two" aria-hidden="true"></view><view class="next-event-graphic" aria-hidden="true">✳</view><view class="next-event-confetti" aria-hidden="true"><text>✦</text><text>＋</text><text>✳</text></view><view class="next-event-copy"><view class="next-event-kicker">NEXT EVENT <text> / 01</text></view><view class="next-event-title">{{featuredIdeas[0].displayName}}</view><view class="next-event-celebrate" aria-hidden="true"><text class="next-shout next-shout-one">嘿！</text><text class="next-shout next-shout-two">一起走啊 ↗</text><text class="next-shout next-shout-three">✦</text></view></view>
+              <view class="next-event-aside"><view class="next-event-stamp" aria-hidden="true">GO!</view><button class="next-vote-button {{featuredIdeas[0].liked ? 'next-vote-liked' : ''}} {{likeBurstId === featuredIdeas[0].id ? 'hero-like-burst' : ''}}" data-id="{{featuredIdeas[0].id}}" catchtap="likeIdea" disabled="{{likingIdeaId === featuredIdeas[0].id}}" aria-label="{{featuredIdeas[0].liked ? '取消点赞' : '点赞'}}，{{featuredIdeas[0].likes}} 票"><view class="next-like-face"><text class="next-like-heart">{{featuredIdeas[0].liked ? '♥' : '♡'}}</text><view class="next-like-meta"><text class="next-like-label">{{featuredIdeas[0].liked ? '已点赞' : '点赞'}}</text><text class="next-like-count">{{likingIdeaId === featuredIdeas[0].id ? '…' : (featuredIdeas[0].likes || 0)}}</text></view></view></button></view>
+            </view>
+            <view wx:else class="hero-ideas-scroll idea-ranking">
+              <template is="ideaRankingRow" data="{{item: ideas[0], first: true, likingIdeaId: likingIdeaId, likeBurstId: likeBurstId}}" />
+              <swiper wx:if="{{ideaLoop.length}}" class="idea-loop-swiper" vertical circular="{{ideaLoop.length > 2}}" autoplay="{{ideaLoop.length > 2}}" interval="1200" duration="1200" display-multiple-items="{{ideaLoop.length > 1 ? 2 : 1}}">
+                <swiper-item wx:for="{{ideaLoop}}" wx:key="loopKey"><template is="ideaRankingRow" data="{{item: item, first: false, likingIdeaId: likingIdeaId, likeBurstId: likeBurstId}}" /></swiper-item>
+              </swiper>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{ribbonItems.length}}" class="community-ribbon">
+        <view class="ribbon-track">
+          <view class="ribbon-group"><text wx:for="{{ribbonItems}}" wx:key="index">{{item}}</text></view>
+          <view class="ribbon-group" aria-hidden="true"><text wx:for="{{ribbonItems}}" wx:key="index">{{item}}</text></view>
+        </view>
+      </view>
+
+
+
+
+
+
+      <view class="section-heading home-functions">
+        <view>
+          <view class="section-eyebrow">EXPLORE TOGETHER</view>
+          <view class="section-title">去玩点什么</view>
+        </view>
+        .
+      </view>
+      <swiper id="guide-feature" class="feature-swiper" autoplay="{{guideStep === 0}}" interval="5000" duration="450" circular indicator-dots indicator-color="{{uiTheme === 'dark' ? 'rgba(239,245,213,.25)' : 'rgba(40,37,31,.25)'}}" indicator-active-color="{{customColor || '#dff56e'}}">
+        <swiper-item>
+          <view class="party-card {{burstCard === 'party' ? 'card-burst' : ''}}" hover-class="home-card-pressed" bindtap="onPartyCardTap" role="button" aria-label="煤球派对，查看报名和派对进度">
+            <view wx:if="{{burstCard === 'party'}}" class="card-fireworks">✳ ✦ ✸ ★ ✦ ✳</view>
+            <view class="party-sheen"></view>
+            <view class="ticket-cut ticket-cut-left"></view>
+            <view class="ticket-cut ticket-cut-right"></view>
+            <view class="party-main">
+              <view class="party-tag">
+                <view class="party-tag-dot"></view>每周活动
+              </view>
+              <view class="party-title">MEET YOU派对</view>
+              <view class="party-times">
+                <view>{{partyEnrollText || '报名时间待公布'}}</view>
+                <view>{{partyMeetingText || '见面时间待公布'}}</view>
+              </view>
+              <view wx:if="{{partyNoticeActive}}" class="party-notice">
+                <view class="party-notice-dot"></view><text>{{partyNoticeText}}</text>
+              </view>
+              <view class="party-cta">查看派对详情 <text>→</text></view>
+            </view>
+            <view class="party-aside">
+              <view class="party-arrow">↗</view>
+              <view class="party-heart-wrap {{partyNoticeShake ? 'party-shake' : ''}}">
+                <image class="party-heart" src="/assets/match-trio-heart.png" mode="aspectFit" />
+                <view wx:if="{{partyNoticeActive}}" class="party-badge"></view>
               </view>
             </view>
           </view>
-          <text wx:if="{{showSwipeHint}}" class="hero-swipe-hint">左右滑动煤球 · 找到你的焰色</text>
+        </swiper-item>
+        <swiper-item>
+          <view class="party-card guide-feature {{burstCard === 'guide' ? 'card-burst' : ''}}" bindtap="onGuideCardTap" hover-class="home-card-pressed" role="button" aria-label="查看太原游玩攻略">
+            <view wx:if="{{burstCard === 'guide'}}" class="card-fireworks">✳ ✦ ✸ ★ ✦ ✳</view>
+            <view class="guide-feature-orbit"></view>
+            <view class="party-main">
+              <view class="party-tag">
+                <view class="party-tag-dot"></view>城市探索
+              </view>
+              <view class="guide-feature-title">
+                <view>MEET YOU</view>
+                <view>游玩攻略</view>
+              </view>
+              <view class="guide-feature-sub">太原好去处 · 和有趣的人一起逛</view>
+              <view class="party-cta">发现太原 <text>→</text></view>
+            </view>
+            <view class="guide-feature-mark">太<text>原</text></view>
+          </view>
+        </swiper-item>
+      </swiper>
+      <view id="guide-actions" class="action-row">
+        <view class="small-card small-card-needs" hover-class="home-card-pressed" hover-stay-time="100" bindtap="goNeeds" role="button">
+          <view class="small-top"><text class="small-number">聊聊想法</text><text class="small-arrow">↗</text></view>
+          <view class="small-title">有事找煤球</view>
+          <view class="small-desc">有想法，尽管说</view>
+          <view class="small-action">去表达 →</view>
+        </view>
+        <view class="small-card small-card-select" hover-class="home-card-pressed" hover-stay-time="100" bindtap="goSelect" role="button">
+          <view class="small-top"><text class="small-number">现场互动</text><text class="small-arrow">↗</text></view>
+          <view class="small-title">煤球伙伴</view>
+          <view class="small-desc">现场编号选伙伴</view>
+          <view class="small-action">去选择 →</view>
         </view>
       </view>
     </view>
-
-    <view class="action-list">
-      <view class="card-gradient action-card" bindtap="goNeeds">
-        <view class="action-left"><text class="action-tag text-accent">TELL COAL BALL</text><view class="action-title-row"><text class="action-title">有事找煤球</text></view><text class="action-desc text-muted">你说想做什么，煤球看看怎么一起办</text></view>
-      </view>
-      <view class="card-gradient action-card" bindtap="goMatching">
-        <view class="action-left">
-          <text class="action-tag text-accent">COAL PARTY</text>
-          <view class="action-title-row">
-            <text class="action-title">煤球派对</text>
-            <view class="live-dot" />
-          </view>
-          <view class="action-desc text-muted">
-            <text class="action-desc-line">{{partyEnrollText || '报名时段以后台为准'}}</text>
-            <text class="action-desc-line">{{partyMeetingText || '线下见面时间以后台为准'}}</text>
-          </view>
-        </view>
-        <view class="action-icon primary tuesday-heart-icon">
-          <image class="action-icon-img" src="/assets/match-trio-heart.png" mode="aspectFit" />
-        </view>
-      </view>
-
-      <view class="card-gradient action-card action-card-heart" bindtap="goSelect">
-        <view class="action-left">
-          <text class="action-tag text-accent">COAL PARTNER</text>
-          <view class="action-title-row">
-            <text class="action-title">煤球伙伴</text>
-            <view class="title-spacer" />
-          </view>
-          <text class="action-desc text-muted">现场编号选煤球伙伴</text>
-        </view>
-        <view class="action-icon primary heart-pick-icon">
-          <view class="mutual-pick-glyph" aria-hidden="true">
-            <view class="mutual-pick-arrow top" />
-            <view class="mutual-pick-arrow bottom" />
-          </view>
-        </view>
-      </view>
-    </view>
-  </view>
+  </scroll-view>
 </view>
 <heartpick-entry-sheet show="{{showHeartpickEntry}}" bind:close="onHeartpickEntryClose" />
 <page-loading show="{{pageLoading}}" />
 <privacy-popup show="{{showPrivacyPopup}}" />
+<view wx:if="{{guideStep > 0}}" class="home-guide-mask" catchtouchmove="noopGuide">
+  <view wx:if="{{guideReady}}" class="home-guide-focus" style="{{guideFocusStyle}}"></view>
+  <view class="home-guide-card" style="{{guideCardStyle}}">
+    <view class="home-guide-count">{{guideStep}} / 4 <text bindtap="closeHomeGuide">跳过</text></view>
+    <view wx:if="{{!guideArrowDown}}" class="home-guide-arrow" style="{{guideArrowStyle}}">↑</view>
+    <view class="home-guide-title">{{guideSteps[guideStep - 1].title}}</view>
+    <view class="home-guide-text">{{guideSteps[guideStep - 1].text}}</view><button class="home-guide-button" bindtap="nextHomeGuide">{{guideStep === 4 ? '开始探索 ✨' : '下一步 →'}}</button>
+    <view wx:if="{{guideArrowDown}}" class="home-guide-arrow" style="{{guideArrowStyle}}">↓</view>
+  </view>
+</view>
+
+<view wx:if="{{showIdeaSheet}}" class="idea-overlay {{uiTheme === 'dark' ? 'idea-theme-dark' : 'idea-theme-yellow'}}" style="{{pageStyle}}" catchtouchmove="noopIdea" bindtap="closeIdeaSheet">
+  <view class="idea-sheet" catchtap="noopIdea">
+    <view class="idea-sheet-top"><view class="idea-sheet-brand"><view class="idea-sheet-brand-dot"></view><text>煤球点子征集</text></view><button class="idea-close" bindtap="closeIdeaSheet" aria-label="关闭">×</button></view>
+    <scroll-view class="idea-sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+      <view class="idea-sheet-content">
+        <view class="idea-invite">
+          <view class="idea-invite-copy"><view class="idea-invite-kicker">HEY! IDEA CLUB <text>✳</text></view><view class="idea-sheet-title">下次怎么玩，<br />你说了算！</view><view class="idea-sheet-desc">下一场大型活动，等你来提议。</view></view>
+          <view class="idea-coal-stage" aria-hidden="true"><view class="idea-coal-sun"></view><view class="idea-coal-art"><image class="idea-coal-sprite" src="/assets/coal-expressions.png" mode="scaleToFill" /></view><view class="idea-coal-speech">嘿！</view></view>
+        </view>
+        <view class="idea-form-head"><text class="idea-field-label">说说你的活动想法</text><text class="idea-count">{{ideaContent.length}} / 100</text></view>
+        <textarea class="idea-textarea" placeholder="比如：一起办一场露天电影夜…" placeholder-class="idea-placeholder" maxlength="100" value="{{ideaContent}}" bindinput="onIdeaInput" />
+        <view class="idea-sheet-note"><view class="idea-note-mark">✳</view><view><view class="idea-note-title">好点子有惊喜</view><view class="idea-note-copy">审核通过后上榜；获选提案人免票参加，收获精美礼品，并在现场领奖。</view></view></view>
+      </view>
+    </scroll-view>
+    <view class="idea-sheet-footer"><view class="idea-submit-wrap {{ideaCelebrating ? 'idea-celebrating' : ''}}"><view wx:if="{{ideaCelebrating}}" class="idea-submit-fireworks" aria-hidden="true"><view class="idea-blast-ring"></view><text class="idea-blast-word">嘿！</text><text class="idea-blast-spark idea-blast-a">✳</text><text class="idea-blast-spark idea-blast-b">✦</text><text class="idea-blast-spark idea-blast-c">✳</text><text class="idea-blast-spark idea-blast-d">✦</text></view><button class="idea-submit idea-sheet-button" hover-class="idea-submit-pressed" hover-stay-time="120" disabled="{{ideaSubmitting}}" bindtap="submitIdea"><text>{{ideaSubmitting ? '提交中…' : '提交我的想法 ↗'}}</text></button></view></view>
+  </view>
+</view>
+
+<template name="ideaRankingRow">
+<view class="hero-idea-row {{first ? 'hero-idea-row-first' : ''}}" aria-label="第{{item.rank}}名，{{item.displayName}}">
+                <view class="rank-chip {{'rank-chip-' + item.medal}}" aria-label="第{{item.rank}}名"><block wx:if="{{item.medal !== 'plain'}}"><view class="rank-coal-face"><view class="rank-coal-eyes"><view class="rank-coal-eye rank-eye-left"></view><view class="rank-coal-eye rank-eye-right"></view></view></view><text class="rank-coal-number">{{item.rank}}</text></block><text wx:else class="rank-plain-number">{{item.rank}}</text></view>
+                <view class="hero-idea-main"><view class="hero-idea-content">{{item.displayName}}</view><text wx:if="{{item.rank === 1}}" class="hero-top-badge">TOP</text></view>
+                <button class="hero-idea-like {{item.liked ? 'hero-idea-liked' : ''}} {{likeBurstId === item.id ? 'hero-like-burst' : ''}}" data-id="{{item.id}}" catchtap="likeIdea" disabled="{{likingIdeaId === item.id}}" aria-label="{{item.liked ? '取消点赞' : '点赞'}}，{{item.likes}} 票"><view class="hero-like-inner"><text class="hero-like-heart">{{item.liked ? '♥' : '♡'}}</text><text class="hero-like-count">{{likingIdeaId === item.id ? '…' : item.likes}}</text></view></button>
+              </view>
+</template>
+
+<view wx:if="{{likeBurstId}}" class="global-like-burst" style="{{likeBurstStyle}}" aria-hidden="true"><view class="global-like-ring"></view><text class="global-like-word">{{likeBurstWord}}</text><text class="global-like-spark global-spark-a">✦</text><text class="global-like-spark global-spark-b">✳</text><text class="global-like-spark global-spark-c">✦</text><text class="global-like-spark global-spark-d">•</text></view>

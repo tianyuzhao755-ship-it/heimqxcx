@@ -1,0 +1,6 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "coal-contact": "/components/coal-contact/coal-contact"
+  }
+}

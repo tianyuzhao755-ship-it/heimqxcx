@@ -1,0 +1,102 @@
+<page-meta page-style="{{pageStyle}}" />
+<view class="detail-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
+ <view class="page-header detail-nav" style="{{navStyle}}"><view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view><text class="detail-nav-title">出门指南</text><view class="detail-nav-spacer"></view></view>
+ <scroll-view wx:if="{{place}}" scroll-y class="detail-scroll"><view class="detail-content">
+  <view class="detail-hero edition">
+   <view class="edition-top"><text class="hero-label">HEY MEIQIU / CITY STAMP</text><text class="edition-serial">TY {{stamp.no || '01'}}</text></view>
+
+   <view wx:if="{{stamp}}" class="stamp-row">
+    <view class="stamp-copy"><view class="stamp-kicker">{{(stamp.id==='fenhe' ? demoGoldLit : stamp.owned)?'已点亮':'待收集'}}</view><view class="hero-title">{{stamp.name}}</view><view class="stamp-note">{{stamp.note}}</view></view>
+    <image class="stamp-art {{(stamp.id==='fenhe' ? demoGoldLit : stamp.owned)?'':'stamp-locked'}}" src="{{stamp.src}}" />
+   </view>
+   <view wx:else class="hero-title">{{place.title}}</view>
+   <view class="hero-place place-action-row"><view class="place-action-meta"><text class="place-tag">{{place.name}}</text><text class="visit-tag">{{place.displayCheckinCount === null ? '—' : place.displayCheckinCount}} 次打卡</text></view><view class="place-action-buttons"><view class="share-action-wrap"><button class="place-action-tag share-action-button" open-type="share" aria-label="分享转发"><view class="place-tag-icon share-mark"></view><text>叫上朋友</text></button></view><view class="place-action-tag coal-action" bindtap="callCoal" role="button"><view class="place-tag-icon coal-mark"><view></view><view></view></view><text>呼叫煤球</text></view></view></view>
+   <view wx:if="{{place.sponsored}}" class="stamp-note">{{place.sponsoredLabel || '商业合作'}} · {{place.disclosure}}</view>
+   <view wx:if="{{stamp && stamp.id==='fenhe'}}" class="hero-check demo-check" bindtap="toggleGoldDemo" role="button">{{demoGoldLit?'重置演示 · 恢复未点亮':'演示盖章 · 点亮纪念章'}}</view>
+   <view wx:elif="{{!checked || stamp}}" class="hero-check {{checked && !canCheckIn?'is-today':''}}" bindtap="checkIn" role="button">{{checkBusy?'正在同步…':(checked?(canCheckIn?'再次打卡':'今日已打卡'):'我来过，盖个章')}}</view>
+   <view wx:if="{{stamp && stamp.id==='fenhe'}}" class="hero-hint demo-notice">效果演示，不会真实打卡或写入章册</view><view wx:if="{{!checkReady && (!stamp || stamp.id!=='fenhe')}}" class="hero-hint">{{checkHint}}</view>
+   <view wx:if="{{(!stamp || stamp.id!=='fenhe') && !place.hasConfiguredLocation}}" class="hero-hint">地点坐标尚未配置，暂不能打卡</view>
+   <view wx:elif="{{!stamp || stamp.id!=='fenhe'}}" class="hero-hint">到地点周边约 1 公里内即可打卡</view>
+   <view wx:if="{{checked}}" class="hero-hint">{{canCheckIn?'欢迎再次出发，每天可打卡一次':'今天已经打卡，明天可以再次打卡'}}</view>
+   <view wx:if="{{stamp && stamp.id==='fenhe'}}" id="keepsake-demo" class="keepsake-panel {{demoGoldLit?'is-lit':'is-locked'}}">
+    <view class="keepsake-summary"><view class="keepsake-summary-head"><view class="keepsake-summary-main"><view class="keepsake-kicker">CITY COLLECTION / 01</view><view class="keepsake-title">汾河落日 <text>鎏金限定</text></view></view><view class="keepsake-status">{{demoGoldLit?'已点亮':'待点亮'}}</view></view><view class="keepsake-hint">{{demoGoldLit?'徽章编号 NO. 0001（演示）':'点亮条件：演示卡片，暂不支持领取'}}</view></view><view class="keepsake-stage-slot">
+    <view class="keepsake-stage" catchtouchstart="goldTouchStart" catchtouchmove="goldTouchMove" catchtouchend="goldTouchEnd" catchtouchcancel="goldTouchCancel" aria-label="汾河落日限定纪念卡，拖动旋转查看正反面">
+     <view class="keepsake-glow"></view><view class="keepsake-base"></view>
+     <view class="keepsake-spin {{demoCelebrating?'is-celebrating':''}}"><view class="keepsake-object {{!goldDragging && !demoCelebrating && !goldAuto ? 'is-returning' : ''}}" style="transform: rotateX({{goldRotateX}}deg) rotateY({{goldRotateY}}deg);">
+      <view class="keepsake-layer metal-slice smooth-slice-0"></view><view class="keepsake-layer metal-slice smooth-slice-1"></view><view class="keepsake-layer metal-slice smooth-slice-2"></view><view class="keepsake-layer metal-slice smooth-slice-3"></view><view class="keepsake-layer metal-slice smooth-slice-4"></view><view class="keepsake-layer metal-slice smooth-slice-5"></view><view class="keepsake-layer metal-slice smooth-slice-6"></view><view class="keepsake-layer metal-slice smooth-slice-7"></view><view class="keepsake-layer metal-slice smooth-slice-8"></view><view class="keepsake-layer metal-slice smooth-slice-9"></view><view class="keepsake-layer metal-slice smooth-slice-10"></view><view class="keepsake-layer metal-slice smooth-slice-11"></view><view class="keepsake-layer metal-slice smooth-slice-12"></view><view class="keepsake-layer metal-slice smooth-slice-13"></view><view class="keepsake-layer metal-slice smooth-slice-14"></view><view class="keepsake-layer metal-slice smooth-slice-15"></view><view class="keepsake-layer metal-slice smooth-slice-16"></view><view class="keepsake-layer metal-slice smooth-slice-17"></view><view class="keepsake-layer metal-slice smooth-slice-18"></view><view class="keepsake-rim rim-left"></view><view class="keepsake-rim rim-right"></view><view class="keepsake-rim rim-top"></view><view class="keepsake-rim rim-bottom"></view>
+      
+      <view class="keepsake-face keepsake-front"><view class="keepsake-front-inner">
+       <image class="keepsake-front-art" src="{{demoGoldLit ? '/packageGuide/assets/fenhe-keepsake.jpg' : '/packageGuide/assets/fenhe-keepsake-silver.jpg'}}" mode="aspectFill" />
+       <view class="keepsake-front-copy">
+        <view class="keepsake-front-eyebrow">HEY! MEIQIU · 城市限定</view>
+        <view class="keepsake-front-title">汾河落日</view>
+        <view class="keepsake-front-rule"></view>
+        <view class="keepsake-front-date">收集日期 · {{demoGoldLit?demoGoldDate:'待点亮'}}</view>
+        <view wx:if="{{demoGoldLit}}" class="keepsake-front-number">NO. 0001</view>
+       </view>
+       <view class="keepsake-state-veil"></view><view class="keepsake-light" style="background:radial-gradient(circle at {{goldLightX}}% {{goldLightY}}%,rgba(255,244,192,.40),transparent 58%);"></view><view class="keepsake-shine" style="left:{{goldLightX}}%;"></view>
+      </view></view>
+      <view class="keepsake-face keepsake-back"><view class="keepsake-back-inner">
+       <view class="etch-frame"></view><view class="etch-sun"></view><view class="etch-mountains"></view><view class="etch-tower etch-tower-a"><view></view></view><view class="etch-tower etch-tower-b"><view></view></view><view class="etch-horizon"></view><view class="etch-river"></view><view class="etch-mark">汾河落日 · 01</view>
+       <view class="keepsake-state-veil"></view><view class="keepsake-light" style="background:radial-gradient(circle at {{goldLightX}}% {{goldLightY}}%,rgba(255,247,193,.55),transparent 60%);"></view><view class="keepsake-shine" style="left:{{goldLightX}}%;"></view>
+      </view></view>
+     </view></view>
+     <view wx:if="{{demoCelebrating}}" class="gold-border-fireworks"><view class="gold-border-glow"></view><view wx:for="{{demoSparks}}" wx:key="*this" class="gold-burst burst-{{item}}"><view class="gold-burst-ray"></view><view class="gold-burst-core"></view></view></view>
+     <view wx:if="{{demoCelebrating}}" class="celebration-confetti"><view wx:for="{{demoSparks}}" wx:key="*this" class="confetti-direction confetti-direction-{{item}}"><view class="confetti-piece confetti-piece-{{item}}"></view><view class="confetti-piece confetti-second confetti-piece-{{item}}"></view><view class="confetti-piece confetti-third confetti-piece-{{item}}"></view></view></view>
+    </view>
+    </view>
+   </view>
+    <view wx:if="{{stamp.types.length}}" class="limited-collection">
+     <view class="limited-heading"><view><view class="limited-eyebrow">CITY COLLECTION</view><view class="limited-title">这一站的限定章</view></view><view class="limited-count">{{selectedStampType + 1}} / {{stamp.types.length}}</view></view>
+     <scroll-view wx:if="{{stamp.types.length > 1}}" scroll-x enable-flex show-scrollbar="{{false}}" class="limited-tabs-scroll"><view class="limited-tabs"><view wx:for="{{stamp.types}}" wx:key="id" class="limited-tab {{selectedStampType === index ? 'is-active' : ''}}" data-index="{{index}}" bindtap="selectStampType" role="button">{{item.name || '限定纪念章'}}</view></view></scroll-view>
+   <view class="keepsake-panel {{stamp.types[selectedStampType].owned?'is-lit':'is-locked'}}">
+    <view class="keepsake-summary"><view class="keepsake-summary-head"><view class="keepsake-summary-main"><view class="keepsake-kicker">CITY COLLECTION / {{selectedStampType + 1}}</view><view class="keepsake-title">{{stamp.types[selectedStampType].name}} </view></view><view class="keepsake-status">{{stamp.types[selectedStampType].owned?'已点亮':(stampAwardStatus==='loading'?'查询中':(stampAwardStatus==='error'?'状态未知':'待点亮'))}}</view></view><view wx:if="{{stamp.types[selectedStampType].description}}" class="keepsake-description">{{stamp.types[selectedStampType].description}}</view><view class="keepsake-hint">{{stamp.types[selectedStampType].owned ? ('徽章编号 NO. ' + stamp.types[selectedStampType].serialNumber) : ('点亮条件：' + stamp.types[selectedStampType].conditionText)}}</view><view wx:if="{{stampAwardStatus==='error'}}" class="keepsake-hint" bindtap="refreshStampAwards" role="button">领取状态加载失败，点击重试 ↻</view></view><view class="keepsake-stage-slot">
+    <view class="keepsake-stage" catchtouchstart="goldTouchStart" catchtouchmove="goldTouchMove" catchtouchend="goldTouchEnd" catchtouchcancel="goldTouchCancel" aria-label="限定纪念卡，拖动旋转查看正反面">
+     <view class="keepsake-glow"></view><view class="keepsake-base"></view>
+     <view class="keepsake-spin {{limitedCelebrating?'is-celebrating':''}}"><view class="keepsake-object {{!goldDragging && !limitedCelebrating && !goldAuto ? 'is-returning' : ''}}" style="transform: rotateX({{goldRotateX}}deg) rotateY({{goldRotateY}}deg);">
+      <view class="keepsake-layer metal-slice smooth-slice-0"></view><view class="keepsake-layer metal-slice smooth-slice-1"></view><view class="keepsake-layer metal-slice smooth-slice-2"></view><view class="keepsake-layer metal-slice smooth-slice-3"></view><view class="keepsake-layer metal-slice smooth-slice-4"></view><view class="keepsake-layer metal-slice smooth-slice-5"></view><view class="keepsake-layer metal-slice smooth-slice-6"></view><view class="keepsake-layer metal-slice smooth-slice-7"></view><view class="keepsake-layer metal-slice smooth-slice-8"></view><view class="keepsake-layer metal-slice smooth-slice-9"></view><view class="keepsake-layer metal-slice smooth-slice-10"></view><view class="keepsake-layer metal-slice smooth-slice-11"></view><view class="keepsake-layer metal-slice smooth-slice-12"></view><view class="keepsake-layer metal-slice smooth-slice-13"></view><view class="keepsake-layer metal-slice smooth-slice-14"></view><view class="keepsake-layer metal-slice smooth-slice-15"></view><view class="keepsake-layer metal-slice smooth-slice-16"></view><view class="keepsake-layer metal-slice smooth-slice-17"></view><view class="keepsake-layer metal-slice smooth-slice-18"></view><view class="keepsake-rim rim-left"></view><view class="keepsake-rim rim-right"></view><view class="keepsake-rim rim-top"></view><view class="keepsake-rim rim-bottom"></view>
+      
+      <view class="keepsake-face keepsake-front"><view class="keepsake-front-inner">
+       <image wx:if="{{stamp.types[selectedStampType].displayImageUrl && !limitedImageFailed}}" class="keepsake-front-art {{!stamp.types[selectedStampType].owned && stamp.types[selectedStampType].lockedImageFallback ? 'stamp-locked' : ''}}" src="{{stamp.types[selectedStampType].displayImageUrl}}" data-id="{{stamp.types[selectedStampType].id}}" data-src="{{stamp.types[selectedStampType].displayImageUrl}}" binderror="limitedImageError" mode="aspectFill" /><view wx:else class="keepsake-image-unavailable" catchtap="retryLimitedImage">{{limitedImageFailed ? '章图加载失败，点击重试' : '后台尚未配置章图'}}</view>
+       <view class="keepsake-front-copy">
+        <view class="keepsake-front-eyebrow">HEY! MEIQIU · 城市限定</view>
+        <view class="keepsake-front-title">{{stamp.types[selectedStampType].name}}</view>
+        <view class="keepsake-front-rule"></view>
+        <view class="keepsake-front-date">收集日期 · {{stamp.types[selectedStampType].owned ? (stamp.types[selectedStampType].awardDate || '已收集') : '待点亮'}}</view>
+        <view wx:if="{{stamp.types[selectedStampType].owned}}" class="keepsake-front-number">NO. {{stamp.types[selectedStampType].serialNumber}}</view>
+       </view>
+       <view class="keepsake-state-veil"></view><view class="keepsake-light" style="background:radial-gradient(circle at {{goldLightX}}% {{goldLightY}}%,rgba(255,244,192,.40),transparent 58%);"></view><view class="keepsake-shine" style="left:{{goldLightX}}%;"></view>
+      </view></view>
+      <view class="keepsake-face keepsake-back"><view class="keepsake-back-inner">
+       <view class="etch-frame"></view><view class="etch-sun"></view><view class="etch-mountains"></view><view class="etch-tower etch-tower-a"><view></view></view><view class="etch-tower etch-tower-b"><view></view></view><view class="etch-horizon"></view><view class="etch-river"></view><view class="etch-mark">{{stamp.types[selectedStampType].name}} · {{selectedStampType + 1}}</view>
+       <view class="keepsake-state-veil"></view><view class="keepsake-light" style="background:radial-gradient(circle at {{goldLightX}}% {{goldLightY}}%,rgba(255,247,193,.55),transparent 60%);"></view><view class="keepsake-shine" style="left:{{goldLightX}}%;"></view>
+      </view></view>
+     </view></view>
+     <view wx:if="{{limitedCelebrating}}" class="gold-border-fireworks"><view class="gold-border-glow"></view><view wx:for="{{demoSparks}}" wx:key="*this" class="gold-burst burst-{{item}}"><view class="gold-burst-ray"></view><view class="gold-burst-core"></view></view></view>
+     <view wx:if="{{limitedCelebrating}}" class="celebration-confetti"><view wx:for="{{demoSparks}}" wx:key="*this" class="confetti-direction confetti-direction-{{item}}"><view class="confetti-piece confetti-piece-{{item}}"></view><view class="confetti-piece confetti-second confetti-piece-{{item}}"></view><view class="confetti-piece confetti-third confetti-piece-{{item}}"></view></view></view>
+    </view>
+    </view>
+   </view>
+     
+    </view>
+   
+  </view>
+  <view wx:if="{{place.description || mapMarkers.length}}" class="place-intro"><view class="section-en">ABOUT THIS PLACE</view><view class="section-title">简介</view><view wx:if="{{place.description}}" class="place-intro-text">{{place.description}}</view><view wx:if="{{mapMarkers.length}}" class="place-map-wrap"><map wx:if="{{!showContact && !awarded}}" class="place-map" latitude="{{place.location.latitude}}" longitude="{{place.location.longitude}}" markers="{{mapMarkers}}" scale="15" show-location="{{!!distanceText}}" enable-scroll="{{false}}" enable-zoom="{{false}}" bindtap="openMap" /><view class="place-map-info" bindtap="openMap" role="button"><view class="place-map-pin">●</view><view class="place-map-copy"><view class="place-map-name">{{place.location.name || place.name}}</view><view wx:if="{{place.location.address}}" class="place-map-address">{{place.location.address}}</view><view class="place-map-address">{{distanceText ? ('距你直线约 ' + distanceText) : locationMessage}}</view></view><view class="place-map-action">导航 ↗</view></view></view></view>
+  <view class="official-card"><view class="section-head"><view><view class="section-en">THROUGH OUR LENS</view><view class="section-title">煤球带你看看</view></view><text class="section-side">编辑实景</text></view><view wx:if="{{!place.officialPhotos || !place.officialPhotos.length}}" class="official-empty"><text class="empty-icon">✳</text><text>这个地方的照片还在整理中</text><text class="empty-sub">等煤球带着真实的画面回来</text></view><view wx:else class="official-gallery"><scroll-view scroll-x class="official-scroll" enable-flex show-scrollbar="{{false}}"><view class="official-list"><view wx:for="{{place.officialPhotos}}" wx:key="url" class="official-item"><view class="official-portrait"><image wx:if="{{item.status === 'ready'}}" class="official-photo" src="{{item.displaySrc}}" mode="aspectFill" bindtap="previewOfficial" binderror="photoError" data-index="{{index}}" data-src="{{item.displaySrc}}" data-url="{{item.url}}" /><view wx:elif="{{item.status === 'loading'}}" class="official-photo-error">正在加载照片…</view><view wx:else class="official-photo-error" bindtap="retryPhoto" data-index="{{index}}">图片加载失败
+点击重试</view></view><text wx:if="{{item.credit}}" class="official-credit">{{item.credit}}</text></view></view></scroll-view><view class="official-hint">{{place.officialPhotos.length > 1 ? '左右滑动 · 点击放大' : '点击放大'}}</view></view></view>
+  <view class="detail-card"><view class="section-en">THE LITTLE GUIDE</view><view class="section-title">这趟怎么玩</view><view class="guide-lead">{{place.hook}}</view><view class="guide-section"><view class="guide-section-top"><text class="guide-number">01</text><view><view class="guide-section-title">煤球的玩法</view><view class="guide-section-sub">去了以后，可以这样玩</view></view></view><view wx:if="{{place.play}}" class="guide-section-content">{{place.play}}</view><view wx:else class="guide-section-empty">玩法正在整理中</view></view><view class="guide-section"><view class="guide-section-top"><text class="guide-number">02</text><view><view class="guide-section-title">这个地方的攻略</view><view class="guide-section-sub">出发前，先了解一下</view></view></view><view wx:if="{{place.travelGuide}}" class="guide-section-content">{{place.travelGuide}}</view><view wx:else class="guide-section-empty">攻略正在整理中</view></view></view>
+  <view class="detail-foot">开放时间、预约和费用请以场馆或景区最新公告为准。</view>
+ </view></scroll-view><view wx:else class="missing"><view>{{loading ? '正在加载攻略…' : error}}</view><view wx:if="{{!loading}}" class="retry-guide" bindtap="load">重新加载</view></view>
+ <view wx:if="{{awarded && stamp}}" class="award" bindtap="dismiss">
+  <view class="award-sheet">
+   <view class="hero-label">HEY MEIQIU　/　{{stamp.date}}</view>
+   <image class="print" src="{{stamp.src}}" />
+   <view class="hero-title">{{stamp.reply}}</view>
+   <view class="stamp-note">{{stamp.name}} · {{stamp.gold?'金边限定':'太原限定'}}</view>
+   <view class="hero-check" role="button">收进章册</view>
+  </view>
+ </view>
+ <coal-contact ui-theme="{{uiTheme}}" show="{{showContact}}" wechat="{{contactWechat}}" bind:close="closeContact" />
+</view>
+
+<privacy-popup show="{{showPrivacyPopup}}" />

@@ -1,9 +1,6 @@
 const theme = require("../utils/theme");
-const config = require("../utils/config");
-
-const HINT_VISIBLE_MS = 3000;
-const HINT_CYCLE_MS = 15000;
-const HINT_FADE_MS = 280;
+const { COAL_POSITIVE_QUOTES } = require("../utils/quotes");
+const coalAvatars = require("../utils/coal-avatars");
 
 /**
  * 底栏主题快照。
@@ -23,11 +20,11 @@ Component({
   data: {
     selected: -1,
     hidden: false,
-    showHint: false,
-    hintAnim: "",
-    hintCycleStopped: false,
-    cabinEnabled: config.isCabinEnabled(),
-    themeReady: false
+    themeReady: false,
+    bubbleVisible: false,
+    dragStyle: "",
+    dragging: false,
+    bubbleText: "左右滑动煤球，换个心情 ✨"
   },
 
   lifetimes: {
@@ -35,30 +32,80 @@ Component({
       this.syncTheme();
       // 主题切换时立即换肤（含被缓存 tab 页上的底栏实例）
       this._unsubscribeTheme = theme.subscribe(() => this.syncTheme());
-      if (!this.data.cabinEnabled) {
-        // 小屋已隐藏：不启动长按提示轮播
-        this.setData({ hintCycleStopped: true });
-        return;
-      }
-      this.startHintCycle();
+      this.startBubbleCycle();
     },
     detached() {
       if (this._unsubscribeTheme) {
         this._unsubscribeTheme();
         this._unsubscribeTheme = null;
       }
-      this.clearCenterTimer();
-      this.clearHintTimers();
+      this.stopBubbleCycle();
     }
   },
 
   pageLifetimes: {
     show() {
       this.syncTheme();
+      this.startBubbleCycle();
+    },
+    hide() {
+      this.stopBubbleCycle();
     }
   },
 
   methods: {
+    stopBubbleCycle() {
+      clearTimeout(this._bubbleTimer);
+      this._bubbleTimer = null;
+      if (this.data.bubbleVisible) this.setData({ bubbleVisible: false });
+    },
+    startBubbleCycle() {
+      if (this._bubbleTimer) return;
+      this._bubbleTimer = setTimeout(() => this.showBubble(), 1800);
+    },
+    showBubble() {
+      clearTimeout(this._bubbleTimer);
+      const quotes = COAL_POSITIVE_QUOTES;
+      this._quoteIndex = ((this._quoteIndex == null ? -1 : this._quoteIndex) + 1) % quotes.length;
+      this.setData({ bubbleText: quotes[this._quoteIndex], bubbleVisible: true });
+      this._bubbleTimer = setTimeout(() => {
+        this.setData({ bubbleVisible: false });
+        this._bubbleTimer = setTimeout(() => this.showBubble(), 9000);
+      }, 5000);
+    },
+    onCenterTouchStart(e) {
+      const touch = e.touches && e.touches[0];
+      this._touchX = touch && touch.clientX;
+      this._touchY = touch && touch.clientY;
+      this._swiped = false;
+    },
+    onCenterTouchEnd(e) {
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch || this._touchX == null) return;
+      const dx = touch.clientX - this._touchX;
+      const dy = touch.clientY - this._touchY;
+      this._touchX = null;
+      this.setData({ dragStyle: "", dragging: false });
+      if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy)) return;
+      this._swiped = true;
+      const presets = coalAvatars.getCoalBallPresets();
+      if (!presets.length) return;
+      let index = presets.findIndex((item) => theme.normalizeColor(item.color) === theme.normalizeColor(theme.getThemeColor()));
+      if (index < 0) index = theme.getCoalThemeIndex();
+      const next = presets[(index + (dx > 0 ? -1 : 1) + presets.length) % presets.length];
+      theme.applyTheme(theme.normalizeColor(next.color));
+      this.showBubble();
+    },
+    onCenterTouchMove(e) {
+      const touch = e.touches && e.touches[0];
+      if (!touch || this._touchX == null) return;
+      const dx = touch.clientX - this._touchX;
+      const dy = touch.clientY - this._touchY;
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
+      const offset = Math.max(-40, Math.min(40, dx * .55));
+      this.setData({ dragging: true, dragStyle: `transform: translateX(${offset}px) rotate(${offset / 5}deg);` });
+    },
+    onCenterTouchCancel() { this._touchX = null; this.setData({ dragStyle: "", dragging: false }); },
     syncTheme() {
       const next = themeSnapshot();
       // 值没变就不 setData：避免每次切页重复渲染底栏
@@ -67,102 +114,28 @@ Component({
       if (changed || !data.themeReady) this.setData({ ...next, themeReady: true });
     },
 
-    clearCenterTimer() {
-      if (this._centerTimer) {
-        clearTimeout(this._centerTimer);
-        this._centerTimer = null;
-      }
-    },
-
-    clearHintTimers() {
-      if (this._hintHideTimer) {
-        clearTimeout(this._hintHideTimer);
-        this._hintHideTimer = null;
-      }
-      if (this._hintFadeTimer) {
-        clearTimeout(this._hintFadeTimer);
-        this._hintFadeTimer = null;
-      }
-      if (this._hintCycleTimer) {
-        clearInterval(this._hintCycleTimer);
-        this._hintCycleTimer = null;
-      }
-    },
-
-    stopHintCycle() {
-      this.setData({ hintCycleStopped: true, showHint: false, hintAnim: "" });
-      this.clearHintTimers();
-    },
-
-    showHintBubble() {
-      if (this.data.hintCycleStopped) return;
-      if (this._hintHideTimer) {
-        clearTimeout(this._hintHideTimer);
-        this._hintHideTimer = null;
-      }
-      if (this._hintFadeTimer) {
-        clearTimeout(this._hintFadeTimer);
-        this._hintFadeTimer = null;
-      }
-      this.setData({ showHint: true, hintAnim: "fade-in" });
-      this._hintHideTimer = setTimeout(() => {
-        this.setData({ hintAnim: "fade-out" });
-        this._hintFadeTimer = setTimeout(() => {
-          this.setData({ showHint: false, hintAnim: "" });
-        }, HINT_FADE_MS);
-      }, HINT_VISIBLE_MS);
-    },
-
-    startHintCycle() {
-      if (this.data.hintCycleStopped) return;
-      this.clearHintTimers();
-      this.showHintBubble();
-      this._hintCycleTimer = setInterval(() => {
-        this.showHintBubble();
-      }, HINT_CYCLE_MS);
-    },
-
     switchTab(e) {
       const path = e.currentTarget.dataset.path;
       const index = parseInt(e.currentTarget.dataset.index, 10);
       if (!path || Number.isNaN(index)) return;
 
-      this.setData({ selected: index });
-
       const pages = getCurrentPages();
       const current = pages[pages.length - 1];
       const targetRoute = String(path).replace(/^\//, "");
       if (current && current.route === targetRoute) return;
-
+      this.setData({ selected: index });
       wx.switchTab({ url: path });
     },
 
-    onCenterTouchStart() {
-      this._centerLongPressed = false;
-      this.clearCenterTimer();
-      if (!this.data.cabinEnabled) return;
-      this._centerTimer = setTimeout(() => {
-        this._centerLongPressed = true;
-        this.stopHintCycle();
-        wx.navigateTo({ url: "/pages/cabin/cabin" });
-      }, 600);
-    },
-
-    onCenterTouchEnd() {
-      this.clearCenterTimer();
-      if (this._centerLongPressed) return;
-
+    onCenterTap() {
+      if (this._swiped) { this._swiped = false; return; }
       this.setData({ selected: 1 });
 
       const pages = getCurrentPages();
       const current = pages[pages.length - 1];
-      if (current && current.route === "pages/home/home") return;
+      if (current && current.route === "pages/home/home") { this.showBubble(); return; }
 
       wx.switchTab({ url: "/pages/home/home" });
-    },
-
-    onCenterTouchCancel() {
-      this.clearCenterTimer();
     }
   }
 });

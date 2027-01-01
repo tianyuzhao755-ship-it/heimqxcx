@@ -1,0 +1,99 @@
+<page-meta page-style="{{pageStyle}}" />
+<view class="book theme-{{uiTheme}}" style="{{pageStyle}}">
+  <view class="page-header book-nav" style="{{navStyle}}"><view class="app-back" bindtap="goBack" role="button" aria-label="返回"><view class="app-back-chevron"></view></view><text class="nav-title">{{myCheckins?'我的章册':'煤球出门集'}}</text></view>
+  <scroll-view class="pages" scroll-y scroll-into-view="{{scrollTarget}}" enhanced show-scrollbar="{{false}}">
+    <view class="paper">
+      <view wx:if="{{loading}}" class="notice">{{myCheckins?'正在翻开你的章册…':'正在展开太原的地图…'}}</view>
+      <view wx:elif="{{error}}" class="notice" bindtap="load">{{error}}</view>
+      <block wx:elif="{{myCheckins}}">
+        <view class="album-cover">
+          <view class="album-cover-top"><text>HEY MEIQIU / PERSONAL ARCHIVE</text><text>TY. 01</text></view>
+          <view class="album-cover-main"><view><view class="album-eyebrow">MY CITY COLLECTION</view><view class="album-title">我的<text>出门章册</text></view><view class="album-caption">走过的每一站，都有一枚纪念。</view></view><view class="album-seal"><text>MEI</text><text>QIU</text><text>✳</text></view></view>
+          <view class="album-progress-head"><text>太原收集进度</text><text><text class="album-big">{{mapCount}}</text> / {{mapTotal}}</text></view>
+          <view class="album-progress-track"><view class="album-progress-fill" style="width:{{albumProgress}}%"></view></view>
+          <view class="album-cover-foot"><text>每一枚，都有你的故事</text><text>{{albumProgress}}% COLLECTED</text></view>
+        </view>
+        <view wx:if="{{partial}}" class="album-sync" bindtap="load">部分收藏状态未同步，点击重试 ↻</view>
+        <view wx:if="{{!logged}}" class="album-empty"><view class="empty-orbit">M.</view><view class="album-empty-title">你的章册，等你来开启</view><view class="album-empty-copy">登录后，收集旅途里的每一枚太原限定章。</view><view class="album-primary" bindtap="goLogin" role="button">登录后查看章册 ↗</view></view>
+        <block wx:else>
+          <view class="album-section-head"><view><view class="album-section-en">THE PLACES I'VE BEEN</view><view class="album-section-title">收进来的风景 <text>{{albumCollected.length}}</text></view></view><view class="album-section-mark">01 / MY STAMPS</view></view>
+          <view wx:if="{{!albumCollected.length}}" class="album-empty"><view class="empty-orbit">M.</view><view class="album-empty-title">第一枚章，等你去点亮</view><view class="album-empty-copy">选一个喜欢的地方出门吧，到了附近就能留下纪念。</view><view class="album-primary" bindtap="exploreMap" role="button">去探索太原 ↗</view></view>
+          <view wx:else class="album-grid"><view wx:for="{{albumCollected}}" wx:key="id" class="album-stamp-card" data-id="{{item.id}}" bindtap="openDetail" role="button"><view class="album-card-top"><text>NO.{{item.number}}</text><text>{{item.gold?'金边限定':'已收藏'}}</text></view><view class="album-art-stage"><image class="album-stamp-art" src="{{item.src}}" mode="aspectFit" /></view><view class="album-card-name">{{item.name}}</view><view class="album-card-place">{{item.short}}</view><view class="album-card-foot"><text>{{item.displayDate?(item.dateLabel+' '+item.displayDate):'已收进章册'}}</text><text>↗</text></view></view></view>
+          <view wx:if="{{albumPending.length}}" class="album-section-head pending-head"><view><view class="album-section-en">STILL TO DISCOVER</view><view class="album-section-title">下次想去的地方 <text>{{albumPending.length}}</text></view></view><view class="album-section-mark">02 / TO EXPLORE</view></view>
+          <view wx:if="{{albumPending.length}}" class="album-pending-grid"><view wx:for="{{albumPending}}" wx:key="id" class="album-pending-card" data-id="{{item.id}}" bindtap="openDetail" role="button"><view class="pending-art-wrap"><image class="pending-art" src="{{item.src}}" mode="aspectFit" /></view><view class="pending-copy"><view class="pending-name">{{item.short}}</view><view class="pending-status">{{item.status==='unknown'?'状态待同步':'待点亮'}}</view></view><view class="pending-arrow">↗</view></view></view>
+          <view class="album-explore" bindtap="exploreMap" role="button"><view><view class="album-explore-en">THE CITY IS WAITING</view><view class="album-explore-title">下一站，去哪儿？</view></view><view class="album-explore-arrow">↗</view></view>
+          <view class="album-footnote">打卡状态随账号同步；本机收藏和金边版本以当前设备为准。</view>
+        </block>
+      </block>
+      <block wx:else>
+       <view class="city-explore">
+        <view class="city-journey">
+        <view class="city-passport">
+          <view class="passport-top"><view class="passport-brand"><view class="passport-brand-dot"></view> HEY! MEET YOU <text> / 城市游玩计划</text></view><view class="passport-issue">TY</view></view>
+          <view class="passport-body">
+            <view class="passport-copy"><view class="passport-location"><text class="passport-location-dot"></text> 山西 · 太原</view><view class="passport-title">去太原，盖个<text>章！</text></view><view class="passport-desc">走一站，收集一份快乐</view><view class="passport-mini-stamps" aria-hidden="true"><view class="passport-mini-stamp passport-mini-tower"><image src="./map-twin-v3.png" mode="aspectFit" /></view><view class="passport-mini-stamp passport-mini-river"><image src="./fenhe-v3.png" mode="aspectFit" /></view><view class="passport-stamp-caption">TAIYUAN<br/>CITY WALK</view></view></view>
+            <view class="passport-collect" bindtap="openAlbum" role="button" aria-label="已点亮{{mapCount}}个地点，共{{mapTotal}}个，查看我的章册">
+              <view class="passport-seal"><view class="passport-seal-inner"><view class="passport-seal-label">已点亮</view><view class="passport-seal-number"><text>{{mapCount}}</text><text class="passport-seal-total"> / {{mapTotal}}</text></view><view class="passport-seal-action">查看章册 <text>↗</text></view></view></view>
+              <view class="passport-coal" aria-hidden="true"><view class="passport-coal-ear passport-coal-ear-left"></view><view class="passport-coal-ear passport-coal-ear-right"></view><view class="passport-coal-head"><view class="passport-coal-eye passport-coal-eye-left"><view></view></view><view class="passport-coal-eye passport-coal-eye-right"><view></view></view></view><view class="passport-coal-hand"></view></view>
+              <view class="passport-spark passport-spark-one">✦</view><view class="passport-spark passport-spark-two">✳</view>
+            </view>
+          </view>
+          <view class="passport-bottom"><view class="passport-perf"></view><view class="passport-bottom-row"><text>出门走走 · 快乐盖章</text><text>选个方向，开始探索 ↓</text></view></view>
+        </view>
+        <view wx:if="{{partial}}" class="sync-note" bindtap="load">部分状态未同步，点击重试 ↻</view>
+        <view class="map-card">
+          <view class="explore-picker">
+    
+          <scroll-view scroll-x class="scene-scroll" enhanced show-scrollbar="{{false}}"><view class="scene-list"><view wx:for="{{scenes}}" wx:key="id" class="scene-pill {{selected===item.id?'active':''}}" data-scene="{{item.id}}" bindtap="selectScene" role="button"><text>{{item.label}}</text><text class="scene-total">{{item.totalText}} 次打卡</text></view></view></scroll-view>
+          <view class="explore-branch">
+          <view wx:if="{{filteredMapPlaces.length}}" class="places-heading"><view><text>发现这些地方</text><text class="places-count"> {{filteredMapPlaces.length}} 个地点</text></view></view>
+          <scroll-view wx:if="{{filteredMapPlaces.length}}" scroll-x class="map-places-scroll" enable-flex enhanced show-scrollbar="{{false}}" scroll-into-view="{{placeScrollTarget}}" scroll-with-animation="{{true}}"><view class="map-places-list"><view wx:for="{{filteredMapPlaces}}" wx:key="id" id="map-place-{{index}}" class="place-chip {{mapSelected.id===item.id?'active':''}}" data-id="{{item.id}}" bindtap="selectMap" role="button"><image class="place-chip-art" src="{{item.src}}" mode="aspectFit" /><view class="place-chip-copy"><view class="place-chip-name">{{item.short}}</view><view class="chip-status">{{item.coffee?(item.location?'查看地点':'待核实'):(item.location?(item.owned?'已点亮':(item.status==='unknown'?'状态待同步':(item.status==='login'?'登录查看':'待收集'))):'坐标待核实')}}</view></view></view></view></scroll-view>
+          <view wx:if="{{!filteredMapPlaces.length}}" class="scene-empty">这个分类还没有地点，换个分类看看吧 ✳</view>
+          <view class="place-preview-slot">
+          <view wx:if="{{mapSelected}}" class="place-preview selection-motion-{{selectionMotion}}">
+            <view class="place-preview-main" data-id="{{mapSelected.id}}" bindtap="openDetail" role="button" aria-label="查看{{mapSelected.short}}详情">
+              <image src="{{mapSelected.src}}" class="place-preview-art" mode="aspectFit" />
+              <view class="place-preview-copy"><view class="place-preview-label">正在探索 · SELECTED</view><view class="place-preview-name">{{mapSelected.name}}</view><view class="place-preview-meta">{{mapSelected.coffee?'咖啡探索':(mapSelected.owned?'已点亮':(mapSelected.status==='unknown'?'状态待同步':(mapSelected.status==='login'?'登录后查看':'待收集')))}} <text wx:if="{{!mapSelected.coffee}}"> · {{mapSelected.publicCheckinCount === null ? '—' : mapSelected.publicCheckinCount}} 次打卡</text></view><view class="place-preview-address">{{mapSelected.location?(mapSelected.location.address || mapSelected.note):(mapResolving?'正在核对地点坐标…':'坐标待核实')}}</view></view>
+            </view>
+            <view class="place-preview-actions">
+              <view wx:if="{{!mapSelected.coffee}}" class="place-preview-save {{mapSelected.saved?'is-saved':''}}" data-id="{{mapSelected.id}}" bindtap="savePlace" role="button"><text>{{mapSelected.saved?'♥':'♡'}}</text> {{mapSelected.saved?'已加入想去':'加入想去'}}</view>
+              <view class="place-preview-detail" data-id="{{mapSelected.id}}" bindtap="openDetail" role="button">{{mapSelected.coffee?'打开地图':'查看地点详情'}} <text>↗</text></view>
+            </view>
+          </view>
+          <view wx:else class="place-preview-empty"><view class="place-preview-coal"><image class="place-preview-coal-sprite" src="./coal-drink.png" mode="scaleToFill" /></view><view class="place-preview-empty-copy"><view>嘿，今天去哪儿玩？</view><text>戳一个地点，煤球陪你去探路 ↗</text></view></view>
+          </view>
+          <view class="map-heading"><view class="heading-copy"><view class="map-heading-title">{{mapSelected ? mapSelected.short : '在地图上看看'}} <text class="map-heading-star">✳</text></view><view class="map-heading-count">{{mapSelected ? (mapSelected.location ? '已为你在地图标记' : '地点坐标待核实') : '点击地点或地图地标'}} · {{mapMarkers.length}} / {{filteredMapPlaces.length}} 已定位</view></view><view class="map-locate" bindtap="centerUser" role="button"><text class="locate-symbol">⌁</text> 我的位置</view></view>
+          <view class="map-canvas scene-motion-{{sceneMotion}}">
+            <map wx:if="{{mapVisible && !ticketOpen}}" id="taiyuan-map" class="actual-map" latitude="{{mapLatitude}}" longitude="{{mapLongitude}}" scale="{{mapScale}}" markers="{{mapMarkers}}" polyline="{{mapLines}}" bindmarkertap="onMarkerTap" bindregionchange="onMapRegionChange" bindtap="clearMapSelection" show-location="{{userLocated}}" enable-scroll enable-zoom show-compass></map>
+            
+          </view>
+          <view class="map-toolbar"><view class="map-helper">{{refreshing?'正在更新地图':(mapResolving?'正在核对地点':'点击地标，看看这里有什么')}}</view><view class="map-legend"><text><text class="legend-dot lit"></text>已点亮</text><text><text class="legend-dot pending"></text>待打卡</text></view></view>
+          <view wx:if="{{selected==='coffee'}}" class="location-note" bindtap="retryCoffeeRoute">{{coffeeRouteText}}。店铺营业情况请出发前确认，暂不支持打卡。</view><view wx:if="{{mapError || locationMessage}}" class="location-note">{{mapError || locationMessage}}</view>
+          </view>
+          </view>
+          
+          <view wx:if="{{!logged}}" class="map-login-note">登录后同步打卡，点亮属于你的太原地图</view>
+          <view wx:if="{{false}}" class="map-extra"><view class="extra-title">更多待探索地点</view><view wx:for="{{extraPlaces}}" wx:key="id" data-id="{{item.id}}" bindtap="selectMap" class="extra-item">{{item.short}} · {{item.owned?'已点亮':(item.status==='unknown'?'待同步':'待收集')}} ↗</view></view>
+        </view>
+        </view>
+        <view class="explore-shortcuts">
+          <view class="shortcut" bindtap="openAlbum" role="button"><view class="shortcut-copy"><view class="shortcut-title">我的章册</view><view class="shortcut-sub">{{mapCount}} / {{mapTotal}} 已点亮</view></view><text class="shortcut-arrow">↗</text></view>
+          <view class="shortcut" bindtap="toggleWishlist" role="button"><view class="shortcut-copy"><view class="shortcut-title">想去清单</view><view class="shortcut-sub">{{wishlist.length}} 个心愿</view></view><text class="shortcut-arrow">↗</text></view>
+        </view>
+        <view wx:if="{{count===3}}" class="reward-link" bindtap="previewTicket" role="button"><text>✦ 三枚章已集齐，领取你的太原联票</text><text>↗</text></view>
+        <view wx:if="{{showWishlist && !myCheckins}}" id="guide-list">
+          <view class="section-head guide-head"><view><view class="eyebrow">MY WISHLIST</view><view class="section-title">想去的地方</view></view><view class="wishlist-filter active" bindtap="toggleWishlist" role="button">收起清单 ↑</view></view>
+          <view wx:if="{{!visiblePlaces.length}}" class="notice">还没有想去的地方，选择地图上的章去看看吧。</view>
+          <view wx:for="{{visiblePlaces}}" wx:key="id" class="idea" data-id="{{item.id}}" bindtap="openDetail" role="button"><view class="idea-meta"><text>{{item.category}} · {{item.name}}</text><view class="idea-save saved" data-id="{{item.id}}" catchtap="savePlace" role="button" aria-label="移出想去清单">♥</view></view><view class="idea-main"><text class="idea-title">{{item.title || item.name}}</text><text class="idea-arrow">↗</text></view><view class="idea-note">{{item.hook}}</view></view>
+          <view wx:if="{{more}}" class="more" bindtap="toggleMore">{{showAll?'收起 ↑':'查看全部 ↓'}}</view>
+        </view>
+        <view class="footer-note"><view>出发前请确认开放、预约与费用信息</view><view>地点坐标来自腾讯地图或指南配置</view></view>
+       </view>
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{ticketOpen && !loading && count===3}}" class="overlay" bindtap="previewTicket"><view class="ticket-sheet"><view class="ticket-top">HEY MEIQIU / TAIYUAN 01</view><image src="./walk-v2.jpg" mode="widthFix" show-menu-by-longpress /><view class="ticket-title">把傍晚装进口袋</view><view class="ticket-caption">你的太原限定联票 · 长按图片保存</view></view></view>
+</view>
+<canvas type="2d" id="guide-marker-canvas" class="marker-render-canvas" style="width:160px;height:200px" />
+<view wx:if="{{wishBurst}}" class="wish-burst" style="{{wishBurstStyle}}" aria-hidden="true"><view class="wish-burst-ring"></view><text class="wish-burst-word">{{wishBurstWord}}</text><text class="wish-burst-spark wish-spark-a">✦</text><text class="wish-burst-spark wish-spark-b">✳</text><text class="wish-burst-spark wish-spark-c">✦</text></view>
+<privacy-popup show="{{showPrivacyPopup}}" />

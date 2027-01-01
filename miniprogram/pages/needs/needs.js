@@ -24,11 +24,14 @@ function validateContent(content) {
   return '';
 }
 Page({
-  data: { ...theme.getPageThemeData({ route: 'pages/needs/needs' }), questions, form: empty(), profile: null, entries: [], topics: [], topicsLoading: true, topicsError: false, hotwords: [], communityKeywords: [], editing: false, showProfile: false, showEntries: false, loading: true, error: '', content: '', saving: false, promptHint: '', inspirationIndex: 0, inspirationText: inspiration[0] },
+ callCoal() { this.setData({showContact:true}); },
+ closeContact() { this.setData({showContact:false}); },
+  goBack() { wx.navigateBack({ fail: () => wx.switchTab({ url: "/pages/home/home" }) }); },
+  data: { ...theme.getPageThemeData({ route: 'pages/needs/needs' }), questions, form: empty(), profile: null, entries: [], topics: [], topicsLoading: true, topicsError: false, hotwords: [], hotwordsLoading: true, hotwordsError: false, thoughtItems: [], thoughtIndex: 0, keywordsLoading: true, keywordsError: false, holdingThought: false, editing: false, showProfile: false, showEntries: false, loading: true, error: '', content: '', saving: false, promptHint: '', inspirationIndex: 0, inspirationText: inspiration[0] },
   onLoad() { theme.syncPageTheme(this); this.load(); },
   onShow() { theme.syncPageTheme(this); this.startInspiration(); },
   onHide() { this.stopInspiration(); },
-  onUnload() { this.stopInspiration(); },
+  onUnload() { this.stopInspiration(); clearTimeout(this._thoughtBurstTimer); },
   startInspiration() {
     this.stopInspiration();
     if (this._inputFocused || this.data.content || this.data.promptHint) return;
@@ -52,11 +55,71 @@ Page({
     } catch (e) { this.setData({ error: e.message || '加载失败，请重试' }); }
     finally { this.setData({ loading: false }); }
   },
-  async loadCommunityKeywords() { try { const r = await api.getNeedKeywords(); this.setData({communityKeywords: r.items || []}); } catch (e) { this.setData({communityKeywords: []}); } },
-  async clickCommunityKeyword(e) { const id=e.currentTarget.dataset.id; if (e.currentTarget.dataset.clicked || this._supporting) return; this._supporting = true; try { await api.clickNeedKeyword(id); await this.loadCommunityKeywords(); wx.showToast({title:'已赞同',icon:'none'}); } catch (err) { wx.showToast({title: err.message || '操作失败', icon: 'none'}); } finally { this._supporting = false; } },
+  onThoughtChange(e) { this.setData({ thoughtIndex: e.detail.current }); },
+  holdThought() { this.setData({ holdingThought: true }); },
+  releaseThought() { this.setData({ holdingThought: false }); },
+  async loadCommunityKeywords() {
+    const request = this._keywordRequest = (this._keywordRequest || 0) + 1;
+    this.setData({ keywordsLoading: true, keywordsError: false });
+    try {
+      const result = await api.getNeedKeywords();
+      if (request !== this._keywordRequest) return;
+      const items = (result.items || []).filter(item => item && item.id != null && item.label);
+      this.setData({ thoughtItems: items, thoughtDuration: Math.max(12, items.length * 4), thoughtIndex: Math.min(this.data.thoughtIndex, Math.max(0, items.length - 1)) });
+    } catch (error) {
+      if (request === this._keywordRequest) this.setData({ keywordsError: true });
+    } finally {
+      if (request === this._keywordRequest) this.setData({ keywordsLoading: false });
+    }
+  },
+  playThoughtBurst(e, word) {
+    clearTimeout(this._thoughtBurstTimer);
+    const touch = (e.changedTouches && e.changedTouches[0]) || {};
+    const detail = e.detail || {};
+    const info = wx.getSystemInfoSync();
+    const x = Math.max(48, Math.min(info.windowWidth - 48, Number(touch.clientX || detail.x) || info.windowWidth / 2));
+    const y = Math.max(70, Math.min(info.windowHeight - 60, Number(touch.clientY || detail.y) || info.windowHeight / 2));
+    this.setData({ thoughtBurst: false }, () => {
+      this.setData({ thoughtBurst: true, thoughtBurstWord: word, thoughtBurstStyle: `left:${x}px;top:${y}px;` });
+      this._thoughtBurstTimer = setTimeout(() => this.setData({ thoughtBurst: false }), 950);
+    });
+  },
+  async clickCommunityKeyword(e) {
+    const id = e.currentTarget.dataset.id;
+    const item = this.data.thoughtItems.find(entry => String(entry.id) === String(id));
+    if (!item || this._supporting) return;
+    const now = Date.now();
+    if (this._lastThoughtVoteAt && now - this._lastThoughtVoteAt < 650) return;
+    this._lastThoughtVoteAt = now;
+    this._supporting = true;
+    this._keywordRequest = (this._keywordRequest || 0) + 1;
+    this.setData({ supportingThoughtId: id });
+    try {
+      const liked = !item.clicked;
+      const result = liked ? await api.clickNeedKeyword(id) : await api.unlikeNeedKeyword(id);
+      const delta = liked ? (result.added ? 1 : 0) : (result.removed ? -1 : 0);
+      const items = this.data.thoughtItems.map(entry => String(entry.id) === String(id) ? { ...entry, clicked: liked, heat: Math.max(0, Number(entry.heat || 0) + delta) } : entry);
+      this.setData({ thoughtItems: items });
+      this.playThoughtBurst(e, liked ? 'HEY!' : 'NO!');
+      await this.loadCommunityKeywords();
+    } catch (err) {
+      wx.showToast({ title: err.message || '操作失败', icon: 'none' });
+      await this.loadCommunityKeywords();
+    } finally {
+      this._supporting = false;
+      this.setData({ supportingThoughtId: '' });
+    }
+  },
   async loadHotwords() {
-    try { const result = await api.getNeedHotwords(); this.setData({ hotwords: Array.isArray(result.items) ? result.items : [] }); }
-    catch (e) { this.setData({ hotwords: [{label:'想搞钱',prompt:'想找副业、交流经验，还是认识一起做事的伙伴？'},{label:'想认识人',prompt:'想认识什么样的人？希望通过什么方式认识？'},{label:'想旅行',prompt:'想去哪里？希望和什么样的人一起出发？'},{label:'想找对象',prompt:'期待怎样的相遇？想参加什么样的交友活动？'},{label:'想聊天',prompt:'最近想聊什么？期待怎样的陪伴？'},{label:'想心理咨询',prompt:'你希望获得什么样的心理支持？'},{label:'呼叫塔罗老师',prompt:'你希望了解哪方面的塔罗服务？'}] }); }
+    this.setData({ hotwordsLoading: true, hotwordsError: false });
+    try {
+      const result = await api.getNeedHotwords();
+      this.setData({ hotwords: Array.isArray(result.items) ? result.items.filter(item => item && item.label) : [] });
+    } catch (e) {
+      this.setData({ hotwords: [], hotwordsError: true });
+    } finally {
+      this.setData({ hotwordsLoading: false });
+    }
   },
   async loadTopics() {
     this.setData({ topicsLoading: true, topicsError: false });
@@ -69,7 +132,20 @@ Page({
   toggleProfile() { this.setData({ showProfile: !this.data.showProfile }); },
   toggleEntries() { this.setData({ showEntries: !this.data.showEntries }); },
   cancelEdit() { this.setData({ form: this.data.profile ? fromProfile(this.data.profile.answers ? this.data.profile : { answers: payload(this.data.profile, '').answers, contact_wechat: this.data.profile.wechat, contact_phone: this.data.profile.phone }) : empty(), editing: false }); },
-  choosePrompt(e) { const label = e.currentTarget.dataset.label || ''; if (!label) return; this.stopInspiration(); this.setData({ content: label, promptHint: e.currentTarget.dataset.prompt, selectedKeyword: label }); },
+  choosePrompt(e) {
+    const label = e.currentTarget.dataset.label || '';
+    if (!label) return;
+    const previous = this.data.selectedKeyword;
+    if (previous === label) {
+      const content = this.data.content === label ? '' : this.data.content;
+      this.setData({ content, promptHint: '', selectedKeyword: '' });
+      if (!content) this.startInspiration();
+      return;
+    }
+    this.stopInspiration();
+    const content = !this.data.content || this.data.content === previous ? label : this.data.content;
+    this.setData({ content, promptHint: e.currentTarget.dataset.prompt || '', selectedKeyword: label });
+  },
   toggle(e) {
     const { key, value, single } = e.currentTarget.dataset;
     const form = Object.assign({}, this.data.form);
@@ -78,7 +154,12 @@ Page({
     this.setData({ form });
   },
   input(e) { this.setData({ ['form.' + e.currentTarget.dataset.key]: e.detail.value }); },
-  inputContent(e) { this.setData({ content: e.detail.value }); if (e.detail.value) this.stopInspiration(); },
+  inputContent(e) {
+    const content = e.detail.value;
+    const patch = { content };
+    this.setData(patch);
+    if (content) this.stopInspiration();
+  },
   async save() {
     if (this.data.saving) return;
     const f = this.data.form;
@@ -95,11 +176,12 @@ Page({
     if (this.data.saving) return;
     const content = this.data.content.trim();
     if (!content) return wx.showToast({ title: '请填写你的想法', icon: 'none' });
-    const isSelectedKeywordOnly = !!this.data.selectedKeyword && content === this.data.selectedKeyword && this.data.hotwords.some(item => item.label === content);
+    const selectedKeyword = this.data.selectedKeyword || '';
+    const isSelectedKeywordOnly = !!selectedKeyword && selectedKeyword === content && this.data.hotwords.some(item => item.label === content);
     const validation = isSelectedKeywordOnly ? '' : validateContent(content);
     if (validation) return wx.showToast({ title: validation, icon: 'none' });
     this.setData({ saving: true });
-    try { await api.createNeedsEntry(content, this.data.selectedKeyword || ''); this.setData({ content: '', promptHint: '', selectedKeyword: '' }); this.startInspiration(); wx.showToast({ title: '煤球后台已收到', icon: 'none' }); this.loadCommunityKeywords(); }
+    try { await api.createNeedsEntry(content, selectedKeyword); this.setData({ content: '', promptHint: '', selectedKeyword: '' }); this.startInspiration(); wx.showToast({ title: '煤球后台已收到', icon: 'none' }); this.loadCommunityKeywords(); }
     catch (e) { wx.showToast({ title: e.message || '提交失败', icon: 'none' }); }
     finally { this.setData({ saving: false }); }
   }

@@ -1,168 +1,77 @@
-/**
- * 周五匹配周期与 weekKey 解析 — 严格业务逻辑测试
- * 运行：node scripts/test-tuesday-match-schedule.mjs
- *
- * 周期（weekKey = 结果公布周五）：
- * - 周五 9:00 – 周六 9:00：结果 + 24h 处理
- * - 周六 14:00 – 周六 16:00：见面
- * - 周六 17:00 – 下周四 22:00：报名
- * - 下周四 23:00 – 下周五 9:00：计算
- */
-import { createRequire } from "module";
-
+/** 煤球派对现行周期与北京时间边界测试。 */
+import { createRequire } from 'module';
+import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
-const schedule = require("../heartpick-backend/tuesday-match-schedule.js");
-const dd = require("../heartpick-backend/date-drop-match.js");
-
-/** 2026-07-10 为周五 */
-const RESULT_FRI = "2026-07-10";
-
-function bj(y, m, d, h, min = 0) {
-  return new Date(
-    `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:00+08:00`
-  );
-}
-
-function assert(cond, msg) {
-  if (!cond) throw new Error(msg);
-}
-
+const schedule = require('../heartpick-backend/tuesday-match-schedule.js');
+const dd = require('../heartpick-backend/date-drop-match.js');
+const at = (s) => new Date(`2026-07-${s}:00+08:00`);
+const key = '2026-07-07';
 let passed = 0;
-let failed = 0;
-
-async function run(name, fn) {
-  console.log(`\n${name}`);
-  try {
-    await fn();
-    console.log(`  ✓ ${name}`);
-    passed += 1;
-  } catch (e) {
-    console.error(`  ✗ ${name}`);
-    console.error(`    ${e.message}`);
-    failed += 1;
-  }
+async function test(name, fn) {
+  try { await fn(); passed++; console.log(`✓ ${name}`); }
+  catch (err) { console.error(`✗ ${name}: ${err.message}`); process.exitCode = 1; }
 }
-
-console.log("周五匹配业务逻辑测试（北京时间）");
-console.log(`RELAXED = ${schedule.TUESDAY_MATCH_TIME_LIMIT_RELAXED}`);
-
-await run("周六 10:00 尚未开放报名（17:00 起）", () => {
-  const now = bj(2026, 7, 4, 10);
-  assert(dd.getWeekKey(now) === "2026-07-03", "calendar weekKey 仍为 7/3");
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.canEnroll === false, "canEnroll false before 17:00");
-  assert(phase.phase === "idle", "idle before enroll");
+if (schedule.TUESDAY_MATCH_TIME_LIMIT_RELAXED) throw new Error('请关闭时间限制放宽开关后运行');
+await test('报名开始前及开始边界', () => {
+  assert.equal(schedule.getWeekPhase(key, at('03T20:59')).phase, 'idle');
+  assert.equal(schedule.getWeekPhase(key, at('03T21:00')).phase, 'registration');
+  assert.equal(dd.resolveEnrollmentWeekKey(at('03T21:00')), key);
+  assert.equal(dd.resolveMemberStatusWeekKey(at('03T21:00')), key);
 });
-
-await run("周六 18:00 报名目标周应为 7/10", () => {
-  const now = bj(2026, 7, 4, 18);
-  assert(dd.resolveEnrollmentWeekKey(now) === RESULT_FRI, "enrollment weekKey");
-  assert(dd.resolveMemberStatusWeekKey(now) === RESULT_FRI, "status weekKey");
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.canEnroll === true, "canEnroll");
-  assert(phase.canRunMatch === false, "canRunMatch");
-  assert(phase.canViewResults === false, "canViewResults");
+await test('报名结束边界与计算前空档', () => {
+  assert.equal(schedule.getWeekPhase(key, at('06T21:59')).canEnroll, true);
+  assert.equal(schedule.getWeekPhase(key, at('06T22:00')).phase, 'idle');
+  assert.equal(dd.resolveComputeWeekKey(at('06T22:59')), null);
 });
-
-await run("周四 22:30 报名已截止、计算未开始（间隙）", () => {
-  const now = bj(2026, 7, 9, 22, 30);
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.phase === "idle", "idle gap 22:00-23:00");
-  assert(phase.canEnroll === false, "canEnroll");
-  assert(dd.resolveComputeWeekKey(now) === null, "no compute yet");
+await test('计算开始和结束边界', () => {
+  assert.equal(dd.resolveComputeWeekKey(at('06T23:00')), key);
+  assert.equal(schedule.getWeekPhase(key, at('07T07:59')).phase, 'compute');
+  assert.equal(schedule.getWeekPhase(key, at('07T08:00')).phase, 'idle');
+  assert.equal(dd.resolveMemberStatusWeekKey(at('07T08:00')), key);
 });
-
-await run("周四 23:30 处于 7/10 计算期", () => {
-  const now = bj(2026, 7, 9, 23, 30);
-  assert(dd.getWeekKey(now) === "2026-07-03", "calendar weekKey");
-  assert(dd.resolveMemberStatusWeekKey(now) === RESULT_FRI, "status weekKey");
-  assert(dd.resolveComputeWeekKey(now) === RESULT_FRI, "compute weekKey");
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.phase === "compute", "phase");
-  assert(phase.canEnroll === false, "canEnroll");
+await test('结果与确认窗口边界', () => {
+  assert.equal(schedule.getWeekPhase(key, at('07T08:59')).canViewResults, false);
+  assert.equal(schedule.getWeekPhase(key, at('07T09:00')).phase, 'results');
+  assert.equal(schedule.getWeekPhase(key, at('08T08:59')).canViewResults, true);
+  assert.equal(schedule.getWeekPhase(key, at('08T09:00')).canViewResults, false);
+  assert.equal(dd.resolveMemberStatusWeekKey(at('07T10:00')), key);
 });
-
-await run("周五 10:00 处于 7/10 结果期", () => {
-  const now = bj(2026, 7, 10, 10);
-  assert(dd.resolveMemberStatusWeekKey(now) === RESULT_FRI, "status weekKey");
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.phase === "results", "phase");
-  assert(phase.canViewResults === true, "canViewResults");
-  assert(phase.canEnroll === false, "canEnroll");
+await test('确认期限限制在周三 9:00', () => {
+  const created = at('07T09:05').toISOString();
+  assert.equal(schedule.getConsentDeadlineMs(created, key), at('08T09:00').getTime());
+  assert.equal(schedule.isConsentPastDeadline(created, key, at('08T09:00')), true);
 });
-
-await run("周六 15:00 处于见面时段", () => {
-  const now = bj(2026, 7, 11, 15);
-  const phase = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(phase.phase === "meeting", "meeting phase");
-  const feedback = schedule.canSubmitDateFeedback(RESULT_FRI, now);
-  assert(feedback.allowed === false, "feedback after meeting");
+await test('见面与反馈开放边界', () => {
+  assert.equal(schedule.getWeekPhase(key, at('10T17:59')).phase, 'idle');
+  assert.equal(schedule.getWeekPhase(key, at('10T18:00')).phase, 'meeting');
+  assert.equal(schedule.canSubmitDateFeedback(key, at('10T19:59')).allowed, false);
+  assert.equal(schedule.getWeekPhase(key, at('10T20:00')).phase, 'idle');
+  assert.equal(schedule.canSubmitDateFeedback(key, at('10T20:00')).allowed, true);
 });
-
-await run("周六 17:30（7/11）进入下一期报名，目标周 7/17", () => {
-  const now = bj(2026, 7, 11, 17, 30);
-  assert(dd.resolveEnrollmentWeekKey(now) === "2026-07-17", "next enrollment week");
-  const prev = schedule.getWeekPhase(RESULT_FRI, now);
-  assert(prev.phase === "idle", "7/10 closed");
+await test('下期报名开始时切换状态周', () => {
+  assert.equal(dd.resolveMemberStatusWeekKey(at('10T20:59')), key);
+  assert.equal(dd.resolveEnrollmentWeekKey(at('10T21:00')), '2026-07-14');
+  assert.equal(dd.resolveMemberStatusWeekKey(at('10T21:00')), '2026-07-14');
+  assert.equal(dd.resolveDefaultWeekKey(at('10T21:00')), '2026-07-14');
 });
-
-await run("7/3 周在 7/4 18:00 不可报名，ensureAutoEnrollments 应跳过", async () => {
-  const now = bj(2026, 7, 4, 18);
-  const out = await dd.ensureAutoEnrollments("2026-07-03", now);
-  assert(out?.skipped === true, "skipped wrong week");
-  assert(out?.phase !== "registration", "not registration phase");
+await test('非本期报名时段跳过自动报名', async () => {
+  const out = await dd.ensureAutoEnrollments('2026-06-30', at('03T21:00'));
+  assert.equal(out.skipped, true);
 });
-
-await run("管理后台默认 weekKey 应为 7/10（报名时段内）", () => {
-  const now = bj(2026, 7, 4, 18);
-  assert(dd.resolveDefaultWeekKey(now) === RESULT_FRI, "default admin weekKey");
-  assert(dd.resolveDefaultWeekKey(now) !== dd.getWeekKey(now), "must differ from calendar");
+await test('自动报名生效周及手动取消', () => {
+  assert.equal(dd.resolveAutoEnrollEffectiveWeekKey(at('03T21:00')), '2026-07-14');
+  assert.equal(dd.resolveAutoEnrollEffectiveWeekKey(at('07T10:00')), '2026-07-14');
+  const member = { meta: { tuesdayMatchAutoEnroll: true, tuesdayMatchAutoEnrollFromWeekKey: '2026-07-14' } };
+  assert.equal(dd.canAutoEnrollMemberForWeek(member, key), false);
+  assert.equal(dd.canAutoEnrollMemberForWeek(member, '2026-07-14'), true);
+  member.meta.tuesdayMatchManualCancelWeekKey = '2026-07-14';
+  assert.equal(dd.canAutoEnrollMemberForWeek(member, '2026-07-14'), false);
 });
-
-await run("24h 同意截止不超过周六 9:00", () => {
-  const created = bj(2026, 7, 10, 9, 5).toISOString();
-  const deadline = schedule.getConsentDeadlineMs(created, RESULT_FRI);
-  const resultsEnd = schedule.getWeekSchedule(RESULT_FRI).resultsEnd;
-  assert(deadline <= resultsEnd, "deadline capped at Sat 9:00");
-  assert(schedule.isConsentPastDeadline(created, RESULT_FRI, bj(2026, 7, 11, 9, 1)), "past Sat 9");
+await test('周五兼容日期归一化与小程序时间快照', () => {
+  assert.equal(schedule.normalizeWeekKeyToTuesday('2026-07-10'), key);
+  const payload = schedule.buildSchedulePayload(key);
+  assert.deepEqual(payload.registration, { start: '2026-07-03 21:00', end: '2026-07-06 22:00' });
+  assert.deepEqual(payload.meeting, { start: '2026-07-10 18:00', end: '2026-07-10 20:00' });
+  assert.deepEqual(payload.confirm, payload.results);
 });
-
-await run("派对反馈周六 16:00 后开放", () => {
-  const before = schedule.canSubmitDateFeedback(RESULT_FRI, bj(2026, 7, 11, 15, 59));
-  const after = schedule.canSubmitDateFeedback(RESULT_FRI, bj(2026, 7, 11, 16, 0));
-  assert(before.allowed === false, "before meeting end");
-  assert(after.allowed === true, "after meeting end");
-});
-
-await run("报名时段内开启自动报名 → 生效周为下一期", () => {
-  const now = bj(2026, 7, 4, 18);
-  assert(dd.resolveAutoEnrollEffectiveWeekKey(now) === "2026-07-17", "skip current 7/10 reg");
-});
-
-await run("结果公布期开启自动报名 → 生效周为 upcoming 报名周", () => {
-  const now = bj(2026, 7, 10, 10);
-  assert(dd.resolveEnrollmentWeekKey(now) === "2026-07-17", "upcoming enroll week");
-  assert(dd.resolveAutoEnrollEffectiveWeekKey(now) === "2026-07-17", "effective from 7/17 reg");
-});
-
-await run("canAutoEnrollMemberForWeek 尊重生效周与手动取消", () => {
-  const member = {
-    memberId: "M1",
-    meta: {
-      tuesdayMatchAutoEnroll: true,
-      tuesdayMatchAutoEnrollFromWeekKey: "2026-07-17",
-    },
-  };
-  assert(!dd.canAutoEnrollMemberForWeek(member, "2026-07-10"), "skip before effective");
-  assert(dd.canAutoEnrollMemberForWeek(member, "2026-07-17"), "allow at effective week");
-  member.meta.tuesdayMatchManualCancelWeekKey = "2026-07-17";
-  assert(!dd.canAutoEnrollMemberForWeek(member, "2026-07-17"), "skip manual cancel week");
-});
-
-
-console.log(`\n${"=".repeat(40)}`);
-console.log(`通过 ${passed} / ${passed + failed}`);
-if (failed > 0) {
-  process.exit(1);
-}
-console.log("全部通过");
+console.log(`通过 ${passed} / 10`);

@@ -2,6 +2,7 @@
 <view class="my-activities-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-top-fixed">
     <view class="page-header" style="{{navStyle}}">
+      <view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view>
       <text class="page-header-title">我的活动</text>
     </view>
   </view>

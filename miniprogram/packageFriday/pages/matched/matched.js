@@ -1,6 +1,7 @@
 const theme = require("../../../utils/theme");
 
 Page({
+  goBack() { wx.navigateBack({ fail: () => wx.switchTab({ url: "/pages/home/home" }) }); },
   data: {
     pageStyle: theme.toPageStyle(theme.getThemeColor()),
     match: null,

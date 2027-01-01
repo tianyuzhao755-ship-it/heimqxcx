@@ -1,6 +1,7 @@
 <page-meta page-style="{{pageStyle}}" />
 <view class="select-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-header select-nav" style="{{navStyle}}">
+      <view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view>
 
     <text class="page-header-title text-accent">煤球伙伴</text>
   </view>
@@ -85,7 +86,7 @@
       <view
         class="btn-primary {{entryBusy ? 'disabled' : ''}}"
         bindtap="onConfirmEventId"
-      >{{entryBusy ? '校验中…' : '进入选伙伴'}}</view>
+      >{{entryBusy ? '校验中…' : '进入'}}</view>
     </view>
 
     <view class="gate-tips">

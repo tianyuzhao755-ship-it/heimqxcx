@@ -21,6 +21,15 @@ async function waitForDb(maxAttempts = 30) {
 
 async function initSchema() {
   await query(`
+    CREATE TABLE IF NOT EXISTS activity_ideas (
+      id SERIAL PRIMARY KEY, member_id TEXT NOT NULL, author_name TEXT NOT NULL,
+      content TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    ALTER TABLE activity_ideas ADD COLUMN IF NOT EXISTS show_on_home BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE TABLE IF NOT EXISTS activity_idea_likes (
+      idea_id INTEGER NOT NULL REFERENCES activity_ideas(id) ON DELETE CASCADE,
+      member_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (idea_id, member_id)
+    );
     CREATE TABLE IF NOT EXISTS member_config (
       id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
       membership_days INTEGER NOT NULL DEFAULT 90,
@@ -3601,6 +3610,47 @@ async function listSocialActivityRegistrationsByPhone(phone) {
   }));
 }
 
+/**
+ * 「认识的人」：我参加过的活动里出现过的其他参与者（按会员去重，不含自己）。
+ * 与「参与活动」用同一批报名记录（registered / pending_payment），
+ * 与旧版煤球资料接口 fetchStatsForUser 的口径一致。
+ */
+async function countOtherParticipantsForMember(memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return 0;
+  const { rows } = await query(
+    `WITH my_activities AS (
+       SELECT DISTINCT activity_id
+         FROM social_activity_registrations
+        WHERE member_id = $1 AND status IN ('registered', 'pending_payment')
+     )
+     SELECT COUNT(DISTINCT r.member_id)::int AS n
+       FROM social_activity_registrations r
+       JOIN my_activities a ON a.activity_id = r.activity_id
+      WHERE r.member_id IS NOT NULL AND r.member_id <> $1`,
+    [id]
+  );
+  return Number(rows[0]?.n || 0);
+}
+
+/**
+ * 「煤球派对」：报名过并且匹配成功的期数（按周去重）。
+ * 报名表 + 结果表取交集 → 只要报名后匹配成功就算参与。
+ */
+async function countMatchedTuesdayWeeks(memberId) {
+  const id = String(memberId || '').trim();
+  if (!id) return 0;
+  const { rows } = await query(
+    `SELECT COUNT(DISTINCT r.week_key)::int AS n
+       FROM tuesday_match_results r
+       JOIN tuesday_match_enrollments e
+         ON e.week_key = r.week_key AND e.member_id = $1
+      WHERE r.member_a_id = $1 OR r.member_b_id = $1`,
+    [id]
+  );
+  return Number(rows[0]?.n || 0);
+}
+
 async function insertMemberChatInsight(row) {
   const {
     memberId,
@@ -4249,6 +4299,8 @@ module.exports = {
   listSocialActivitiesByCreatorMemberId,
   listSocialActivityRegistrationsByPhone,
   countSocialActivityRegistrations,
+  countOtherParticipantsForMember,
+  countMatchedTuesdayWeeks,
   ensureSocialRegistrationColumns,
   countRegistrationsByGroup,
   listRegistrationMembersByGroup,

@@ -1,4 +1,5 @@
 const api = require("../../utils/api");
+const memberAccess = require("../../utils/member-access");
 const theme = require("../../utils/theme");
 const coalAvatars = require("../../utils/coal-avatars");
 const nav = require("../../utils/nav");
@@ -14,6 +15,8 @@ const authPending = require("../../utils/auth-pending");
 const { isAssessmentCompleted, mapAssessmentResult } = require("../../utils/quiz");
 const { computeMemberActivityStats } = require("../../utils/social-activity");
 const coalGrowth = require("../../utils/coal-growth");
+const taiyuanCheckins = require("../../utils/taiyuan-checkins");
+const taiyuanAlbum = require("../../utils/taiyuan-album");
 
 const AUTH_SHEET_MS = 340;
 const LOGOUT_SHEET_MS = 340;
@@ -122,6 +125,7 @@ function avatarFrameStyle(color) {
 
 Page({
   data: {
+    profileAccessGranted: false,
     name: "嘿！煤球君",
     memberNo: "",
     city: "成都",
@@ -141,11 +145,14 @@ Page({
     quizBadge: "去测测",
     quizCompleted: false,
     stats: { eventsJoined: 0, peopleMet: 0, matchesSuccess: 0 },
+    checkinCount: "—",
+    hasNewCheckins: false,
     navStyle: "",
     themeSlides: buildThemeSlides(),
     carouselIndex: carouselIndexFromReal(currentThemeIndex(INITIAL_COLOR)),
     carouselTranslate: 0,
     carouselAnim: false,
+    coverHintDismissed: false,
     swipeBubbleVisible: false,
     swipeBubbleText: "",
     swipeBubbleAnim: "",
@@ -175,6 +182,20 @@ Page({
     theme.syncPageTheme(this);
     this._slideWidthPx = 0;
     this._carouselDragPx = 0;
+    this._unsubscribeAvatarTheme = theme.subscribe(() => {
+      if (this._applyingAvatarTheme) return;
+      const color = theme.getThemeColor();
+      const burn = getBurnTheme(color);
+      this.clearCarouselLoopTimer();
+      this.syncCarouselToTheme(color, false);
+      this.setData({
+        colorPresets: buildColorPresets(color),
+        avatarFrameStyle: avatarFrameStyle(color),
+        frameBurnStyle: coalAvatars.frameBurnStyle(color),
+        frameBurnId: burn.id,
+        frameBurnAnim: burn.anim
+      });
+    });
   },
 
   onReady() {
@@ -184,6 +205,8 @@ Page({
   },
 
   onHide() {
+    this._profileAccessGeneration = (this._profileAccessGeneration || 0) + 1;
+    this.setData({ profileAccessGranted: false });
     this.clearSwipeBubbleTimer();
     this.clearLongPressTimer();
     this.clearPressFeedbackTimer();
@@ -200,6 +223,7 @@ Page({
   },
 
   onUnload() {
+    if (this._unsubscribeAvatarTheme) this._unsubscribeAvatarTheme();
     this.clearSwipeBubbleTimer();
     this.clearCarouselLoopTimer();
     this.clearLongPressTimer();
@@ -311,7 +335,8 @@ Page({
     if (!preset) return;
     const next = theme.normalizeColor(preset.color);
     const burn = getBurnTheme(next);
-    theme.applyTheme(next);
+    this._applyingAvatarTheme = true;
+    try { theme.applyTheme(next); } finally { this._applyingAvatarTheme = false; }
     this.setData({
       customColor: next,
       pageStyle: theme.toPageStyle(next),
@@ -353,7 +378,14 @@ Page({
 
     const nextColor = theme.normalizeColor(preset.color);
     const burn = getBurnTheme(nextColor);
-    theme.applyTheme(nextColor);
+    this._applyingAvatarTheme = true;
+    try { theme.applyTheme(nextColor); } finally { this._applyingAvatarTheme = false; }
+    // Keep the current tab instance in step with the exact carousel slide.
+    // Other cached tab instances continue to receive the shared theme broadcast.
+    try {
+      const tabBar = typeof this.getTabBar === "function" && this.getTabBar();
+      if (tabBar && typeof tabBar.setData === "function") tabBar.setData({ coalMain: preset.image });
+    } catch (e) {}
     this.setData({
       carouselIndex: index,
       carouselAnim: !!animate,
@@ -431,6 +463,25 @@ Page({
   },
 
   onShow() {
+    const generation = this._profileAccessGeneration = (this._profileAccessGeneration || 0) + 1;
+    this.setData({ profileAccessGranted: false });
+    memberAccess.ensureWritable().then(() => {
+      if (generation !== this._profileAccessGeneration) return;
+      this.setData({ profileAccessGranted: true });
+      this.showAllowedProfile();
+    }).catch(err => {
+      if (generation !== this._profileAccessGeneration) return;
+      if (err && err.code === "MEMBER_DISABLED") {
+        wx.switchTab({ url: "/pages/home/home", success: () => wx.showToast({ title: err.message || "账号已禁用，请联系管理员", icon: "none" }) });
+        return;
+      }
+      // 账号校验暂不可用时允许打开只读页面，以便恢复登录；写操作仍独立校验。
+      this.setData({ profileAccessGranted: true });
+      this.showAllowedProfile();
+    });
+  },
+
+  showAllowedProfile() {
     const color = theme.syncPageTheme(this);
     const real = theme.getCoalThemeIndex();
     const glowId = glowEffects.getGlowEffectId();
@@ -449,6 +500,7 @@ Page({
       glowEffects: glowEffects.buildGlowEffectList(glowId)
     });
     this.syncCarouselTranslate(false);
+    this.measureSlideWidth(() => this.syncCarouselToTheme(theme.getThemeColor(), false));
     nav.syncNavBar(this);
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
@@ -457,6 +509,7 @@ Page({
       .finally(() => {
         this.syncCoalGrowth();
         this.tryAutoOpenBindSheet();
+        this.loadCheckinCount();
       });
     this.loadActivityStats();
     this.scheduleSwipeBubble();
@@ -612,7 +665,11 @@ Page({
   loadUser() {
     const seq = (this._loadSeq = (this._loadSeq || 0) + 1);
     const cached = memberCache.getMember();
-    const hasCache = !!(cached && cached.memberId);
+    const activeId = session.getMemberId();
+    const activePhone = session.normalizePhone(session.getPhone());
+    const cachedPhone = session.normalizePhone(cached && cached.profile && cached.profile.phone);
+    const hasCache = !!(cached && cached.memberId && (!activeId || cached.memberId === activeId) &&
+      (!activePhone || !cachedPhone || activePhone === cachedPhone));
 
     if (hasCache) {
       this.applyMemberData(cached);
@@ -621,10 +678,6 @@ Page({
       return Promise.resolve();
     } else {
       this.setData({ loadingProfile: true });
-    }
-
-    if (hasCache && !memberCache.isStale()) {
-      return Promise.resolve();
     }
 
     const applyResolved = (resolved) => {
@@ -776,6 +829,7 @@ Page({
       }
     }, 180);
     this._longPressTimer = setTimeout(() => {
+      this.setData({ coverHintDismissed: true });
       this._longPressTriggered = true;
       this._avatarSwiping = false;
       this._carouselDragPx = 0;
@@ -822,6 +876,7 @@ Page({
     const current = this.data.carouselIndex || 0;
 
     if (Math.abs(offset) >= threshold) {
+      this.setData({ coverHintDismissed: true });
       const next = offset > 0 ? current - 1 : current + 1;
       this.goToCarouselIndex(next, true);
       return;
@@ -894,7 +949,9 @@ Page({
   onAuthSuccess(e) {
     const member = e.detail && e.detail.member;
     if (!member) return;
+    this._loadSeq = (this._loadSeq || 0) + 1;
     this.applyMemberData(member);
+    Promise.resolve(this.loadUser()).finally(() => this.loadCheckinCount());
     this.loadActivityStats(true);
     authState.syncGlobalAuth(getApp());
     this.closeAuthSheet();
@@ -1020,6 +1077,7 @@ Page({
   },
 
   goProfileEdit() {
+    if (!this.requireLogin()) return;
     wx.navigateTo({
       url: "/pages/profile-edit/profile-edit",
       fail: () => {
@@ -1035,43 +1093,66 @@ Page({
       return Promise.resolve();
     }
 
-    const socialPromise = api
+    // 统计统一由后端 /api/social-activities/mine 返回，与「我的活动」列表同一口径：
+    //   参与活动 = 已报名且非自己发起的活动数
+    //   认识的人 = 参加过的活动里其他参与者（按会员去重，不含自己）
+    //   煤球派对 = 报名过且匹配成功的期数（按周去重）
+    return api
       .getMySocialActivities()
       .then((data) => {
         const stats = data.stats || computeMemberActivityStats(data.joined || []);
-        return {
-          eventsJoined: stats.eventsJoined || 0,
-          peopleMet: stats.peopleMet || 0
-        };
-      })
-      .catch(() => null);
-
-    const fridayPromise = api
-      .getUser()
-      .then((user) => {
-        const n = user && user.stats && Number(user.stats.matchesSuccess);
-        return Number.isFinite(n) ? n : null;
-      })
-      .catch(() => null);
-
-    return Promise.all([socialPromise, fridayPromise])
-      .then(([social, fridayCount]) => {
-        const next = {
-          ...this.data.stats,
-          matchesSuccess:
-            fridayCount != null ? fridayCount : this.data.stats.matchesSuccess || 0
-        };
-        if (social) {
-          next.eventsJoined = social.eventsJoined;
-          next.peopleMet = social.peopleMet;
-        }
         this._lastStatsLoad = Date.now();
-        this.setData({ stats: next });
+        this.setData({
+          stats: {
+            eventsJoined: Number(stats.eventsJoined) || 0,
+            peopleMet: Number(stats.peopleMet) || 0,
+            matchesSuccess: Number(stats.matchesSuccess) || 0
+          }
+        });
       })
       .catch(() => {});
   },
 
+  loadCheckinCount() {
+    const generation = (this._checkinGeneration || 0) + 1;
+    this._checkinGeneration = generation;
+    const identity = session.getJwt() || session.getMemberToken();
+    this.setData({ checkinCount: "—", hasNewCheckins: false, displayStamps: [] });
+    if (!session.hasWechatLogin()) return;
+    api.getTaiyuanGuide()
+      .then((guide) => {
+        if (!guide || !Array.isArray(guide.guidePlaces)) throw new Error("指南数据格式有误");
+        return Promise.all(guide.guidePlaces.map((place) =>
+          api.getTaiyuanCheckIn(place.id).then((result) => result.checked ? place.id : null)
+        ));
+      })
+      .then((results) => {
+        if (generation !== this._checkinGeneration || identity !== (session.getJwt() || session.getMemberToken())) return;
+        const ids = results.filter(Boolean);
+        const seen = taiyuanCheckins.getSeen();
+        const local = taiyuanAlbum.getAll();
+        const displayStamps = ["fenhe", "botanic", "lake"]
+          .filter(id => ids.includes(id) || local[id])
+          .map(id => local[id] && local[id].gold ? "gold" : id);
+        this.setData({ displayStamps, checkinCount: ids.length, hasNewCheckins: ids.some((id) => !seen.includes(id)) });
+      })
+      .catch((err) => {
+        if (generation !== this._checkinGeneration || identity !== (session.getJwt() || session.getMemberToken())) return;
+        console.warn("加载打卡数量失败:", err);
+        this.setData({ checkinCount: "—" });
+      });
+  },
+
+  goMyCheckins() {
+    if (!this.requireLogin()) return;
+    wx.navigateTo({
+      url: "/packageGuide/pages/taiyuan/taiyuan?mode=checkins",
+      fail: () => wx.showToast({ title: "暂时无法打开", icon: "none" })
+    });
+  },
+
   goMyActivities() {
+    if (!this.requireLogin()) return;
     wx.navigateTo({
       url: "/pages/my-activities/my-activities",
       fail: () => wx.showToast({ title: "暂时无法打开", icon: "none" })
@@ -1110,7 +1191,14 @@ Page({
   },
 
   goQuiz() {
+    if (!this.requireLogin()) return;
     wx.navigateTo({ url: "/pages/quiz/quiz" });
+  },
+
+  requireLogin() {
+    if (authState.isLoggedIn() && !this.data.needsPhone) return true;
+    this.openAuthSheet();
+    return false;
   },
 
   showVip() {

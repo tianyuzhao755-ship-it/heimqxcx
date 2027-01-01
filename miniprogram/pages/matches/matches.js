@@ -14,6 +14,7 @@ const SCORE_DIMS = [
 ];
 
 Page({
+  goBack() { wx.navigateBack({ fail: () => wx.switchTab({ url: "/pages/home/home" }) }); },
   data: {
     loading: true,
     submitting: false,

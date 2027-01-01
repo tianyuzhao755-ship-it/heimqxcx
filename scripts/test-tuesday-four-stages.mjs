@@ -322,5 +322,19 @@ await run("无后台配置时不出现硬编码的旧时间文案", () => {
   assert(!lines.some((l) => /24h 处理/.test(l)), `仍含旧结果文案: ${lines[1]}`);
 });
 
+await run("未留座卡片使用下期时间而非本期见面日", () => {
+  const nextSchedule = {
+    registration: { start: "2026-12-11 21:00", end: "2026-12-14 22:00" },
+    results: { start: "2026-12-15 09:00", end: "2026-12-16 09:00" }
+  };
+  const data = { ok: true, weekKey: "2026-12-11", phase: "results", enrolled: true,
+    status: "unmatched", schedule: FOUR_STAGE_SCHEDULE, nextSchedule };
+  const card = tuesdayMatch.buildUnmatchedCard(data);
+  assert(card.lines[0].includes("12/11") && card.lines[0].includes("21:00"), card.lines[0]);
+  assert(card.lines[1].includes("12/15") && card.lines[1].includes("09:00"), card.lines[1]);
+  const fallback = tuesdayMatch.buildUnmatchedCard({ ...data, nextSchedule: null });
+  assert(fallback.lines[0].includes("待公布") && fallback.lines[1].includes("待公布"), fallback.lines.join(" / "));
+});
+
 console.log(`\n结果: ${passed}/${passed + failed} 通过`);
 if (failed > 0) process.exit(1);

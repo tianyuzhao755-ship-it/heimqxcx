@@ -2,11 +2,31 @@ const theme = require("../../utils/theme");
 const wechatAuth = require("../../utils/wechat-auth");
 const { DEVTOOLS_USE_LOCAL_API } = require("../../utils/config");
 
+const CONFETTI = Array.from({ length: 32 }, (_, i) => {
+  const angle = (Math.PI * 2 * i) / 32;
+  const horizontal = Math.cos(angle);
+  const vertical = Math.sin(angle);
+  return {
+    id: i,
+    x: 50 + horizontal * 40,
+    y: 50 + vertical * 36,
+    dx: Math.round(horizontal * (65 + (i % 4) * 13)),
+    dy: Math.round(vertical * (68 + (i % 5) * 12)),
+    spin: (i % 2 ? -1 : 1) * (140 + i * 11),
+    delay: (i % 4) * 22,
+    color: ["#e65d46", "#ffce32", "#fff4c7", "#292720", "#f5829a", "#86bda5"][i % 6],
+    shape: ["✦", "✳", "●", "✸", "◆", "★"][i % 6],
+    size: 20 + (i % 4) * 7
+  };
+});
+
 Page({
   data: {
     ...theme.getPageThemeData({ route: "pages/welcome/welcome" }),
     fontLoaded: false,
-    entering: false
+    entering: false,
+    celebrating: false,
+    confetti: CONFETTI
   },
 
   onLoad() {
@@ -25,8 +45,8 @@ Page({
 
   onShow() {
     // 从首页返回欢迎页时恢复可见（进入失败回退）
-    if (this.data.entering) {
-      this.setData({ entering: false });
+    if (this.data.entering || this.data.celebrating) {
+      this.setData({ entering: false, celebrating: false });
     }
     this.syncWelcomeTheme();
   },
@@ -41,18 +61,25 @@ Page({
     this.setData({ fontLoaded: true });
   },
 
+  onUnload() {
+    clearTimeout(this._enterTimer);
+  },
+
   onEnterTap() {
-    if (this.data.entering) return;
-    theme.applyChrome(theme.getUiTheme(), theme.getThemeColor());
-    this.setData({ entering: true });
-    // 始终 switchTab：可正确关闭欢迎页栈，避开首页 page-container 与 navigateBack 冲突导致的空白页
-    wx.switchTab({
-      url: "/pages/home/home",
-      fail: (err) => {
-        console.warn("进入首页失败:", err);
-        this.setData({ entering: false });
-        wx.showToast({ title: "进入失败，请重试", icon: "none" });
-      }
-    });
+    if (this.data.entering || this.data.celebrating) return;
+    this.setData({ celebrating: true });
+    this._enterTimer = setTimeout(() => {
+      theme.applyChrome(theme.getUiTheme(), theme.getThemeColor());
+      this.setData({ entering: true });
+      // 始终 switchTab：关闭欢迎页栈，避免返回时出现空白页。
+      wx.switchTab({
+        url: "/pages/home/home",
+        fail: (err) => {
+          console.warn("进入首页失败:", err);
+          this.setData({ entering: false, celebrating: false });
+          wx.showToast({ title: "进入失败，请重试", icon: "none" });
+        }
+      });
+    }, 1050);
   }
 });

@@ -1,0 +1,47 @@
+<page-meta page-style="{{pageStyle}}" />
+<wxs module="util">function has(a, v) { return a && a.indexOf(v) >= 0; } function display(v) { return getType(v) === 'array' ? v.join('、') : v; } module.exports = { has: has, display: display }; </wxs>
+<view class="page" style="{{pageStyle}}">
+  <view class="hero {{!editing ? 'hero-return' : ''}}">
+    <view class="hero-top"><text>HEI MEI QIU</text><text>LISTENING ROOM / 01</text></view>
+    <view class="hero-orbit"><view class="orbit-inner"><image src="{{coalBallImage}}" mode="aspectFill" /></view><view class="orbit-spark"></view></view>
+    <view class="hero-copy"><view class="eyebrow"><text class="eyebrow-dot"></text> 有事找煤球</view><view class="heading">你说想做什么，<br/>煤球看看怎么一起办。</view><view class="intro">想认识人、找搭子、搞钱，<br/>或任何让你心动的想法，都可以说。</view></view>
+    <view class="hero-foot"><text>YOUR VOICE MATTERS</text><text>告诉煤球 ↓</text></view>
+  </view>
+  <view wx:if="{{loading}}" class="card">正在加载…</view>
+  <view wx:elif="{{error}}" class="card"><text>{{error}}</text><button bindtap="load">重试</button></view>
+  <block wx:else>
+    <view wx:if="{{editing}}" class="card form-card"><view class="section-kicker">YOUR STORY, YOUR WAY</view><view class="section-heading">从你的期待开始</view><view class="section-subtitle">慢慢选择，让煤球更懂你一点</view>
+      <view wx:for="{{questions}}" wx:key="key" wx:for-item="question" wx:for-index="questionIndex" class="question">
+        <view class="question-head"><text class="question-number">0{{questionIndex + 1}}</text><view class="question-copy"><view class="title">{{question.title}}</view><text class="hint">{{question.single ? '请选择一项' : '可多选，按你的心意'}}</text></view></view>
+        <view class="options"><view wx:for="{{question.options}}" wx:key="*this" wx:for-item="option" class="option {{question.single ? (form[question.key] === option ? 'selected' : '') : (util.has(form[question.key], option) ? 'selected' : '')}}" data-key="{{question.key}}" data-value="{{option}}" data-single="{{question.single}}" bindtap="toggle">{{option}}</view></view>
+        <input wx:if="{{question.key === 'wants' && util.has(form.wants, '其他需求')}}" placeholder="补充说明（选填）" value="{{form.otherWants}}" data-key="otherWants" bindinput="input" />
+        <input wx:if="{{question.key === 'formats' && util.has(form.formats, '其他')}}" placeholder="补充说明（选填）" value="{{form.otherFormats}}" data-key="otherFormats" bindinput="input" />
+        <input wx:if="{{question.key === 'times' && util.has(form.times, '其他')}}" placeholder="补充说明（选填）" value="{{form.otherTimes}}" data-key="otherTimes" bindinput="input" />
+      </view>
+      <view wx:if="{{form.intention === '愿意参与活动共创' || form.intention === '愿意担任活动发起人'}}" class="question"><view class="title">联系方式（微信号或手机号至少填一项）</view><input placeholder="微信号" value="{{form.wechat}}" data-key="wechat" bindinput="input" /><input placeholder="手机号" type="number" value="{{form.phone}}" data-key="phone" bindinput="input" /></view>
+      
+      <view class="hint">你的选择会送达煤球后台，用于了解社群需求。</view><button class="primary" loading="{{saving}}" bindtap="save">交给煤球</button><button bindtap="cancelEdit">取消修改</button>
+    </view>
+    <view wx:if="{{!editing}}" class="card community-card unified-card"><view class="section-kicker">TOGETHER WITH YOU</view><view class="section-heading">大家共同的期待</view><view class="section-subtitle">每一个想法，都可能成为下一次相聚。</view><view wx:if="{{communityKeywords.length}}" class="prompt-list"><view wx:for="{{communityKeywords}}" wx:key="id" class="heat-chip {{item.clicked ? 'heat-chip-on' : ''}}" data-id="{{item.id}}" data-clicked="{{item.clicked}}" bindtap="clickCommunityKeyword"><text>{{item.label}}</text><image class="thumb-icon" src="/pages/needs/thumb.svg" mode="aspectFit" /><text class="heat-count">{{item.heat}}{{item.clicked ? ' · 已赞同' : ''}}</text></view></view><view wx:if="{{topicsLoading}}" class="community-empty">正在寻找大家的期待…</view><view wx:elif="{{topicsError}}" class="community-empty" bindtap="loadTopics">暂时无法加载，点击重试</view><view wx:elif="{{!topics.length}}" class="community-empty">共同期待正在收集整理中，你的想法也可以成为开始。</view><scroll-view wx:if="{{topics.length}}" scroll-y class="topics-scroll"><view wx:for="{{topics}}" wx:key="id" class="topic"><view class="topic-head"><text class="topic-phase">{{item.phase}}</text><text class="topic-count">{{item.member_count}} 人表达过相关期待</text></view><view class="topic-title">{{item.title}}</view><view class="topic-description">{{item.description}}</view><view wx:if="{{item.activity}}" class="activity-link" data-id="{{item.activity.activityId}}" bindtap="openActivity">查看活动 · {{item.activity.title}} ›</view></view></scroll-view>
+<view class="notes-section"><view class="section-kicker">TELL COAL BALL</view><view class="section-heading">说说你最近的想法</view><view class="section-subtitle">写下你的期待，煤球会认真收集。</view><view class="prompt-list"><text wx:for="{{hotwords}}" wx:key="label" class="prompt-chip {{selectedKeyword === item.label ? 'prompt-selected' : ''}}" data-prompt="{{item.prompt || item.label}}" data-label="{{item.label}}" bindtap="choosePrompt">{{item.label}}</text></view><view wx:if="{{promptHint}}" class="prompt-hint">{{promptHint}}</view><view class="inspiration-wrap"><textarea placeholder="{{inspirationText}}" placeholder-class="wish-placeholder" value="{{content}}" bindinput="inputContent" bindfocus="onContentFocus" bindblur="onContentBlur" maxlength="5000" /><view wx:if="{{!content && !promptHint}}" class="inspiration-label"><text class="inspiration-dot"></text> 想法灵感 · 随心说</view></view><view class="composer-hint">不必想得太完整，想到什么就说什么</view><button class="primary send-wish" loading="{{saving}}" disabled="{{saving}}" bindtap="submitEntry"><text class="send-wish-copy">告诉煤球</text><text class="send-wish-arrow">→</text></button></view>
+    </view>
+    <view wx:if="{{!profile && !editing}}" class="card profile-invite" bindtap="edit"><view class="section-kicker">YOUR PROFILE</view><view class="profile-toggle-title">补充我的期待档案　›</view><view class="section-subtitle">选填，让煤球更了解你</view></view>
+    <view wx:if="{{profile && !editing}}" class="card profile-card">
+      <view class="profile-toggle" bindtap="toggleProfile"><view><view class="section-kicker">YOUR PROFILE</view><view class="profile-toggle-title">我的期待档案</view></view><text>{{showProfile ? '收起 −' : '查看 +'}}</text></view>
+      <block wx:if="{{showProfile}}">
+      <view class="profile-top"><view><view class="section-kicker">A NOTE TO COAL BALL</view><view class="section-heading">煤球记住了</view></view><view class="profile-seal">已收录</view></view>
+      <view class="profile-message">每一种期待，<br/>都值得被认真对待。</view>
+      <view class="profile-caption">以下内容来自你的选择，煤球会用它们了解大家的需求。</view>
+      <view class="profile-group"><view class="profile-label">01 / 你正在寻找</view><view class="profile-tags"><text wx:for="{{form.wants}}" wx:key="*this" class="profile-tag highlight">{{item}}</text></view><view wx:if="{{util.has(form.wants, '其他需求') && form.otherWants}}" class="profile-extra">{{form.otherWants}}</view></view>
+      <view class="profile-group"><view class="profile-label">02 / 你喜欢的相遇方式</view><view class="profile-tags"><text wx:for="{{form.formats}}" wx:key="*this" class="profile-tag">{{item}}</text></view><view wx:if="{{util.has(form.formats, '其他') && form.otherFormats}}" class="profile-extra">{{form.otherFormats}}</view></view>
+      <view class="profile-group"><view class="profile-label">03 / 留给自己的时间</view><view class="profile-tags"><text wx:for="{{form.times}}" wx:key="*this" class="profile-tag">{{item}}</text></view><view wx:if="{{util.has(form.times, '其他') && form.otherTimes}}" class="profile-extra">{{form.otherTimes}}</view></view>
+      <view class="profile-details"><view><view class="profile-label">预算偏好</view><view class="profile-tags"><text wx:for="{{form.budgets}}" wx:key="*this" class="profile-tag">{{item}}</text></view></view><view><view class="profile-label">参与意愿</view><view class="profile-value">{{form.intention}}</view></view></view>
+      <view wx:if="{{form.wechat || form.phone}}" class="profile-contact">联系信息 · {{form.wechat}} {{form.phone}}</view>
+      <button bindtap="edit">调整我的期待</button>
+      </block>
+    </view>
+
+  </block>
+</view>
+
+<page-loading show="{{pageLoading}}" />

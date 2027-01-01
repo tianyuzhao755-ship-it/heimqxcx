@@ -14,15 +14,13 @@
   height: auto;
   max-height: none;
   overflow: visible;
-  padding: 0 24rpx calc(280rpx + env(safe-area-inset-bottom));
+  padding: 0 24rpx;
   box-sizing: border-box;
   background: var(--page-bg, #FFF6E8);
 }
 
 .matching-page.enroll-mode .match-enroll-wrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
+  flex: 1 0 auto;
 }
 
 .matching-page.enroll-mode .match-journey-stage {
@@ -2922,6 +2920,11 @@
 }
 
 .matching-page.enroll-mode .match-bottom-dock {
+  /* 操作区按实际内容占位，短屏也能滚动到完整的周期进度。 */
+  position: sticky;
+  flex-shrink: 0;
+  margin-left: -24rpx;
+  width: calc(100% + 48rpx);
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 }
 
@@ -4149,3 +4152,17 @@
 .match-capacity-notice { margin: 0 0 18rpx; padding: 20rpx 26rpx; border: 1rpx solid var(--accent-border-soft, rgba(138,101,44,.18)); border-radius: 20rpx; background: var(--card-subtle, #fff8e9); display: flex; flex-direction: column; gap: 6rpx; }
 .match-capacity-title { color: var(--page-text, #5d4627); font-size: 27rpx; font-weight: 600; }
 .match-capacity-desc { color: var(--text-muted, #826e50); font-size: 23rpx; line-height: 1.5; }
+
+.assessment-sleep-image { width: 320rpx; height: 220rpx; }
+
+/* 金色主题的浅色卡片上保持各进度阶段文字清晰。 */
+.matching-page.theme-yellow .match-journey-progress-label { color: #382b1d; }
+.matching-page.theme-yellow .match-journey-progress-sub { color: #67502f; }
+
+/* 深色主题的周期信息卡使用统一深色底和高对比文字。 */
+.matching-page.theme-dark .match-cycle-card--missed,
+.matching-page.theme-dark .match-cycle-card--unmatched { background: #292824; border-color: #625b4e; box-shadow: 0 12rpx 36rpx rgba(0,0,0,.22); }
+.matching-page.theme-dark .match-cycle-card--compact .match-cycle-card-title { color: #fff8eb; }
+.matching-page.theme-dark .match-cycle-card--compact .match-cycle-card-sub { color: #ded4c3; }
+.matching-page.theme-dark .match-cycle-card--compact .match-cycle-lines { border-color: #625b4e; }
+.matching-page.theme-dark .match-cycle-card--compact .match-cycle-line { color: #f4d49c; opacity: 1; }

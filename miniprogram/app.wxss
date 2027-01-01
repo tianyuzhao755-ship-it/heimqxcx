@@ -233,3 +233,7 @@ page {
   box-shadow: 0 14rpx 40rpx var(--shadow-soft, rgba(92, 24, 24, 0.2));
   z-index: 100;
 }
+/* 返回入口与系统安全区域对齐，保证足够大的触控范围。 */
+.app-back { width:76rpx; height:76rpx; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--card-bg,#fff8e9); box-sizing:border-box; }
+.app-back-chevron { width:19rpx; height:19rpx; border-left:4rpx solid var(--page-text,#25241f); border-bottom:4rpx solid var(--page-text,#25241f); transform:rotate(45deg); margin-left:8rpx; }
+.app-back-floating { position:fixed; z-index:80; left:24rpx; top:calc(env(safe-area-inset-top) + 12rpx); }

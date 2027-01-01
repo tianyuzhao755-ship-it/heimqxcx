@@ -38,19 +38,31 @@ async function fetchStatsForUser(row) {
   }
   try {
     const { rows } = await db.query(
-      `SELECT
-        (SELECT COUNT(DISTINCT event_id) FROM event_submissions WHERE member_id = $1) AS events_joined,
-        (SELECT COUNT(*) FROM tuesday_match_results
-          WHERE member_a_id = $1 OR member_b_id = $1) AS matches_success`,
+      `WITH my_events AS (
+         SELECT DISTINCT event_id FROM event_submissions WHERE member_id = $1
+       )
+       SELECT
+         (SELECT COUNT(*) FROM my_events)::int AS events_joined,
+         -- 认识的人：同场活动里出现过的其他参与者（按会员去重，不含自己）
+         (SELECT COUNT(DISTINCT es.member_id)
+            FROM event_submissions es
+            JOIN my_events e ON e.event_id = es.event_id
+           WHERE es.member_id IS NOT NULL AND es.member_id <> $1)::int AS people_met,
+         -- 煤球派对：参加过配对的期数（历史表 + 当前结果集，重跑匹配不丢）
+         (SELECT COUNT(DISTINCT week_key)::int FROM (
+            SELECT week_key FROM tuesday_match_pair_history
+             WHERE member_a_id = $1 OR member_b_id = $1
+            UNION
+            SELECT week_key FROM tuesday_match_results
+             WHERE member_a_id = $1 OR member_b_id = $1
+          ) t) AS matches_success`,
       [memberId]
     );
-    const stats = rows[0] || { events_joined: 0, matches_success: 0 };
-    const eventsJoined = Number(stats.events_joined || 0);
-    const matchesSuccess = Number(stats.matches_success || 0);
+    const stats = rows[0] || {};
     return {
-      eventsJoined,
-      matchesSuccess,
-      peopleMet: eventsJoined * 3 + matchesSuccess * 5,
+      eventsJoined: Number(stats.events_joined || 0),
+      matchesSuccess: Number(stats.matches_success || 0),
+      peopleMet: Number(stats.people_met || 0),
     };
   } catch (_) {
     return { eventsJoined: 0, matchesSuccess: 0, peopleMet: 0 };

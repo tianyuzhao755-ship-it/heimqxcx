@@ -3,6 +3,7 @@ const session = require("./session");
 const wechatSession = require("./wechat-session");
 const authState = require("./auth-state");
 const memberCache = require("./member-cache");
+const memberAccess = require("./member-access");
 
 function stripUndefined(value) {
   if (value == null || typeof value !== "object") return value;
@@ -84,7 +85,11 @@ function request(base, url, options = {}) {
     });
   }
 
-  return attempt(0);
+  const method = String(options.method || "GET").toUpperCase();
+  const isWrite = !["GET", "HEAD", "OPTIONS"].includes(method);
+  // 登录与绑定须允许建立身份；后台仍会拒绝禁用会员。
+  const isAuth = /^\/api\/auth\//.test(url);
+  return (isWrite && !isAuth ? memberAccess.ensureWritable() : Promise.resolve()).then(() => attempt(0));
 }
 
 function authHeaders() {
@@ -479,11 +484,28 @@ function searchPlacesViaBackend(keyword, extra = {}) {
 }
 
 module.exports = {
+  getMemberAccessStatus: () => profileRequest("/api/member/access-status"),
+  getActivityIdeas: () => profileRequest('/api/activity-ideas'),
+  getFeaturedActivityIdea: () => profileRequest('/api/activity-ideas/featured'),
+  submitActivityIdea: (content) => profileRequest('/api/activity-ideas', { method: 'POST', data: { content } }),
+  likeActivityIdea: (id) => profileRequest(`/api/activity-ideas/${encodeURIComponent(id)}/like`, { method: 'POST' }),
+  unlikeActivityIdea: (id) => profileRequest(`/api/activity-ideas/${encodeURIComponent(id)}/like`, { method: 'DELETE' }),
+  getCommunityRibbon: () => apiRequest("/api/notices").then((res) => {
+    if (!res || !Array.isArray(res.items)) throw new Error("首页通知数据格式错误");
+    return res.items.map((item) => item && typeof item.content === "string" ? item.content.trim() : "").filter(Boolean);
+  }),
+  getTaiyuanGuide: () => apiRequest("/api/taiyuan"),
+  getTaiyuanStampAwards: () => apiRequest("/api/taiyuan/stamp-awards"),
+  getTaiyuanSceneCollectors: () => apiRequest("/api/taiyuan/scene-collectors"),
+  getTaiyuanCheckIns: () => apiRequest("/api/taiyuan/check-ins"),
+  getTaiyuanCheckIn: (id) => apiRequest(`/api/taiyuan/places/${encodeURIComponent(id)}/check-in`),
+  setTaiyuanCheckIn: (id, checked, position) => apiRequest(`/api/taiyuan/places/${encodeURIComponent(id)}/check-in`, { method: checked ? "POST" : "DELETE", data: checked ? { position } : undefined }),
   getNeedsProfile: () => memberRequest('/api/member-needs'),
   getNeedsTopics: () => memberRequest('/api/member-needs/topics'),
   getNeedHotwords: () => memberRequest('/api/member-need-hotwords'),
   getNeedKeywords: () => memberRequest('/api/member-needs/keywords'),
   clickNeedKeyword: id => memberRequest('/api/member-needs/keywords/' + encodeURIComponent(id) + '/click', {method:'POST'}),
+  unlikeNeedKeyword: id => memberRequest('/api/member-needs/keywords/' + encodeURIComponent(id) + '/click', {method:'DELETE'}),
   saveNeedsProfile: (data) => memberRequest('/api/member-needs/profile', { method: 'PUT', data }),
   listNeedsEntries: () => memberRequest('/api/member-needs'),
   createNeedsEntry: (content, selectedKeyword) => memberRequest('/api/member-needs/entries', { method: 'POST', data: { content, selectedKeyword } }),
@@ -899,7 +921,7 @@ module.exports = {
           if (phone) fd.phone = phone;
           if (token) fd.token = token;
           const endpoint = `/api/social-activities/${encodeURIComponent(activityId)}/album`;
-          wx.uploadFile({
+          memberAccess.uploadFile({
             url: `${getProfileApiBase()}${endpoint}`,
             filePath,
             name: "image",
@@ -1299,7 +1321,7 @@ module.exports = {
             if (token) qs.push(`token=${encodeURIComponent(token)}`);
             if (p) qs.push(`phone=${encodeURIComponent(p)}`);
             const query = qs.length ? `?${qs.join("&")}` : "";
-            wx.uploadFile({
+            memberAccess.uploadFile({
               url: `${getProfileApiBase()}/api/members/${encodeURIComponent(mid)}/photos${query}`,
               filePath: preparedPath,
               name: "photos",
@@ -1391,7 +1413,7 @@ module.exports = {
       });
     }
     return new Promise((resolve, reject) => {
-      wx.uploadFile({
+      memberAccess.uploadFile({
         url: `${getApiBase()}/api/family-dining/menus/${encodeURIComponent(menuId)}/dishes`,
         filePath,
         name: "image",
@@ -1472,7 +1494,7 @@ module.exports = {
   uploadFamilyDiningReviewImage: (orderId, dishId, filePath) => {
     const payload = memberBody({});
     return new Promise((resolve, reject) => {
-      wx.uploadFile({
+      memberAccess.uploadFile({
         url: `${getApiBase()}/api/family-dining/reviews/${encodeURIComponent(
           orderId
         )}/${encodeURIComponent(dishId)}/images`,
@@ -1554,7 +1576,7 @@ module.exports = {
   uploadFamilyDiningOrderReviewImage: (orderId, filePath) => {
     const payload = memberBody({});
     return new Promise((resolve, reject) => {
-      wx.uploadFile({
+      memberAccess.uploadFile({
         url: `${getApiBase()}/api/family-dining/order-reviews/${encodeURIComponent(
           orderId
         )}/images`,

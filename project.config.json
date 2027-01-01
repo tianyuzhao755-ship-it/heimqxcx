@@ -21,6 +21,138 @@
       {
         "value": "上传失败",
         "type": "prefix"
+      },
+      {
+        "type": "file",
+        "value": "assets/home-coal-pair.png"
+      },
+      {
+        "type": "file",
+        "value": "pages/needs/coal-peek.png"
+      },
+      {
+        "type": "file",
+        "value": "packageFriday/assets/match-journey.png"
+      },
+      {
+        "type": "file",
+        "value": "packageFriday/assets/match-journey-yellow.jpg"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-background.jpg"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/peek.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/ticket.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/botanic.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/fenhe.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/lake.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/gold.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/walk-botanic.jpg"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/walk-lake.jpg"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/fenhe-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/botanic-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/lake-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/gold-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-jinci.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-tianlong.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-museum.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-twin.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-zhonglou.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-food.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-oldtown.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-mengshan.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-laojunying.png"
+      },
+      {
+        "type": "file",
+        "value": "packageGuide/pages/taiyuan/map-default.png"
+      },
+      {
+        "type": "file",
+        "value": "pages/profile/ty-fenhe-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "pages/profile/ty-botanic-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "pages/profile/ty-lake-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "pages/profile/ty-gold-v2.png"
+      },
+      {
+        "type": "file",
+        "value": "packageFriday/assets/match-journey-dark.png"
+      },
+      {
+        "type": "file",
+        "value": "packageFriday/assets/match-journey-light.png"
       }
     ],
     "include": []
@@ -68,7 +200,7 @@
     "disableSWC": true
   },
   "compileType": "miniprogram",
-  "libVersion": "3.7.1",
+  "libVersion": "3.15.1",
   "appid": "wx8cecb2f4e44ac8a0",
   "projectname": "heimeiqiu",
   "miniprogramRoot": "miniprogram/",

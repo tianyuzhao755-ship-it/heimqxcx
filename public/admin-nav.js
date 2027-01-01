@@ -19,6 +19,7 @@ window.AdminNav = (function () {
     {
       label: '社交',
       items: [
+        { id: 'activity-ideas', href: 'activity-ideas.html', label: '活动提案审核' },
         { id: 'social-activity-admin', href: 'social-activity-admin.html', label: '活动管理' },
       ],
     },

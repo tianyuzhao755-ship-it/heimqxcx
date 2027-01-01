@@ -26,6 +26,7 @@ const SCORE_DIMS = [
 ];
 
 Page({
+  goBack() { wx.navigateBack({ fail: () => wx.switchTab({ url: "/pages/home/home" }) }); },
   data: {
     pageStyle: theme.toPageStyle(theme.getThemeColor()),
     uiTheme: theme.getUiTheme(),
@@ -46,6 +47,8 @@ Page({
     waitingIcon: "💛",
     canCancel: false,
     autoEnroll: false,
+    // 自动报名开关的独立提交态：只禁用开关，不影响其它按钮
+    autoSubmitting: false,
     canToggleAuto: false,
     // 资料待审核时仍允许操作「下期自动报名」开关（后端支持）
     autoEnrollUnderGate: false,
@@ -132,7 +135,7 @@ Page({
     // ⚠️ 碰杯画面已改用整幅插画 cheers-toast.gif（透明底），
     // 不再需要左右煤球 / 左右杯子的分层图，相应资源引用一并移除。
     matchCheersToast: assets.MATCH_CHEERS_TOAST,
-    matchJourneyImage: assets.MATCH_JOURNEY,
+    matchJourneyImage: "",
     trioPlay: false,
     confirmedMarkPlay: false,
     fitBubbleShow: false,
@@ -243,9 +246,14 @@ Page({
 
   /** 黄主题用奶油旅程图，黑主题保留原黑底图 */
   resolveJourneyImage() {
-    return theme.getUiTheme() === "yellow"
+    const yellow = theme.getUiTheme() === "yellow";
+    const preferred = yellow
       ? "/packageFriday/assets/match-journey-light.webp"
       : "/packageFriday/assets/match-journey-dark.webp";
+    if (this._failedJourneyImages && this._failedJourneyImages.has(preferred)) {
+      return yellow ? assets.MATCH_JOURNEY_YELLOW : assets.MATCH_JOURNEY;
+    }
+    return preferred;
   },
 
   /** 本地预览各状态页：?preview=unmatched|missed|success|waiting&phase=results|meeting|idle|compute|enroll */
@@ -449,7 +457,15 @@ Page({
     });
   },
 
-  onJourneyImageError() {
+  onJourneyImageError(event) {
+    const failed = event.currentTarget.dataset.src;
+    if (failed !== this.data.matchJourneyImage) return;
+    if (failed.endsWith(".webp")) {
+      if (!this._failedJourneyImages) this._failedJourneyImages = new Set();
+      this._failedJourneyImages.add(failed);
+      this.setData({ matchJourneyImage: this.resolveJourneyImage() });
+      return;
+    }
     const win = device.getWindowInfo();
     const frameWidth = win.windowWidth || 375;
     this._journeyLayout = {
@@ -719,6 +735,9 @@ Page({
   },
 
   onOrbitPrimary(e) {
+    const now = Date.now();
+    if (now - (this._lastOrbitPrimaryTap || 0) < 1000) return;
+    this._lastOrbitPrimaryTap = now;
     let action = e.currentTarget.dataset.action;
     if (!action && this.data.orbitPrimaryAction) {
       action = this.data.orbitPrimaryAction;
@@ -799,7 +818,7 @@ Page({
   },
 
   onAutoSwitchChange(e) {
-    if (this.data.submitting) {
+    if (this.data.autoSubmitting) {
       // 请求进行中：把开关拨回当前真实状态，避免 switch 内部自绘状态与 data 不一致
       this.setData({ autoEnroll: this.data.autoEnroll });
       return;
@@ -824,7 +843,9 @@ Page({
     const previous = this.data.autoEnroll;
     // 先乐观更新，失败时再回滚 —— switch 是受控组件，值不变则不会重绘，
     // 直接依赖 data.autoEnroll 回滚会导致开关视觉上停在错误状态。
-    this.setData({ submitting: true, autoEnroll: next });
+    // 用独立的 autoSubmitting 而不是全局 submitting：只禁用开关本身，
+    // 不波及报名/取消等其它按钮。
+    this.setData({ autoSubmitting: true, autoEnroll: next });
     // 标记本次操作是否已被后端接受：
     // 成功后不能再回滚到 previous，否则「开关弹回原位」= 自动报名功能不可用。
     let committed = false;
@@ -838,10 +859,10 @@ Page({
         }
         if (data && data.ok) {
           committed = true;
-          this.applyData(data);
-          // applyData 会用接口返回的 autoEnroll 覆盖，这里再兜一次，
-          // 保证「已开启」在界面上不会被回退。
-          this.setData({ autoEnroll: next });
+          // 只同步开关相关的数据和缓存，不整页 applyData：
+          // 整页重绘会重启动画、重排旅程流程、开关轮询、弹出偏好题弹层，
+          // 让「切一个开关」影响到页面其它功能。
+          this.syncAutoEnrollState(next, data);
           if (next) {
             this.setData({ orbitEnrollPulse: true });
             setTimeout(() => this.setData({ orbitEnrollPulse: false }), 720);
@@ -885,10 +906,32 @@ Page({
         // 只有失败时才回滚到旧值；成功后保持新值，
         // 否则会出现「后端已保存、界面开关弹回原位」＝ 自动报名用不了。
         this.setData({
-          submitting: false,
+          autoSubmitting: false,
           autoEnroll: committed ? next : previous
         });
       });
+  },
+
+  /**
+   * 只同步「下期自动报名」开关自己的状态（含原始数据缓存），
+   * 不触发整页重绘，避免影响页面其它功能。
+   */
+  syncAutoEnrollState(next, data) {
+    const patch = {
+      autoEnroll: next,
+      // 环形舞台上的光效只取决于开关本身
+      orbitAutoGlow: !!next && (this.data.orbitKey === "enroll" || this.data.orbitKey === "compute"),
+      autoEnrollDesc: data && data.manualCancelThisWeek
+        ? "下期报名时段自动续报"
+        : next
+          ? "已开启 · 不影响本期，下期报名时段自动续报"
+          : "开启后仅在下期报名时段自动报名"
+    };
+    const raw = this.data.rawData;
+    if (raw) {
+      patch.rawData = Object.assign({}, raw, { autoEnroll: next });
+    }
+    this.setData(patch);
   },
 
   onUnload() {
@@ -1574,7 +1617,7 @@ Page({
         if (actions.cancelQuotaExhausted) {
           patch.canEnroll = false;
         } else {
-          patch.canEnroll = !actions.enrollDisabled || !!data.manualCancelThisWeek;
+          patch.canEnroll = !actions.enrollDisabled && data.canEnroll !== false;
         }
       }
       orbitPatch.orbitWaiting = actions.showWaitingBtn;
@@ -1737,6 +1780,7 @@ Page({
 
   shouldOfferMicroGate(data, state) {
     if (!data || !data.ok || data.enrolled || this.data.profileGateActive) return false;
+    if (data.profileCompleteness != null && Number(data.profileCompleteness) < 60) return false;
     // 资料待审核 / 未通过：不能报名，也就没必要先弹偏好题
     if (this.data.profileReviewPending || this.data.profileReviewRejected) return false;
     if (state.view !== "form") return false;
@@ -2089,7 +2133,12 @@ Page({
   },
 
   enroll() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || this._enrollInFlight) return;
+    const completeness = this.data.rawData && this.data.rawData.profileCompleteness;
+    if (completeness != null && Number(completeness) < 60) {
+      wx.showToast({ title: "资料完整度达到60%才能报名，请先完善资料", icon: "none" });
+      return;
+    }
     if (this.data.enrollmentFull) {
       wx.showToast({ title: "本期报名已满", icon: "none" });
       return;
@@ -2129,7 +2178,7 @@ Page({
       wx.showToast({ title: tip, icon: "none" });
       return;
     }
-    if (!config.isMatchTimeRelaxed() && !this.data.canEnroll && !this.data.manualCancelThisWeek) {
+    if (!config.isMatchTimeRelaxed() && !this.data.canEnroll) {
       wx.showToast({
         title: this.data.orbitStatusText || this.data.enrollButtonText || "当前不在报名时段",
         icon: "none"
@@ -2138,6 +2187,7 @@ Page({
     }
 
     const mood = tuesdayMatchMood.save((this.data.weeklyMood || "").trim(), phone);
+    this._enrollInFlight = true;
     this.setData({ submitting: true, formError: "", weeklyMood: mood, moodCharCount: mood.length });
     wx.showLoading({ title: "报名中…", mask: true });
 
@@ -2209,6 +2259,9 @@ Page({
             }
           );
           wx.showToast({ title: msg, icon: "none" });
+        } else if (body.profileIncomplete) {
+          this.setData({ formError: msg, rawData: { ...(this.data.rawData || {}), profileCompleteness: body.profileCompleteness } });
+          wx.showToast({ title: msg, icon: "none" });
         } else if (body.pendingDateFeedback) {
           this.setData({ formError: msg });
           this.loadResult();
@@ -2229,6 +2282,7 @@ Page({
         try {
           wx.hideLoading();
         } catch (e) {}
+        this._enrollInFlight = false;
         this.setData({ submitting: false });
       });
   },
@@ -2534,8 +2588,7 @@ Page({
         this.setData({
           meetingRemainingSec: 0,
           meetingTimerLabel: "00:00",
-          feedbackStep: "date",
-          feedbackMessage: "见面时间已结束，请填写派对反馈"
+          feedbackMessage: "见面计时已结束，活动结束后可填写派对反馈"
         });
         return;
       }

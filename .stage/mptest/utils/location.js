@@ -239,14 +239,14 @@ function ensureLocationPermission() {
   );
 }
 
-function getFuzzyLocationApi(options) {
+function getLocationApi(options) {
   const opts = options && typeof options === "object" ? options : {};
   return new Promise((resolve, reject) => {
-    if (typeof wx.getFuzzyLocation !== "function") {
+    if (typeof wx.getLocation !== "function") {
       reject(new Error("当前基础库不支持模糊定位，请升级微信"));
       return;
     }
-    wx.getFuzzyLocation({
+    wx.getLocation({
       type: opts.type || "gcj02",
       success: resolve,
       fail: reject
@@ -262,7 +262,7 @@ function getCurrentCoords() {
       longitude: mock.longitude
     });
   }
-  return getFuzzyLocationApi().then((res) => ({
+  return getLocationApi().then((res) => ({
     latitude: normalizeCoord(res.latitude),
     longitude: normalizeCoord(res.longitude)
   }));
@@ -301,7 +301,7 @@ function chooseMapLocation(preferred) {
 }
 
 function fetchUserLocationCoords() {
-  return getFuzzyLocationApi()
+  return getLocationApi()
     .then((res) => {
       const loc = {
         latitude: normalizeCoord(res.latitude),

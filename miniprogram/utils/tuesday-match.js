@@ -330,10 +330,6 @@ function normalizeMatchData(data) {
       });
     }
   }
-  if (!normalized.nextEnrollWindow) {
-    const win = resolveEnrollWindowText(normalized);
-    if (win) normalized = Object.assign({}, normalized, { nextEnrollWindow: win });
-  }
   if (!config.isMatchTimeRelaxed()) return normalized;
   return Object.assign({}, normalized, {
     canEnroll: true,
@@ -512,7 +508,7 @@ function isActivityEnded(data) {
       (activity && activity.status) ||
       ""
   ).trim().toLowerCase();
-  return status === "ended" || status === "closed";
+  return !!(data && data.activityEnded) || status === "ended" || status === "closed";
 }
 
 /**
@@ -611,6 +607,10 @@ function resolveFeedbackStep(data) {
           title: "对方未到场",
           message: "对方已确认未到场，本期见面结束"
         };
+      }
+
+      if (isActivityEnded(data)) {
+        return { step: "date", consentStatus: "accepted" };
       }
 
       /* ------------------------------------------------------------------
@@ -767,15 +767,29 @@ function isUnmatchedThisWeek(data) {
   const phase = resolveDisplayPhase(data);
   // 已报名但未分到座：结果公布后 / 见面 / 周期间隙
   if (data.status === "waiting" || data.status === "unmatched") {
-    return phase === "results" || phase === "meeting" || phase === "idle";
+    if (phase === "results" || phase === "meeting") return true;
+    if (phase !== "idle") return false;
+    const src = resolveScheduleSource(data);
+    const revealAt = scheduleUtil.toTimestamp(src && src.results && src.results.start);
+    return Number.isFinite(revealAt) && revealAt > 0 && Date.now() >= revealAt;
   }
   return false;
 }
 
+function resolveNextCycleLines(data) {
+  const next = data && data.nextSchedule;
+  const enroll = next && scheduleUtil.getEnrollWindowText(next);
+  const reveal = next && scheduleUtil.getResultsRevealText(next);
+  return {
+    enroll: enroll || (data && data.nextEnrollWindow) || "时间待公布",
+    reveal: reveal || "下期结果时间待公布"
+  };
+}
+
 function buildMissedEnrollmentCard(data) {
   const phase = resolveDisplayPhase(data);
-  const nextWeekLabel = data.nextWeekLabel || resolveNextWeekLabel(data.weekKey);
-  const nextEnroll = data.nextEnrollWindow || resolveEnrollWindowText(data);
+  const nextCycle = resolveNextCycleLines(data);
+  const nextEnroll = nextCycle.enroll;
   const reveal = resolveResultsRevealText(data);
 
   const byPhase = {
@@ -787,7 +801,7 @@ function buildMissedEnrollmentCard(data) {
     results: {
       title: "这轮先旁观",
       subtitle: "你未报名本期，结果正在揭晓。完善资料后，下期再来汇合。",
-      lines: [`下次报名 ${nextEnroll}`, nextWeekLabel ? `下轮 ${nextWeekLabel} 公布` : ""]
+      lines: [`下次报名 ${nextEnroll}`, nextCycle.reveal]
     },
     meeting: {
       title: "本期见面进行中",
@@ -797,7 +811,7 @@ function buildMissedEnrollmentCard(data) {
     idle: {
       title: "本期已过",
       subtitle: "空隙正好打磨资料，下期报名开放时再来。",
-      lines: [`下次报名 ${nextEnroll}`, nextWeekLabel ? `下轮 ${nextWeekLabel} 公布` : ""]
+      lines: [`下次报名 ${nextEnroll}`, nextCycle.reveal]
     }
   };
   const pack = byPhase[phase] || byPhase.idle;
@@ -818,14 +832,14 @@ function buildMissedEnrollmentCard(data) {
 
 function buildUnmatchedCard(data) {
   const phase = resolveDisplayPhase(data);
-  const nextWeekLabel = data.nextWeekLabel || resolveNextWeekLabel(data.weekKey);
-  const nextEnroll = data.nextEnrollWindow || resolveEnrollWindowText(data);
+  const nextCycle = resolveNextCycleLines(data);
+  const nextEnroll = nextCycle.enroll;
 
   const byPhase = {
     results: {
       title: "本期未留座成功",
       subtitle: "这一桌刚好没拼齐。补全照片与测评，下期更容易留座。",
-      lines: [`下次报名 ${nextEnroll}`, nextWeekLabel ? `下轮 ${nextWeekLabel} 公布` : ""]
+      lines: [`下次报名 ${nextEnroll}`, nextCycle.reveal]
     },
     meeting: {
       title: "本期未入座",
@@ -835,7 +849,7 @@ function buildUnmatchedCard(data) {
     idle: {
       title: "本期未留座成功",
       subtitle: "座位已落定。利用空隙完善资料，下期更有胜算。",
-      lines: [`下次报名 ${nextEnroll}`, nextWeekLabel ? `下轮 ${nextWeekLabel} 公布` : ""]
+      lines: [`下次报名 ${nextEnroll}`, nextCycle.reveal]
     }
   };
   const pack = byPhase[phase] || byPhase.results;
@@ -867,8 +881,6 @@ function buildFridayPreviewData(opts) {
     meetingLabel: formatMeetingWindowLabel(weekKey),
     phase,
     previewPhase: phase,
-    nextEnrollWindow: formatEnrollWindowLabel(weekKey),
-    nextWeekLabel: resolveNextWeekLabel(weekKey),
     canEnroll: phase === "enroll",
     canManageEnrollment: phase === "enroll",
     autoEnroll: false
@@ -1395,7 +1407,7 @@ function resolveEnrollActions(data, state, opts) {
   let enrollBtnText = "立即报名";
   if (cancelQuotaExhausted) {
     enrollBtnText = DAILY_ENROLL_LIMIT_BTN_TEXT;
-  } else if (!canEnroll && !enrolled && !manualCancelThisWeek) {
+  } else if (!canEnroll && !enrolled) {
     if (isResultsPhase) enrollBtnText = "这轮先旁观 · 下周来汇合";
     else if (isComputePhase) enrollBtnText = "煤球还在碰头 · 稍等一下";
     else {
@@ -1419,7 +1431,7 @@ function resolveEnrollActions(data, state, opts) {
     cancelQuotaExhausted ||
     (devOpen
       ? submitting || !hasPhone
-      : (!canEnroll && !manualCancelThisWeek) ||
+      : !canEnroll ||
         submitting ||
         !hasPhone ||
         isResultsPhase ||
@@ -1648,14 +1660,13 @@ function buildPageState(data) {
   const phaseAllowsEnroll =
     relaxed ||
     isDevEnrollOpen() ||
-    (displayPhase === "enroll" && !isMissedEnrollmentWindow(data)) ||
-    !!data.manualCancelThisWeek;
+    (displayPhase === "enroll" && !isMissedEnrollmentWindow(data));
   const serverAllowsEnroll = data.canEnroll !== false;
   const canEnrollNow =
     relaxed ||
     (phaseAllowsEnroll && (isDevEnrollOpen() || serverAllowsEnroll));
   let enrollButtonText = "立即报名";
-  if (!canEnrollNow && !data.manualCancelThisWeek) {
+  if (!canEnrollNow) {
     if (displayPhase === "results") enrollButtonText = "结果公布中，暂不可报名";
     else if (displayPhase === "compute") enrollButtonText = "计算中，暂不可报名";
     else if (!serverAllowsEnroll && displayPhase === "enroll") {

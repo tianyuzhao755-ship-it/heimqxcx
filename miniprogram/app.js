@@ -69,6 +69,7 @@ Page = function (pageOptions) {
       // setData 在 onLoad 内完成：首次渲染就会带上正确主题，不闪旧色
       const bootPatch = {
         navStyle: metrics.headerStyle,
+        backTop: metrics.statusBarHeight || 20,
         heroPadStyle: metrics.heroPadStyle,
         ...theme.getPageThemeData(this)
       };
@@ -193,13 +194,6 @@ App({
 
     const config = require("./utils/config");
     this.globalData.apiBase = config.getApiBase();
-    // 煤球小屋 AI：启动时初始化云开发；超时只打日志，不永久禁用 wx.cloud
-    try {
-      const coalAi = require("./utils/coal-ai-chat");
-      coalAi.initCloud();
-    } catch (e) {
-      console.warn("[app] coal cloud init skipped:", e);
-    }
     if (typeof wx.onUnhandledRejection === "function") {
       wx.onUnhandledRejection((res) => {
         const reason = (res && res.reason) || {};

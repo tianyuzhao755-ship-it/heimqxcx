@@ -29,17 +29,16 @@
     </view>
 
     <view class="tab-center-stack">
-      <view wx:if="{{showHint && cabinEnabled}}" class="tab-hint {{hintAnim}}">
-        <text>长按进入煤球小屋</text>
-        <view class="tab-hint-arrow" />
-      </view>
+      <view wx:if="{{bubbleVisible && selected === 1}}" class="tab-coal-bubble" aria-live="polite">{{bubbleText}}</view>
       <view
         class="tab-center {{selected === 1 ? 'active' : ''}}"
-        catchtouchstart="onCenterTouchStart"
-        catchtouchend="onCenterTouchEnd"
-        catchtouchcancel="onCenterTouchCancel"
+        bindtap="onCenterTap"
+        bindtouchstart="onCenterTouchStart"
+        bindtouchmove="onCenterTouchMove"
+        bindtouchend="onCenterTouchEnd"
+        bindtouchcancel="onCenterTouchCancel"
       >
-        <image class="tab-center-img" src="{{coalMain}}" mode="aspectFill" />
+        <image class="tab-center-img {{dragging ? 'dragging' : ''}}" style="{{dragStyle}}" src="{{coalMain}}" mode="aspectFill" />
       </view>
       <text class="tab-center-label {{selected === 1 ? 'active' : ''}}">首页</text>
     </view>

@@ -1,8 +1,8 @@
 // 小程序 API：统一走线上后台 https://heimq.cn
-// 本地联调时再临时改为 API_ENV = "development"、DEVTOOLS_USE_LOCAL_API = true
-const API_ENV = "production";
+// 本地联调时再临时把 API_ENV 改为"development"，并打开下方的本地联调开关"production" 
+const API_ENV = "development";
 /** false=统一走线上 https://heimq.cn；true=模拟器 127.0.0.1:8080，手机 develop/trial 预览走局域网 8080 */
-const DEVTOOLS_USE_LOCAL_API = false;
+const DEVTOOLS_USE_LOCAL_API = true;
 
 /** 线上 API 根地址（勿加末尾 /，勿用 IP:端口） */
 const PROD_API_BASE = "https://heimq.cn";
@@ -132,12 +132,6 @@ const ENABLE_COAL_APP = false;
 const ENABLE_WECHAT_AUTH = true;
 
 /**
- * 煤球小屋（长按底部中间煤球进入）开关。
- * false=隐藏：不显示长按提示气泡、长按不再跳转小屋，小屋页直接返回上一页。
- */
-const ENABLE_CABIN = false;
-
-/**
  * 本地联调：放宽报名/结果时段限制；测完务必改回 false。
  *
  * true 时：
@@ -155,22 +149,13 @@ const TUESDAY_MATCH_TEST_MODE = false;
  *      → 提交反馈后立刻回到「报名」界面
  *    后台需同时设置 TUESDAY_MATCH_RELAX_TIME=1（否则后端时段门禁仍会拦截）。
  *
- * 2) TEMP_PHONE_ONLY_LOGIN —— 登录页改为「只要有手机号就可以登录账号」
- *    绕过微信 getPhoneNumber 授权：直接手填手机号 → 登录 / 快速登记。
- *
- * 恢复方式：把这两个常量改回 false 即可（一键恢复见 scripts/temp-feature.ps1）。
+ * 恢复方式：把常量改回 false 即可（一键恢复见 scripts/temp-feature.ps1）。
  * ========================================================================== */
-const TEMP_RELAX_MATCH_TIME = true;
-const TEMP_PHONE_ONLY_LOGIN = true;
+const TEMP_RELAX_MATCH_TIME = false;
 
 /** 是否处于「煤球派对关闭时间限制」临时模式 */
 function isMatchTimeRelaxed() {
   return TEMP_RELAX_MATCH_TIME || TUESDAY_MATCH_TEST_MODE;
-}
-
-/** 是否处于「只要手机号即可登录」临时模式 */
-function isPhoneOnlyLoginEnabled() {
-  return TEMP_PHONE_ONLY_LOGIN;
 }
 
 /** 本地联调：关闭「每日取消 3 次」限制；测完务必改回 false */
@@ -223,10 +208,6 @@ function isCoalAppEnabled() {
   return ENABLE_COAL_APP;
 }
 
-function isCabinEnabled() {
-  return ENABLE_CABIN;
-}
-
 function isWechatAuthEnabled() {
   return ENABLE_WECHAT_AUTH;
 }
@@ -273,8 +254,6 @@ module.exports = {
   saveDevLanHost,
   DEV_LAN_HOST_KEY,
   isCoalAppEnabled,
-  isCabinEnabled,
-  ENABLE_CABIN,
   isWechatAuthEnabled,
   isMockLocationEnabled,
   getMockLocation,
@@ -287,9 +266,7 @@ module.exports = {
   ENABLE_WECHAT_AUTH,
   TUESDAY_MATCH_TEST_MODE,
   TEMP_RELAX_MATCH_TIME,
-  TEMP_PHONE_ONLY_LOGIN,
   isMatchTimeRelaxed,
-  isPhoneOnlyLoginEnabled,
   FRIDAY_MATCH_CANCEL_LIMIT_DISABLED,
   FRIDAY_MATCH_PREVIEW_UNMATCHED,
   FRIDAY_MATCH_DEV_PANEL,

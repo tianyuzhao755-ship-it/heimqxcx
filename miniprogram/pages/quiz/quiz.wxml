@@ -1,18 +1,14 @@
 <page-meta page-style="{{pageStyle}}" />
 
-<!-- 煤球表情：直接使用《嘿！煤球动效表情图鉴》原图（雪碧图定位） -->
-<template name="coalSprite">
-  <view class="coal-sprite-wrap">
-    <image class="coal-sprite" src="/assets/coal-expressions.png" style="{{coalSpriteStyle}}" mode="scaleToFill" />
-  </view>
-</template>
+<!-- 复用共享表情图鉴，表情根据题目切换。 -->
+<template name="coalSprite"><view class="quiz-expression-window"><image class="quiz-expression-sheet" src="/assets/coal-expressions.png" style="{{coalSpriteStyle}}" mode="scaleToFill" /></view></template>
 
 <!-- 加载中 -->
 <view class="quiz-page loading-page theme-{{uiTheme}}" style="{{pageStyle}}" wx:if="{{phase === 'loading'}}">
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
-        <text class="exit-icon">✕</text>
+        <text class="exit-icon">←</text>
         <text class="exit-label">退出</text>
       </view>
     </view>
@@ -24,7 +20,7 @@
       <view class="quiz-ball-shell {{coalMood.anim}}">
         <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
+
     </view>
     <view class="loading-skeleton">
       <view class="skeleton-row" wx:for="{{[1,2,3]}}" wx:key="*this" style="animation-delay: {{index * 140}}ms" />
@@ -37,7 +33,7 @@
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
-        <text class="exit-icon">✕</text>
+        <text class="exit-icon">←</text>
         <text class="exit-label">退出</text>
       </view>
     </view>
@@ -48,7 +44,7 @@
 
   <view class="intro-body">
     <text class="quiz-label">COAL PERSONALITY QUIZ</text>
-    <text class="intro-title">嘿！煤球 · 同频三观测评</text>
+    <view class="intro-poster"><view class="intro-poster-kicker">HEY! MEET YOURSELF <text>✳</text></view><text class="intro-title">嘿！煤球 · 同频三观测评</text><view class="intro-poster-stamp" aria-hidden="true">HELLO<br/>ME!</view></view>
     <text class="intro-copy">{{introText || '66 道题通过你的日常选择，帮你看清相处节奏、个人三观读解与相处心愿，用于同频匹配，非心理诊断。'}}</text>
     <view class="intro-list">
       <view class="intro-item">
@@ -68,7 +64,7 @@
       <view class="quiz-ball-shell {{coalMood.anim}}">
         <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
+
     </view>
   </view>
 
@@ -84,7 +80,7 @@
   <view class="quiz-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
-        <text class="exit-icon">✕</text>
+        <text class="exit-icon">←</text>
         <text class="exit-label">退出</text>
       </view>
     </view>
@@ -102,12 +98,10 @@
 
   <view class="quiz-slide-wrap">
     <view class="quiz-slide-panel {{slideAnim}}">
-      <text class="choice-hint">{{choiceHint}}</text>
-      <text class="quiz-question">{{current.text}}</text>
+      <view class="question-ticket"><view class="question-ticket-kicker">QUESTION <text>✳</text></view><text class="quiz-question">{{current.text}}</text><text class="choice-hint">{{choiceHint}}</text></view>
 
       <view class="coal-dock {{coalMood.aura}}">
         <view class="coal-stage">
-          <view class="coal-prop prop-{{coalMood.prop}}" aria-hidden="true" />
           <view class="coal-shell {{coalMood.anim}}">
             <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
           </view>
@@ -115,6 +109,7 @@
         <text class="coal-caption">{{coalMood.caption}}</text>
       </view>
 
+      <view class="options-heading"><text>选择最像你的答案</text><text aria-hidden="true">PICK ONE ↘</text></view>
       <view class="quiz-options-list">
         <block wx:if="{{current.type === 'likert'}}">
           <view
@@ -160,7 +155,7 @@
       <view class="quiz-ball-shell {{coalMood.anim}}">
         <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
       </view>
-      <text class="quiz-ball-caption">{{coalMood.caption}}</text>
+
     </view>
     <view class="loading-skeleton">
       <view class="skeleton-row" wx:for="{{[1,2,3]}}" wx:key="*this" style="animation-delay: {{index * 140}}ms" />
@@ -173,41 +168,26 @@
   <view class="quiz-topbar result-topbar">
     <view class="quiz-nav-bar" style="{{navStyle}}">
       <view class="exit-btn" bindtap="exitQuiz">
-        <text class="exit-icon">✕</text>
+        <text class="exit-icon">←</text>
         <text class="exit-label">退出</text>
       </view>
     </view>
   </view>
 
-  <view class="result-header">
-    <text class="result-label">TEST RESULT</text>
-    <text class="result-sub">你的煤球社交人格是：</text>
-    <text class="result-title">{{result.title}}</text>
-    <text class="result-code" wx:if="{{result.code}}">{{result.code}}</text>
-    <text class="result-traits" wx:if="{{result.traits}}">{{result.traits}}</text>
-    <text class="result-tagline" wx:if="{{result.tagline}}">{{result.tagline}}</text>
-  </view>
-
-  <view class="result-visual {{coalMood.aura}}">
-    <view class="result-hero-ip">
-      <view class="result-spark result-spark--a" />
-      <view class="result-spark result-spark--b" />
-      <view class="result-spark result-spark--c" />
-      <view class="result-hero-shell {{coalMood.anim}}">
-        <template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" />
-      </view>
+  <view class="result-poster">
+    <view class="result-poster-top"><text>嘿！煤球 / 人格档案</text><text>PERSONALITY  ✳</text></view>
+    <view class="result-poster-main">
+      <view class="result-poster-copy"><text class="result-eyebrow">你的社交人格</text><view class="result-title">{{result.title}}</view><text class="result-code" wx:if="{{result.code}}">{{result.code}}</text><view class="result-tagline" wx:if="{{result.tagline}}">{{result.tagline}}</view></view>
+      <view class="result-portrait-stage"><view class="result-portrait-disc"></view><image class="result-portrait" src="/pages/quiz/coal-portrait.png" mode="aspectFit" /><view class="result-mood-sticker"><template is="coalSprite" data="{{coalMood, coalSpriteStyle}}" /></view></view>
     </view>
+    <view class="result-poster-bottom"><text>MADE OF YOUR CHOICES</text><text>01 / 01</text></view>
   </view>
-
+  <view class="result-traits-card" wx:if="{{result.traits}}"><text class="result-section-kicker">YOUR VIBE</text><view class="result-traits">{{result.traits}}</view></view>
   <view class="result-card card">
-    <text class="result-desc">{{result.description}}</text>
-    <view class="result-match" wx:if="{{result.matchHint}}">
-      <text>{{result.matchHint}}</text>
-    </view>
-    <view class="result-fortune" wx:if="{{result.meiqiuFortune && result.meiqiuFortune.verse}}">
-      <text class="fortune-label">{{result.meiqiuFortune.headline || '煤球小玄学 · 随手一签'}}</text>
-      <text class="fortune-verse">{{result.meiqiuFortune.verse}}</text>
-    </view>
+    <view class="result-section-heading"><view><text class="result-section-kicker">A LITTLE ABOUT YOU</text><view class="result-section-title">这就是你</view></view><text class="result-section-mark">✳</text></view>
+    <text class="result-desc" wx:if="{{result.description}}">{{result.description}}</text>
+    <view class="result-match" wx:if="{{result.matchHint}}"><view class="result-match-label">相处小提示 ↗</view><text>{{result.matchHint}}</text></view>
+    <view class="result-fortune" wx:if="{{result.meiqiuFortune && result.meiqiuFortune.verse}}"><text class="fortune-label">{{result.meiqiuFortune.headline || '煤球小玄学 · 随手一签'}}</text><text class="fortune-verse">{{result.meiqiuFortune.verse}}</text></view>
   </view>
 
   <view class="result-actions">

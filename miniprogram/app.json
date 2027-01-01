@@ -2,18 +2,13 @@
   "pages": [
     "pages/welcome/welcome",
     "pages/home/home",
-    "pages/needs/needs",
     "pages/events/events",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
-    "pages/cabin/cabin",
     "pages/matches/matches",
     "pages/my-activities/my-activities",
-    "pages/family-dining/family-dining",
     "pages/event-detail/event-detail",
-    "pages/host-profile/host-profile",
-    "pages/quiz/quiz",
-    "pages/select/select"
+    "pages/host-profile/host-profile"
   ],
   "subPackages": [
     {
@@ -24,16 +19,65 @@
         "pages/matched/matched",
         "pages/onsite/onsite"
       ]
+    },
+    {
+      "root": "pages/needs",
+      "name": "needs",
+      "pages": [
+        "needs"
+      ]
+    },
+    {
+      "root": "pages/quiz",
+      "name": "quiz",
+      "pages": [
+        "quiz"
+      ]
+    },
+    {
+      "root": "pages/select",
+      "name": "select",
+      "pages": [
+        "select"
+      ]
+    },
+    {
+      "root": "pages/family-dining",
+      "name": "family-dining",
+      "pages": [
+        "family-dining"
+      ]
+    },
+    {
+      "root": "packageGuide",
+      "name": "guide",
+      "pages": [
+        "pages/taiyuan/taiyuan",
+        "pages/taiyuan/detail"
+      ]
     }
   ],
   "preloadRule": {
     "pages/home/home": {
       "network": "all",
-      "packages": ["friday"]
+      "packages": [
+        "friday",
+        "needs",
+        "select"
+      ]
     },
     "pages/matches/matches": {
       "network": "all",
-      "packages": ["friday"]
+      "packages": [
+        "friday"
+      ]
+    },
+    "pages/profile/profile": {
+      "network": "all",
+      "packages": [
+        "quiz",
+        "family-dining"
+      ]
     }
   },
   "window": {
@@ -68,7 +112,10 @@
   "sitemapLocation": "sitemap.json",
   "permission": {
     "scope.userFuzzyLocation": {
-      "desc": "你的模糊位置信息将用于活动距离排序与附近推荐"
+      "desc": "模糊位置信息用于到场打卡验证及附近活动距离排序"
+    },
+    "scope.userLocation": {
+      "desc": "选择地图上的活动地点"
     },
     "scope.camera": {
       "desc": "用于拍摄活动图片与现场影集"
@@ -77,7 +124,10 @@
       "desc": "用于选择活动图片与现场影集"
     }
   },
-  "requiredPrivateInfos": ["getFuzzyLocation", "chooseLocation"],
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
   "__usePrivacyCheck__": true,
   "usingComponents": {
     "privacy-popup": "/components/privacy-popup/privacy-popup",

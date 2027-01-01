@@ -1,5 +1,5 @@
 <page-meta page-style="{{pageStyle}}" />
-<view class="tab-page profile-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
+<view wx:if="{{profileAccessGranted}}" class="tab-page profile-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="page-header page-header--tab" style="{{navStyle}}">
     <text class="page-header-title">我的</text>
   </view>
@@ -7,12 +7,11 @@
     <text class="profile-loading-text">加载资料中…</text>
   </view>
   <view class="profile-content">
+    <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="profile-body profile-scroll" enable-back-to-top>
     <view class="profile-hero">
-      <view class="bind-banner" wx:if="{{needsPhone}}" catchtap="openBindModal">
-        <text class="bind-banner-text">📱 手机号快捷登录 / 注册，同步煤球会员资料</text>
-        <text class="bind-banner-arrow">›</text>
-      </view>
-
+      <view class="profile-editorial"><text>HEY! MEIQIU</text><view class="cover-theme"><text class="cover-theme-label">主题</text><view class="cover-theme-option {{uiTheme === 'yellow' ? 'active' : ''}}" data-skin="yellow" catchtap="onSelectUiTheme" role="button" aria-label="切换到毛绒金主题">金</view><view class="cover-theme-option {{uiTheme === 'dark' ? 'active' : ''}}" data-skin="dark" catchtap="onSelectUiTheme" role="button" aria-label="切换到经典黑主题">黑</view></view></view>
+      <view class="profile-poster-word" aria-hidden="true">ME!</view>
+      <view class="profile-cover-caption"><text>做自己</text><text>就很有光。</text><text wx:if="{{!coverHintDismissed}}" class="profile-cover-hint">滑动换焰色 · 长按换特效</text></view>
       <view
         class="avatar-swipe-zone"
         catchtouchstart="onAvatarTouchStart"
@@ -21,10 +20,6 @@
         catchtouchcancel="onAvatarTouchEnd"
       >
         <view class="avatar-stage {{avatarPressing ? 'pressing' : ''}}">
-          <view wx:if="{{swipeBubbleVisible}}" class="swipe-bubble {{swipeBubbleAnim}}">
-            <text class="swipe-bubble-text">{{swipeBubbleText}}</text>
-            <view class="swipe-bubble-tail" />
-          </view>
           <view class="avatar-fx-box">
           <view class="avatar-shell {{glowEffectClass}}" style="{{frameBurnStyle}}">
             <view class="fx-fluff-field">
@@ -121,8 +116,11 @@
         </view>
       </view>
 
+    </view>
+    <view class="profile-identity">
+      <view class="profile-identity-top"><view class="profile-identity-kicker">我的档案</view><text class="profile-edit-link" bindtap="goProfileEdit">编辑资料 ↗</text></view>
       <view class="profile-name-row" bindtap="goProfileEdit">
-        <text class="profile-name">{{needsPhone ? '嘿！煤球君' : name}}</text>
+        <text class="profile-name">{{needsPhone ? '嘿！煤球' : name}}</text>
         <text wx:if="{{!needsPhone && memberNo}}" class="member-no-tag">#{{memberNo}}</text>
         <view class="level-badge">
           <text class="level-tag">Lv.{{coalLevel}}</text>
@@ -136,14 +134,17 @@
         <text class="level-xp-text">经验 {{coalXp}}/{{xpPerLevel}}</text>
       </view>
       <view class="profile-meta" wx:if="{{!needsPhone}}">
-        <text>{{city}} 📍</text>
+        <text>{{city}}</text>
         <text class="dot">•</text>
         <text>{{ageGroup}}</text>
         <text class="dot">•</text>
         <text class="mbti-tag">{{mbti}}</text>
       </view>
 
-      <view class="stats" wx:if="{{!needsPhone}}">
+      <view class="identity-completion" bindtap="goProfileEdit" role="button"><view class="identity-completion-label"><text>资料完善度</text><text>{{profileCompleteRate}}%  ›</text></view><view class="identity-completion-track"><view class="identity-completion-fill" style="width: {{profileCompleteRate}}%;" /></view></view>
+    </view>
+    <view class="profile-moments" wx:if="{{!needsPhone}}"><view class="moments-heading"><text>我的记录</text></view>
+      <view class="stats">
         <view class="stat-item" bindtap="onEventsJoinedTap">
           <text class="stat-num">{{stats.eventsJoined}}</text>
           <text class="stat-label">参与活动</text>
@@ -156,76 +157,24 @@
           <text class="stat-num">{{stats.matchesSuccess}}</text>
           <text class="stat-label">煤球派对</text>
         </view>
+        <view class="stat-item my-checkins-entry" bindtap="goMyCheckins" hover-class="my-checkins-pressed" hover-stay-time="100" role="button" aria-label="查看我的打卡">
+          <view class="checkin-count-wrap"><text class="stat-num">{{checkinCount}}</text><view wx:if="{{hasNewCheckins}}" class="checkin-new-dot" /></view>
+          <view class="checkin-entry-label"><text class="stat-label">我的打卡</text><text class="checkin-entry-arrow" aria-hidden="true">›</text></view>
+        </view>
       </view>
 
     </view>
 
-    <scroll-view scroll-y class="profile-body" enable-back-to-top>
+      <view wx:if="{{displayStamps.length}}" class="ty-showcase" bindtap="goMyCheckins" role="button">
+        <text>太原章册　{{displayStamps.length}} / 3</text>
+        <view><image wx:for="{{displayStamps}}" wx:key="*this" src="./ty-{{item}}-v3.png" /></view>
+        <text>↗</text>
+      </view>
       <view class="menu-section menu-section--compact">
-        <text class="menu-section-title">我的服务</text>
-        <view class="menu-card">
-          <view class="menu-row menu-row-highlight" bindtap="goProfileEdit">
-            <view class="menu-icon-wrap menu-icon-wrap-accent">
-              <view class="menu-icon menu-icon-edit" />
-            </view>
-            <view class="menu-row-body">
-              <text class="menu-row-title">资料完善度</text>
-              <text class="menu-row-desc">完善资料，专场与活动推荐更贴你</text>
-            </view>
-            <text class="menu-row-extra text-accent">{{profileCompleteRate}}%</text>
-            <text class="menu-row-arrow">›</text>
-          </view>
-
-          <view class="menu-divider" />
-
-          <view class="menu-row menu-row-skin">
-            <view class="menu-icon-wrap">
-              <view class="menu-icon menu-icon-skin" />
-            </view>
-            <view class="menu-row-body">
-              <text class="menu-row-title">界面主题</text>
-              <text class="menu-row-desc">毛绒金 / 经典黑，随时切换</text>
-            </view>
-            <view class="skin-switch" catchtap="noop">
-              <view
-                class="skin-switch-opt {{uiTheme === 'yellow' ? 'active' : ''}}"
-                data-skin="yellow"
-                catchtap="onSelectUiTheme"
-              >金</view>
-              <view
-                class="skin-switch-opt {{uiTheme === 'dark' ? 'active' : ''}}"
-                data-skin="dark"
-                catchtap="onSelectUiTheme"
-              >黑</view>
-            </view>
-          </view>
-
-          <view class="menu-divider" />
-
-          <view class="menu-row" bindtap="goMyActivities">
-            <view class="menu-icon-wrap">
-              <view class="menu-icon menu-icon-calendar" />
-            </view>
-            <view class="menu-row-body">
-              <text class="menu-row-title">我的活动</text>
-              <text class="menu-row-desc">查看已报名的活动</text>
-            </view>
-            <text class="menu-row-arrow">›</text>
-          </view>
-
-          <view class="menu-divider" />
-
-          <view class="menu-row" bindtap="goQuiz">
-            <view class="menu-icon-wrap">
-              <view class="menu-icon menu-icon-brain" />
-            </view>
-            <view class="menu-row-body">
-              <text class="menu-row-title">煤球人格测试</text>
-              <text class="menu-row-desc">{{quizCompleted ? '已完成，可查看结果' : '测一测你的社交人格'}}</text>
-            </view>
-            <text class="menu-row-badge {{quizCompleted ? 'done' : ''}}">{{quizBadge}}</text>
-            <text class="menu-row-arrow">›</text>
-          </view>
+        <view class="profile-service-heading"><view><text class="menu-section-title">我的服务</text></view></view>
+        <view class="profile-quick-grid">
+          <view class="profile-quick" bindtap="goMyActivities" role="button"><view class="quick-top"><view class="menu-icon-wrap"><view class="menu-icon menu-icon-calendar" /></view><text class="quick-arrow">↗</text></view><text class="quick-title">我的活动</text><text class="quick-desc">查看已报名的活动</text></view>
+          <view class="profile-quick" bindtap="goQuiz" role="button"><view class="quick-top"><view class="menu-icon-wrap"><view class="menu-icon menu-icon-brain" /></view><text class="quick-arrow">↗</text></view><text class="quick-title">煤球人格测试</text><text class="quick-desc">{{quizCompleted ? '已完成，可查看结果' : '测一测你的社交人格'}}</text><text class="quick-status">{{quizBadge}}</text></view>
         </view>
       </view>
 

@@ -3,6 +3,7 @@
   <!-- 顶部导航：与其它页面（page-header + navStyle）对齐 -->
   <view class="onsite-header-wrap">
     <view class="page-header onsite-header" style="{{navStyle}}">
+      <view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view>
    
       <view class="onsite-header-title-wrap">
         <text class="onsite-header-title">煤球派对现场</text>

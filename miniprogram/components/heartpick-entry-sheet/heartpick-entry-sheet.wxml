@@ -10,7 +10,7 @@
       <view class="hp-entry-header {{keyboardOpen ? 'compact' : ''}}">
         <view class="hp-entry-kicker">COAL PARTNER</view>
         <text class="hp-entry-title">煤球伙伴</text>
-        <text wx:if="{{!keyboardOpen}}" class="hp-entry-sub">输入线下活动 ID，或扫描现场二维码进入</text>
+        <text wx:if="{{!keyboardOpen}}" class="hp-entry-sub">线下活动辅助选择工具</text>
         <view class="hp-entry-close" catchtap="onCloseTap" aria-role="button" aria-label="关闭">×</view>
       </view>
 
@@ -52,7 +52,7 @@
         <view
           class="btn-primary hp-entry-btn {{entryBusy ? 'disabled' : ''}}"
           bindtap="onConfirmEventId"
-        >{{entryBusy ? '校验中…' : '进入选伙伴'}}</view>
+        >{{entryBusy ? '校验中…' : '进入'}}</view>
 
         <view wx:if="{{!keyboardOpen}}" class="hp-entry-tips">
           <text class="hp-entry-tip text-muted">活动 ID 由主理人现场公布或二维码提供</text>

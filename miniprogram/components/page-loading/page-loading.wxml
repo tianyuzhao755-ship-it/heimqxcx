@@ -1,10 +1,19 @@
-<view wx:if="{{mounted && uiClass}}" class="page-loading {{fadeClass}}" style="{{themeStyle}}" catchtouchmove="noop" catchtap="noop">
+<view wx:if="{{mounted && uiClass}}" class="page-loading {{uiClass}} {{fadeClass}}" style="{{themeStyle}}" catchtouchmove="noop" catchtap="noop">
+  <view class="pl-brand"><view class="pl-brand-dot"></view>嘿！煤球</view>
+  <view class="pl-top-note" aria-hidden="true">GOOD THINGS AHEAD ✳</view>
+  <view class="pl-stage">
+  <view class="pl-orbit pl-orbit-one" aria-hidden="true"></view><view class="pl-orbit pl-orbit-two" aria-hidden="true"></view>
+  <text class="pl-spark pl-spark-one" aria-hidden="true">✳</text><text class="pl-spark pl-spark-two" aria-hidden="true">✦</text>
+  <view class="pl-sticker" aria-hidden="true">嘿！</view>
   <image wx:if="{{image}}" class="pl-gif" src="{{resolvedImage}}" mode="aspectFit" />
   <view wx:else class="pl-sprite-wrap">
     <image class="pl-sprite" src="/assets/coal-expressions.png" style="{{switchSpriteStyle}}" mode="scaleToFill" />
+  </view>
   </view>
   <view class="pl-dots">
     <view wx:for="{{dots}}" wx:key="*this" class="pl-dot" style="animation-delay: {{item * 160}}ms" />
   </view>
   <text class="pl-text">{{text}}</text>
+  <text class="pl-caption">煤球正在赶来，马上就好</text>
+  <view class="pl-footer" aria-hidden="true">MEET YOU <text>✦</text> SOON</view>
 </view>

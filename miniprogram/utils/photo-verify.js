@@ -1,3 +1,4 @@
+const memberAccess = require("./member-access");
 const localVerify = require("./photo-verify-local");
 const { getProfileApiBase } = require("./config");
 
@@ -178,8 +179,9 @@ function isVerifyEndpointUnavailable(statusCode, data) {
 
 function verifyPhotoRemote(filePath) {
   return new Promise((resolve, reject) => {
-    wx.uploadFile({
+    memberAccess.uploadFile({
       url: `${getProfileApiBase()}/api/members/photos/verify`,
+      header: (memberAccess.credentials() || {}).header || {},
       filePath,
       name: "photo",
       timeout: 120000,

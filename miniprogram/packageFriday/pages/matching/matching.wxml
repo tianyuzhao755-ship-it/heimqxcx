@@ -1,4 +1,5 @@
 <page-meta page-style="{{pageStyle}}" />
+<view class="app-back-floating" style="top: {{backTop}}px;"><view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view></view>
 <view class="matching-page theme-{{uiTheme || 'yellow'}} {{orbitKey === 'result' ? 'result-mode' : 'enroll-mode'}}" style="{{pageStyle}};{{heroPadStyle}}">
   <view wx:if="{{loading}}" class="match-loading">
     <text class="text-muted">加载中…</text>
@@ -152,6 +153,8 @@
           <image
             class="match-journey-bg"
             src="{{matchJourneyImage}}"
+            data-src="{{matchJourneyImage}}"
+            webp="{{true}}"
             mode="widthFix"
             lazy-load="{{false}}"
             bindload="onJourneyImageLoad"
@@ -319,7 +322,7 @@
 
       <view
         wx:if="{{orbitShowAuto && (!profileGateActive || autoEnrollUnderGate)}}"
-        class="match-auto-card {{autoEnroll ? 'is-on' : ''}} {{!canToggleAuto || submitting ? 'is-disabled' : ''}}"
+        class="match-auto-card {{autoEnroll ? 'is-on' : ''}} {{!canToggleAuto || autoSubmitting ? 'is-disabled' : ''}}"
         bindtap="toggleAutoEnroll"
       >
         <view class="match-auto-card-left">
@@ -334,7 +337,7 @@
         <switch
           class="match-auto-switch"
           checked="{{autoEnroll}}"
-          disabled="{{!canToggleAuto || submitting}}"
+          disabled="{{!canToggleAuto || autoSubmitting}}"
           color="{{customColor}}"
           catchchange="onAutoSwitchChange"
           catchtap="noop"
@@ -411,17 +414,7 @@
   <view wx:if="{{showAssessmentModal}}" class="modal-mask assessment-mask" bindtap="closeAssessmentModal" catchtouchmove="noop">
     <view class="assessment-card" catchtap="noop">
       <view class="assessment-hero">
-        <view class="assessment-hero-glow" />
-        <view class="assessment-ip">
-          <view class="assessment-ip-body">
-            <view class="assessment-ip-eye assessment-ip-eye--l" />
-            <view class="assessment-ip-eye assessment-ip-eye--r" />
-            <view class="assessment-ip-mouth" />
-          </view>
-          <view class="assessment-ip-sprout" />
-          <view class="assessment-ip-ground" />
-        </view>
-        <view class="assessment-chip">?</view>
+        <image class="assessment-sleep-image" src="../../assets/assessment-sleep.png" mode="aspectFit" />
       </view>
       <text class="assessment-title">{{assessmentModalTitle}}</text>
       <text class="assessment-text">{{assessmentModalText}}</text>

@@ -165,10 +165,10 @@ function formatLocationError(err) {
   return "定位失败，请重试";
 }
 
-function openLocationSettings(onGranted, onDenied) {
+function openLocationSettings(onGranted, onDenied, scope) {
   wx.showModal({
     title: "需要位置权限",
-    content: "使用地图选点与距离排序需要开启位置信息权限",
+    content: "到场打卡、地图选点与附近推荐需要开启位置信息权限",
     confirmText: "去设置",
     success(res) {
       if (!res.confirm) {
@@ -178,7 +178,7 @@ function openLocationSettings(onGranted, onDenied) {
       wx.openSetting({
         success(settingRes) {
           const auth = (settingRes && settingRes.authSetting) || {};
-          if (auth["scope.userFuzzyLocation"] || auth["scope.userLocation"]) {
+          if (auth[scope]) {
             if (onGranted) onGranted();
           } else if (onDenied) {
             onDenied(new Error("未授权位置权限"));
@@ -211,26 +211,26 @@ function ensurePrivacyAuthorize() {
   });
 }
 
-function ensureLocationPermission() {
+function ensureLocationPermission(scope = "scope.userFuzzyLocation") {
   return ensurePrivacyAuthorize().then(
     () =>
       new Promise((resolve, reject) => {
         wx.getSetting({
           success(setting) {
             const auth = (setting && setting.authSetting) || {};
-            const locAuth = auth["scope.userFuzzyLocation"];
+            const locAuth = auth[scope];
             if (locAuth === true) {
               resolve();
               return;
             }
             if (locAuth === false) {
-              openLocationSettings(resolve, reject);
+              openLocationSettings(resolve, reject, scope);
               return;
             }
             wx.authorize({
-              scope: "scope.userFuzzyLocation",
+              scope,
               success: () => resolve(),
-              fail: () => openLocationSettings(resolve, reject)
+              fail: () => openLocationSettings(resolve, reject, scope)
             });
           },
           fail: (err) => reject(err || new Error("无法读取权限设置"))
@@ -239,14 +239,22 @@ function ensureLocationPermission() {
   );
 }
 
-function getFuzzyLocationApi(options) {
+// 静默读取已有授权，不在页面展示时重复弹出授权窗口。
+function hasLocationPermission(scope = "scope.userLocation") {
+  return new Promise((resolve) => {
+    if (typeof wx.getSetting !== "function") return resolve(false);
+    wx.getSetting({ success: setting => resolve(!!(setting && setting.authSetting && setting.authSetting[scope] === true)), fail: () => resolve(false) });
+  });
+}
+
+function getLocationApi(options) {
   const opts = options && typeof options === "object" ? options : {};
   return new Promise((resolve, reject) => {
-    if (typeof wx.getFuzzyLocation !== "function") {
-      reject(new Error("当前基础库不支持模糊定位，请升级微信"));
+    if (typeof wx.getLocation !== "function") {
+      reject(new Error("当前基础库不支持定位，请升级微信"));
       return;
     }
-    wx.getFuzzyLocation({
+    wx.getLocation({
       type: opts.type || "gcj02",
       success: resolve,
       fail: reject
@@ -262,7 +270,7 @@ function getCurrentCoords() {
       longitude: mock.longitude
     });
   }
-  return getFuzzyLocationApi().then((res) => ({
+  return getLocationApi().then((res) => ({
     latitude: normalizeCoord(res.latitude),
     longitude: normalizeCoord(res.longitude)
   }));
@@ -291,17 +299,12 @@ function chooseMapLocation(preferred) {
   const preferredCoords =
     prefLat != null && prefLng != null ? { latitude: prefLat, longitude: prefLng } : null;
 
-  return ensurePrivacyAuthorize()
-    .then(() => ensureLocationPermission())
-    .then(() => {
-      if (preferredCoords) return preferredCoords;
-      return getCurrentCoords().catch(() => null);
-    })
-    .then((coords) => openPicker(coords));
+  return ensureLocationPermission("scope.userLocation")
+    .then(() => openPicker(preferredCoords));
 }
 
 function fetchUserLocationCoords() {
-  return getFuzzyLocationApi()
+  return getLocationApi()
     .then((res) => {
       const loc = {
         latitude: normalizeCoord(res.latitude),
@@ -512,6 +515,7 @@ module.exports = {
   getCachedUserLocation,
   ensurePrivacyAuthorize,
   ensureLocationPermission,
+  hasLocationPermission,
   chooseMapLocation,
   getCurrentCoords,
   requestUserLocation,

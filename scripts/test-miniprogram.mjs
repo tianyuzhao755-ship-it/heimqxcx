@@ -101,19 +101,20 @@ const requiredPages = [
   "pages/events/events",
   "pages/profile/profile",
   "pages/profile-edit/profile-edit",
-  "pages/cabin/cabin",
   "pages/matches/matches",
   "pages/my-activities/my-activities",
   "pages/event-detail/event-detail",
   "pages/host-profile/host-profile",
-  "pages/quiz/quiz",
-  "pages/select/select",
 ];
 
 /** 分包页面（root 前缀，文件在 miniprogram/<root>/ 下） */
 const requiredSubPackagePages = [
   { root: "packageFriday", page: "pages/matching/matching" },
   { root: "packageFriday", page: "pages/matched/matched" },
+  { root: "pages/needs", page: "needs" },
+  { root: "pages/quiz", page: "quiz" },
+  { root: "pages/select", page: "select" },
+  { root: "pages/family-dining", page: "family-dining" },
 ];
 
 for (const page of appJson.pages) {
@@ -209,27 +210,34 @@ for (const asset of assets) {
 // 3b. 包体积（微信按「每个包」分别限制 2MB，主包 + 各分包独立计算）
 const PACKAGE_LIMIT_KB = 2 * 1024;
 
+const packIgnore = readJson("project.config.json").packOptions?.ignore || [];
+function isIgnored(relPath) {
+  const rel = relPath.replace(/\\/g, "/");
+  const name = path.posix.basename(rel);
+  return packIgnore.some(({ type, value }) => {
+    if (type === "file") return rel === value;
+    if (type === "folder") return rel === value || rel.startsWith(`${value}/`);
+    if (type === "suffix") return name.endsWith(value);
+    if (type === "prefix") return name.startsWith(value);
+    return false;
+  });
+}
 function dirSizeKb(dir) {
   if (!fs.existsSync(dir)) return 0;
-  return fs
-    .readdirSync(dir, { recursive: true })
-    .filter((f) => fs.statSync(path.join(dir, f)).isFile())
-    .reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0) / 1024;
+  return fs.readdirSync(dir, { recursive: true })
+    .map((f) => path.join(dir, f))
+    .filter((f) => fs.statSync(f).isFile() && !isIgnored(path.relative(miniRoot, f)))
+    .reduce((sum, f) => sum + fs.statSync(f).size, 0) / 1024;
 }
-
-const subPackageRoots = (appJson.subPackages || []).map((sp) => sp.root);
-
+const subPackageRoots = (appJson.subPackages || []).map((sp) => sp.root.replace(/\\/g, "/"));
 function isInSubPackage(relPath) {
-  const top = relPath.split(/[\\/]/)[0];
-  return subPackageRoots.includes(top);
+  const rel = relPath.replace(/\\/g, "/");
+  return subPackageRoots.some((root) => rel === root || rel.startsWith(`${root}/`));
 }
-
-// 主包体积 = miniprogram/ 下剔除所有分包目录
 let mainTotalKb = 0;
 for (const f of fs.readdirSync(miniRoot, { recursive: true })) {
   const full = path.join(miniRoot, f);
-  if (!fs.statSync(full).isFile()) continue;
-  if (isInSubPackage(f)) continue;
+  if (!fs.statSync(full).isFile() || isInSubPackage(f) || isIgnored(f)) continue;
   mainTotalKb += fs.statSync(full).size / 1024;
 }
 

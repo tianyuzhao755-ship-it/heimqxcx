@@ -2,12 +2,11 @@
 <wxs module="util">function has(a, v) { return a && a.indexOf(v) >= 0; } function display(v) { return getType(v) === 'array' ? v.join('、') : v; } module.exports = { has: has, display: display }; </wxs>
 <view class="page" style="{{pageStyle}}">
   <view class="hero {{!editing ? 'hero-return' : ''}}">
-    <view class="hero-top"><text>HEI MEI QIU</text><text>LISTENING ROOM / 01</text></view>
-    <view class="hero-orbit"><view class="orbit-inner"><image src="{{coalBallImage}}" mode="aspectFill" /></view><view class="orbit-spark"></view></view>
-    <view class="hero-copy"><view class="eyebrow"><text class="eyebrow-dot"></text> 有事找煤球</view><view class="heading">你说想做什么，<br/>煤球看看怎么一起办。</view><view class="intro">想认识人、找搭子、搞钱，<br/>或任何让你心动的想法，都可以说。</view></view>
-    <view class="hero-foot"><text>YOUR VOICE MATTERS</text><text>告诉煤球 ↓</text></view>
-  </view>
-  <view wx:if="{{loading}}" class="card">正在加载…</view>
+    <view class="hero-top"><text>煤球的想法收集站</text><text>● 营业中</text></view>
+    <view class="hero-copy"><view class="eyebrow">HELLO, I'M 煤球 ✦</view><view class="heading"><view>有事找？</view><view>煤球想法尽管说！</view></view><view class="intro">你来提议，煤球来办。</view></view>
+    <view class="hero-orbit"><image class="coal-peek" src="/pages/needs/coal-transparent.png" mode="aspectFit" /><view class="coal-caption">我在听！</view></view>
+    <view class="hero-foot"><text>IDEAS WELCOME</text><text>往下看看 ↓</text></view>
+  </view>  <view wx:if="{{loading}}" class="card">正在加载…</view>
   <view wx:elif="{{error}}" class="card"><text>{{error}}</text><button bindtap="load">重试</button></view>
   <block wx:else>
     <view wx:if="{{editing}}" class="card form-card"><view class="section-kicker">YOUR STORY, YOUR WAY</view><view class="section-heading">从你的期待开始</view><view class="section-subtitle">慢慢选择，让煤球更懂你一点</view>
@@ -22,15 +21,47 @@
       
       <view class="hint">你的选择会送达煤球后台，用于了解社群需求。</view><button class="primary" loading="{{saving}}" bindtap="save">交给煤球</button><button bindtap="cancelEdit">取消修改</button>
     </view>
-    <view wx:if="{{!editing}}" class="card community-card unified-card"><view class="section-kicker">TOGETHER WITH YOU</view><view class="section-heading">大家共同的期待</view><view class="section-subtitle">每一个想法，都可能成为下一次相聚。</view><view wx:if="{{communityKeywords.length}}" class="prompt-list"><view wx:for="{{communityKeywords}}" wx:key="id" class="heat-chip {{item.clicked ? 'heat-chip-on' : ''}}" data-id="{{item.id}}" data-clicked="{{item.clicked}}" bindtap="clickCommunityKeyword"><text>{{item.label}}</text><image class="thumb-icon" src="/pages/needs/thumb.svg" mode="aspectFit" /><text class="heat-count">{{item.heat}}{{item.clicked ? ' · 已赞同' : ''}}</text></view></view><view wx:if="{{topicsLoading}}" class="community-empty">正在寻找大家的期待…</view><view wx:elif="{{topicsError}}" class="community-empty" bindtap="loadTopics">暂时无法加载，点击重试</view><view wx:elif="{{!topics.length}}" class="community-empty">共同期待正在收集整理中，你的想法也可以成为开始。</view><scroll-view wx:if="{{topics.length}}" scroll-y class="topics-scroll"><view wx:for="{{topics}}" wx:key="id" class="topic"><view class="topic-head"><text class="topic-phase">{{item.phase}}</text><text class="topic-count">{{item.member_count}} 人表达过相关期待</text></view><view class="topic-title">{{item.title}}</view><view class="topic-description">{{item.description}}</view><view wx:if="{{item.activity}}" class="activity-link" data-id="{{item.activity.activityId}}" bindtap="openActivity">查看活动 · {{item.activity.title}} ›</view></view></scroll-view>
-<view class="notes-section"><view class="section-kicker">TELL COAL BALL</view><view class="section-heading">说说你最近的想法</view><view class="section-subtitle">写下你的期待，煤球会认真收集。</view><view class="prompt-list"><text wx:for="{{hotwords}}" wx:key="label" class="prompt-chip {{selectedKeyword === item.label ? 'prompt-selected' : ''}}" data-prompt="{{item.prompt || item.label}}" data-label="{{item.label}}" bindtap="choosePrompt">{{item.label}}</text></view><view wx:if="{{promptHint}}" class="prompt-hint">{{promptHint}}</view><view class="inspiration-wrap"><textarea placeholder="{{inspirationText}}" placeholder-class="wish-placeholder" value="{{content}}" bindinput="inputContent" bindfocus="onContentFocus" bindblur="onContentBlur" maxlength="5000" /><view wx:if="{{!content && !promptHint}}" class="inspiration-label"><text class="inspiration-dot"></text> 想法灵感 · 随心说</view></view><view class="composer-hint">不必想得太完整，想到什么就说什么</view><button class="primary send-wish" loading="{{saving}}" disabled="{{saving}}" bindtap="submitEntry"><text class="send-wish-copy">告诉煤球</text><text class="send-wish-arrow">→</text></button></view>
+    <view wx:if="{{!editing}}" class="card community-card unified-card"><view class="community-intro"><view><view class="community-kicker">IDEAS CLUB <text>✳</text></view><view class="section-heading">大家都在想什么</view><view class="community-hint">看看有没有和你同频的想法</view></view><view class="community-intro-stamp" aria-hidden="true">HEY!</view></view>
+      <view wx:if="{{thoughtItems.length}}" class="idea-stage">
+        <view class="stage-spark spark-a">✳</view><view class="stage-spark spark-b">✦</view>
+        <view class="confetti confetti-one"></view><view class="confetti confetti-two"></view><view class="confetti confetti-three"></view><view class="stage-ring ring-a"></view><view class="stage-ring ring-b"></view>
+        <swiper class="thought-carousel" previous-margin="30rpx" next-margin="70rpx" circular="{{thoughtItems.length > 1}}" autoplay="{{thoughtItems.length > 1}}" interval="4500" duration="650" bindchange="onThoughtChange" current="{{thoughtIndex}}">
+          <swiper-item wx:for="{{thoughtItems}}" wx:key="id" wx:for-item="thought" wx:for-index="index">
+            <view class="thought-card thought-color-{{index % 4}} {{thoughtIndex === index ? 'thought-active' : ''}}">
+              <view class="thought-mark">“</view><view class="thought-content">{{thought.label}}</view>
+              <view class="thought-bottom"><view class="thought-heat"><text class="heat-symbol">✦</text><view class="heat-copy"><text class="heat-label">热度</text><text class="heat-value">{{thought.heat}}</text></view></view><button class="thought-like {{thought.clicked ? 'thought-liked' : ''}}" data-id="{{thought.id}}" data-clicked="{{thought.clicked}}" catchtap="clickCommunityKeyword" disabled="{{!!supportingThoughtId}}" aria-label="{{thought.clicked ? '取消赞同' : '赞同'}}，热度 {{thought.heat}}"><text>{{thought.clicked ? '♥' : '♡'}}</text><text>{{thought.clicked ? '已赞同' : '赞同'}}</text></button></view>
+            </view>
+          </swiper-item>
+        </swiper>
+        <view class="stage-bottom"><view class="stage-dots"><view wx:for="{{thoughtItems}}" wx:key="id" wx:for-index="dotIndex" class="stage-dot {{thoughtIndex === dotIndex ? 'stage-dot-active' : ''}}"></view></view><text wx:if="{{thoughtItems.length > 1}}" class="stage-hint">左右滑动 ›</text></view>
+      </view>
+      <view wx:elif="{{keywordsLoading}}" class="community-empty">正在加载大家的想法…</view>
+      <button wx:elif="{{keywordsError}}" bindtap="loadCommunityKeywords">重新加载想法</button>
+      <view wx:elif="{{!topics.length && !topicsLoading && !topicsError}}" class="community-empty">还没有公开的想法，写下第一条吧。</view><view wx:if="{{topicsLoading}}" class="community-empty">正在寻找大家的期待…</view><view wx:elif="{{topicsError}}" class="community-empty" bindtap="loadTopics">暂时无法加载，点击重试</view><scroll-view wx:if="{{topics.length}}" scroll-y class="topics-scroll"><view wx:for="{{topics}}" wx:key="id" class="topic"><view class="topic-head"><text class="topic-phase">{{item.phase}}</text><text class="topic-count">{{item.member_count}} 人表达过相关期待</text></view><view class="topic-title">{{item.title}}</view><view class="topic-description">{{item.description}}</view><view wx:if="{{item.activity}}" class="activity-link" data-id="{{item.activity.activityId}}" bindtap="openActivity">查看活动 · {{item.activity.title}} ›</view></view></scroll-view>
+<view class="notes-section">
+  <view class="notes-banner">
+    <view class="notes-banner-copy"><view class="notes-banner-kicker"><text class="notes-kicker-dot"></text> YOUR TURN <text class="notes-kicker-star">✳</text></view><view class="section-heading">轮到你啦，<br/>说说看！</view><view class="notes-banner-sub">大想法、小念头，煤球都想听。</view></view>
+    <view class="notes-banner-badge" aria-hidden="true"><text>想法</text><text>投递站 ↗</text></view>
+  </view>
+  <view class="topic-picks">
+    <view class="topic-picks-head"><view class="topic-picks-title"><text class="topic-picks-icon">✳</text><text>找个话题开聊</text></view><text class="topic-picks-hint">点一个，开启话题</text></view>
+    <view wx:if="{{hotwords.length}}" class="prompt-list idea-options">
+      <view wx:for="{{hotwords}}" wx:key="label" wx:for-index="wordIndex" class="prompt-chip topic-chip-{{wordIndex % 3}} {{selectedKeyword === item.label ? 'prompt-selected' : ''}}" data-prompt="{{item.prompt || item.label}}" data-label="{{item.label}}" bindtap="choosePrompt" role="button" aria-label="{{selectedKeyword === item.label ? '已选择' : '选择话题'}}{{item.label}}"><text class="option-plus">{{selectedKeyword === item.label ? '✓' : '#'}}</text><text class="topic-chip-label">{{item.label}}</text><text class="topic-chip-arrow">↗</text></view>
+    </view>
+    <view wx:elif="{{hotwordsLoading}}" class="topic-picks-empty">正在加载话题…</view><view wx:elif="{{hotwordsError}}" class="topic-picks-empty" bindtap="loadHotwords">话题暂时加载失败，点此重试</view><view wx:else class="topic-picks-empty">暂时没有推荐话题，你也可以直接写下想法。</view>
+  </view>
+  <view wx:if="{{promptHint}}" class="prompt-hint">✦ {{promptHint}}</view>
+  <view class="inspiration-wrap"><textarea placeholder="{{inspirationText}}" placeholder-class="wish-placeholder" value="{{content}}" bindinput="inputContent" bindfocus="onContentFocus" bindblur="onContentBlur" maxlength="5000" /><view wx:if="{{!content && !promptHint}}" class="inspiration-label"><text class="inspiration-dot"></text> 想法灵感 · 随心说</view></view>
+  <view class="composer-hint">不必想得太完整，想到什么就说什么</view>
+  <view class="composer-actions"><button class="primary send-wish" loading="{{saving}}" disabled="{{saving}}" bindtap="submitEntry"><text class="send-wish-copy">投递给煤球</text><text class="send-wish-arrow">→</text></button><button class="call-coal-btn" bindtap="callCoal">✳ 呼叫煤球</button></view>
+</view>
     </view>
     <view wx:if="{{!profile && !editing}}" class="card profile-invite" bindtap="edit"><view class="section-kicker">YOUR PROFILE</view><view class="profile-toggle-title">补充我的期待档案　›</view><view class="section-subtitle">选填，让煤球更了解你</view></view>
     <view wx:if="{{profile && !editing}}" class="card profile-card">
       <view class="profile-toggle" bindtap="toggleProfile"><view><view class="section-kicker">YOUR PROFILE</view><view class="profile-toggle-title">我的期待档案</view></view><text>{{showProfile ? '收起 −' : '查看 +'}}</text></view>
       <block wx:if="{{showProfile}}">
       <view class="profile-top"><view><view class="section-kicker">A NOTE TO COAL BALL</view><view class="section-heading">煤球记住了</view></view><view class="profile-seal">已收录</view></view>
-      <view class="profile-message">每一种期待，<br/>都值得被认真对待。</view>
+      <view class="profile-message"><view>每一种期待，</view><view>都值得被认真对待。</view></view>
       <view class="profile-caption">以下内容来自你的选择，煤球会用它们了解大家的需求。</view>
       <view class="profile-group"><view class="profile-label">01 / 你正在寻找</view><view class="profile-tags"><text wx:for="{{form.wants}}" wx:key="*this" class="profile-tag highlight">{{item}}</text></view><view wx:if="{{util.has(form.wants, '其他需求') && form.otherWants}}" class="profile-extra">{{form.otherWants}}</view></view>
       <view class="profile-group"><view class="profile-label">02 / 你喜欢的相遇方式</view><view class="profile-tags"><text wx:for="{{form.formats}}" wx:key="*this" class="profile-tag">{{item}}</text></view><view wx:if="{{util.has(form.formats, '其他') && form.otherFormats}}" class="profile-extra">{{form.otherFormats}}</view></view>
@@ -45,3 +76,9 @@
 </view>
 
 <page-loading show="{{pageLoading}}" />
+
+<coal-contact ui-theme="{{uiTheme}}" show="{{showContact}}" bind:close="closeContact" />
+
+<privacy-popup show="{{showPrivacyPopup}}" />
+
+<view wx:if="{{thoughtBurst}}" class="thought-burst" style="{{thoughtBurstStyle}}" aria-hidden="true"><view class="thought-burst-ring"></view><text class="thought-burst-word">{{thoughtBurstWord}}</text><text class="thought-burst-spark thought-spark-a">✦</text><text class="thought-burst-spark thought-spark-b">✳</text><text class="thought-burst-spark thought-spark-c">✦</text></view>

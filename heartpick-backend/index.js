@@ -131,6 +131,72 @@ const importUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
+// Community event ideas: only verified member credentials may create or like.
+function ideaMember(req, res) {
+  if (!req.auth?.member || !['jwt', 'legacy_token'].includes(req.auth.method)) {
+    res.status(401).json({ error: '请先登录后参与', code: 'AUTH_REQUIRED' }); return null;
+  }
+  return req.auth.member;
+}
+app.get('/api/activity-ideas', async (req, res) => {
+  try {
+    const memberId = ['jwt', 'legacy_token'].includes(req.auth?.method) ? req.auth.member?.memberId : '';
+    const { rows } = await db.query(`WITH ranked AS (
+      SELECT i.id, i.content, i.author_name AS "authorName", i.show_on_home AS "showOnHome", i.created_at,
+        COUNT(l.member_id)::int AS likes, COALESCE(BOOL_OR(l.member_id = $1), false) AS liked
+      FROM activity_ideas i LEFT JOIN activity_idea_likes l ON l.idea_id = i.id
+      WHERE i.status = 'approved' GROUP BY i.id
+    ), numbered AS (
+      SELECT *, ROW_NUMBER() OVER (ORDER BY likes DESC, created_at ASC, id ASC)::int AS rank FROM ranked
+    ) SELECT id, content, "authorName", "showOnHome", likes, liked, rank
+      FROM numbered ORDER BY "showOnHome" DESC, rank ASC LIMIT 50`, [memberId || '']);
+    res.json({ items: rows });
+  } catch (e) { res.status(500).json({ error: '提案榜加载失败' }); }
+});
+app.post('/api/activity-ideas', async (req, res) => {
+  const member = ideaMember(req, res); if (!member) return;
+  const content = String(req.body?.content || '').trim();
+  if (content.length < 2 || content.length > 100) return res.status(400).json({ error: '请输入 2 至 100 字的活动想法' });
+  try {
+    const name = String(member.profile?.name || '煤球伙伴').trim().slice(0, 24) || '煤球伙伴';
+    await db.query('INSERT INTO activity_ideas (member_id, author_name, content) VALUES ($1,$2,$3)', [member.memberId, name, content]);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: '提交失败，请稍后重试' }); }
+});
+app.post('/api/activity-ideas/:id/like', async (req, res) => {
+  const member = ideaMember(req, res); if (!member) return;
+  const id = Number(req.params.id); if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: '提案不存在' });
+  try {
+    const result = await db.query(`INSERT INTO activity_idea_likes (idea_id, member_id)
+      SELECT id, $2 FROM activity_ideas WHERE id=$1 AND status='approved' ON CONFLICT DO NOTHING RETURNING idea_id`, [id, member.memberId]);
+    if (!result.rowCount) return res.status(409).json({ error: '已点赞或提案已下架' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: '点赞失败，请稍后重试' }); }
+});
+app.get('/api/manage/activity-ideas', async (req, res) => {
+  if (!req.auth?.isAdmin) return res.status(401).json({ error: '请先登录后台' });
+  try { const { rows } = await db.query(`SELECT i.id, i.content, i.author_name AS "authorName", i.member_id AS "memberId", i.status, i.show_on_home AS "showOnHome", i.created_at AS "createdAt", COUNT(l.member_id)::int AS likes FROM activity_ideas i LEFT JOIN activity_idea_likes l ON l.idea_id=i.id GROUP BY i.id ORDER BY CASE WHEN i.status='pending' THEN 0 ELSE 1 END, i.created_at DESC LIMIT 200`); res.json({ items: rows }); }
+  catch (e) { res.status(500).json({ error: '加载失败' }); }
+});
+app.patch('/api/manage/activity-ideas/:id', async (req, res) => {
+  if (!req.auth?.isAdmin) return res.status(401).json({ error: '请先登录后台' });
+  const id = Number(req.params.id), status = req.body?.status;
+  if (!Number.isSafeInteger(id) || id < 1 || !['approved','rejected'].includes(status)) return res.status(400).json({ error: '参数错误' });
+  try { const result = await db.query("UPDATE activity_ideas SET status=$2, show_on_home=CASE WHEN $2 = 'approved' THEN show_on_home ELSE false END WHERE id=$1 RETURNING id", [id,status]); if (!result.rowCount) return res.status(404).json({ error: '提案不存在' }); res.json({ ok:true }); }
+  catch (e) { res.status(500).json({ error: '审核失败' }); }
+});
+
+app.patch('/api/manage/activity-ideas/:id/home-display', async (req, res) => {
+  if (!req.auth?.isAdmin) return res.status(401).json({ error: '请先登录后台' });
+  const id = Number(req.params.id), showOnHome = req.body?.showOnHome;
+  if (!Number.isSafeInteger(id) || id < 1 || typeof showOnHome !== 'boolean') return res.status(400).json({ error: '参数错误' });
+  try {
+    const result = await db.query(`UPDATE activity_ideas SET show_on_home=$2 WHERE id=$1 AND (status='approved' OR $2=false) RETURNING id`, [id, showOnHome]);
+    if (!result.rowCount) return res.status(404).json({ error: '提案不存在或尚未审核通过' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: '设置首页展示失败' }); }
+});
+
 app.get('/health', (req, res) => {
   const { ASSESSMENT_VERSION, REPORT_COPY_REVISION } = require('./assessment-modules');
   res.json({
@@ -1676,7 +1742,10 @@ function attachScheduleSnapshot(payload) {
   try {
     const schedule = tuesdaySchedule.buildSchedulePayload(payload.weekKey);
     if (!schedule) return payload;
-    return { ...payload, schedule, scheduleCustom: false };
+    const nextDate = new Date(`${schedule.weekKey}T00:00:00Z`);
+    nextDate.setUTCDate(nextDate.getUTCDate() + 7);
+    const nextSchedule = tuesdaySchedule.buildSchedulePayload(nextDate.toISOString().slice(0, 10));
+    return { ...payload, schedule, nextSchedule, scheduleCustom: false };
   } catch (e) {
     return payload;
   }

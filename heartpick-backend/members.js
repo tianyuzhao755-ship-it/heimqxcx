@@ -962,6 +962,7 @@ module.exports = {
   deleteMember,
   publicMember,
   parseExpiresAt,
+  isExpired,
   PROFILE_REVIEW_STATUS,
   normalizeProfileReviewStatus,
   markProfileReviewPending,

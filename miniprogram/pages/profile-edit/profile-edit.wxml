@@ -1,7 +1,8 @@
 <page-meta page-style="{{pageStyle}}" />
-<view class="edit-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
+<view wx:if="{{profileAccessGranted}}" class="edit-page theme-{{uiTheme || 'yellow'}}" style="{{pageStyle}}">
   <view class="edit-top-fixed">
     <view class="page-header-row" style="{{navStyle}}">
+      <view class="app-back" bindtap="goBack" role="button" aria-label="返回上一页"><view class="app-back-chevron"></view></view>
       <text class="page-header-title">煤球会员登记</text>
     </view>
     <view wx:if="{{!pageLoading}}" class="step-top-panel">

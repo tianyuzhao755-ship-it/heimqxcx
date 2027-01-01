@@ -9,7 +9,6 @@ const authPending = require("../../utils/auth-pending");
 const accountSync = require("../../utils/account-sync");
 const quickRegister = require("../../utils/member-quick-register");
 const consentDocs = require("../../utils/consent-docs");
-const { isWechatAuthEnabled, isPhoneOnlyLoginEnabled } = require("../../utils/config");
 
 const GENDER_OPTIONS = ["男", "女"];
 /** 键盘额外抬升量（px），保证弹框不落在键盘上 */
@@ -62,9 +61,6 @@ Component({
     wechatReady: false,
     agreed: false,
     canAuthorize: false,
-    /* ⚠️ 临时模式「只要手机号即可登录」：手填手机号 */
-    phoneOnlyMode: false,
-    manualPhone: "",
     /** 资料已写入，仅差静默绑定登录（绝不回到 getPhoneNumber） */
     registerDonePendingLogin: false,
     celebrateMemberNo: "",
@@ -232,40 +228,33 @@ Component({
           if (!this.data.visible) return;
           const conflict =
             err && (err.code === "WECHAT_CONFLICT" || err.code === "OPENID_CONFLICT");
+          if (conflict) {
+            this.setData({
+              step: "auth",
+              sheetTitle: this.titleForStep("auth"),
+              loading: false,
+              submitting: false,
+              phoneBinding: false,
+              stepSub: "",
+              registerDonePendingLogin: false,
+              error: "该手机号已绑定其他微信账号，请联系主理人"
+            });
+            return;
+          }
           // 若本地已有会员资料，直接进入登录成功（手机号此前已绑定）
           const cached = memberCache.getMember();
-          if (!conflict && cached && cached.memberId) {
+          if (cached && cached.memberId) {
             this.finishSuccess(cached);
             this.silentBindAfterRegister(normalized);
             return;
           }
-          /* ⚠️ 临时模式「只要手机号即可登录」：微信不可用时直接用手机号登录 */
-          if (isPhoneOnlyLoginEnabled()) {
-            this.loginByPhoneOnly(normalized);
-            return;
-          }
-          this.setData({
-            step: "register",
-            sheetTitle: this.titleForStep("register"),
-            stepSub: conflict ? "无法自动登录" : "资料已就绪，可直接登录",
-            phone: normalized,
-            phoneMask: maskPhone(normalized),
-            loading: false,
-            submitting: false,
-            phoneBinding: false,
-            registerDonePendingLogin: true,
-            wechatPreparing: false,
-            wechatReady: true,
-            agreed: true,
-            error: conflict
-              ? "该手机号或微信已绑定其他账号，请联系主理人"
-              : "登录未完成，点「完成登录」即可（无需再次微信授权）"
-          });
+          /* 微信绑定不可用时：直接用已验证的手机号登录 */
+          this.loginByPhoneOnly(normalized);
         });
     },
 
     /**
-     * ⚠️ 临时模式「只要手机号就可以登录账号」：直接用手机号登录（不走微信）。
+     * 用（短信已验证的）手机号直接登录，不走微信。
      */
     loginByPhoneOnly(phone) {
       const normalized = session.normalizePhone(phone);
@@ -312,36 +301,15 @@ Component({
       if (this.data.submitting || this.data.phoneBinding) return;
       const phone = session.normalizePhone(this.data.phone || session.getPhone());
       if (!/^1\d{10}$/.test(phone)) {
-        this.setData({ error: "手机号无效，请关闭后重新手机号快捷登录" });
+        this.setData({ error: "手机号无效，请关闭后重新验证手机号" });
         return;
       }
-      this.setData({ submitting: true, loading: true, error: "", stepSub: "正在登录…" });
-      wechatAuth
-        .bindAfterRegister(phone)
-        .then((result) => {
-          if (!this.data.visible) return null;
-          const member =
-            (result && result.member) || memberCache.getMember() || null;
-          this.finishSuccess(member);
-          return accountSync.syncUserProfileAfterBind().catch(() => null);
-        })
-        .catch((err) => {
-          if (!this.data.visible) return;
-          const parsed = authError.formatAuthError(err);
-          this.setData({
-            submitting: false,
-            loading: false,
-            registerDonePendingLogin: true,
-            error: parsed.message || "登录失败，请再试一次（无需微信授权）"
-          });
-        });
+      this.loginByPhoneOnly(phone);
     },
 
     onOpen() {
       this.syncSheetTheme();
       this.setData({ docVisible: false, docTitle: "", docHtml: "" });
-      // ⚠️ 临时模式「只要手机号即可登录」：不连微信，直接手填手机号
-      this.setData({ phoneOnlyMode: isPhoneOnlyLoginEnabled() });
       const targetStep = this.resolveOpenStep();
       const pending = authPending.load();
 
@@ -405,16 +373,15 @@ Component({
               phone: "",
               phoneMask: "",
               registerDonePendingLogin: false,
-              wechatPreparing: true,
-              wechatReady: false,
+              wechatPreparing: false,
+              wechatReady: true,
               error: ""
             });
-            this.prepareWechatAuth();
           });
         return;
       }
 
-      // 默认：手机号快捷登录
+      // 默认：微信手机号快捷登录
       this.setData({
         step: "auth",
         sheetTitle: this.titleForStep("auth"),
@@ -435,98 +402,8 @@ Component({
       this.prepareWechatAuth();
     },
 
-    /* ================================================================
-     * ⚠️ 临时模式「只要手机号就可以登录账号」
-     *   不走微信 getPhoneNumber 授权，直接手填手机号：
-     *     - 已注册 → /api/auth/login 直接登录
-     *     - 未注册 → 进入快速登记（昵称 + 性别）
-     * ============================================================== */
-
-    /** 手填手机号输入 */
-    onManualPhoneInput(e) {
-      const value = String((e && e.detail && e.detail.value) || "")
-        .replace(/\D/g, "")
-        .slice(0, 11);
-      this.setData({ manualPhone: value, error: "" });
-    },
-
-    /**
-     * 提交手填手机号：
-     * 已注册 → 直接登录；未注册 → 转快速登记。
-     */
-    onManualPhoneLogin() {
-      if (this.data.submitting || this.data.phoneBinding) return;
-      if (!this.data.agreed) {
-        this.onAgreementHint();
-        return;
-      }
-      const phone = session.normalizePhone(this.data.manualPhone);
-      if (!/^1\d{10}$/.test(phone)) {
-        this.setData({ error: "请输入正确的 11 位手机号" });
-        return;
-      }
-
-      this.setData({
-        submitting: true,
-        loading: true,
-        phoneBinding: true,
-        error: "",
-        stepSub: "正在登录…",
-        phone,
-        phoneMask: maskPhone(phone)
-      });
-
-      api
-        .authLoginByPhone(phone)
-        .then((res) => {
-          if (!this.data.visible) return null;
-          const member = (res && res.member) || memberCache.getMember() || null;
-          if (member && member.memberId) {
-            this.finishSuccess(member);
-            return accountSync.syncUserProfileAfterBind().catch(() => null);
-          }
-          throw new Error("登录失败，请重试");
-        })
-        .catch((err) => {
-          if (!this.data.visible) return;
-          const parsed = authError.formatAuthError(err);
-          const notRegistered =
-            err &&
-            (err.code === "NOT_REGISTERED" ||
-              err.statusCode === 404 ||
-              /尚未注册|未找到该手机号|请先注册|请先完成/.test(err.message || ""));
-          if (notRegistered) {
-            // 未注册 → 进入快速登记（同样不需要微信授权）
-            authPending.save({ phone });
-            this.setData({
-              submitting: false,
-              loading: false,
-              phoneBinding: false
-            });
-            this.showRegisterStep(phone);
-            return;
-          }
-          this.setData({
-            submitting: false,
-            loading: false,
-            phoneBinding: false,
-            stepSub: "",
-            error: parsed.message || "登录失败，请重试"
-          });
-        });
-    },
-
     prepareWechatAuth(options) {
       options = options || {};
-      // ⚠️ 临时模式「只要手机号即可登录」：不需要微信授权，跳过连接
-      if (isPhoneOnlyLoginEnabled()) {
-        this.setData({
-          wechatPreparing: false,
-          wechatReady: true,
-          stepSub: ""
-        });
-        return;
-      }
       wechatAuth
         .ensureWechatLogin({ force: !!options.force })
         .then((res) => {
@@ -610,14 +487,11 @@ Component({
 
     onAgreePrivacyAuthorization() {},
 
+    /** 微信手机号快捷登录：直接调取微信号绑定的手机号（无需验证码） */
     onWechatGetPhone(e) {
       if (this.data.phoneBinding || this.data.submitting) return;
       if (!this.data.agreed) {
         this.onAgreementHint();
-        return;
-      }
-      if (!isWechatAuthEnabled()) {
-        wx.showToast({ title: "微信登录未启用", icon: "none" });
         return;
       }
 
@@ -625,6 +499,7 @@ Component({
       wechatAuth
         .loginFromGetPhoneEvent(e)
         .then((res) => {
+          if (!this.data.visible) return;
           const phone = session.normalizePhone(res.phone || session.getPhone());
           if (!/^1\d{10}$/.test(phone)) {
             throw new Error("未能获取微信手机号");
@@ -673,7 +548,7 @@ Component({
       this.setData({
         step: "register",
         sheetTitle: this.titleForStep("register"),
-        stepSub: "手机号已绑定，填写资料后即可登录",
+        stepSub: "手机号已验证，填写资料后即可登录",
         phone: normalized,
         phoneMask: maskPhone(normalized),
         coalNickname: this.resolvePrefillNickname(),
@@ -847,17 +722,32 @@ Component({
         member && member.memberNo != null && Number(member.memberNo) > 0
           ? String(member.memberNo)
           : "";
-      this.setData({
-        step: "celebrate",
-        sheetTitle: this.titleForStep("celebrate"),
-        stepSub: "",
-        loading: false,
-        submitting: false,
-        phoneBinding: false,
-        registerDonePendingLogin: false,
-        error: "",
-        celebrateMemberNo: no || "?",
-        celebrateMember: member || null
+      // 兜底：接口没带编号时按手机号补查一次，保证能显示「第几名煤球」
+      const needsLookup = !no && member && member.profile && member.profile.phone;
+      const lookup = needsLookup
+        ? api
+            .memberLookupByPhone(member.profile.phone)
+            .then((res) => {
+              const found = res && res.memberId ? res : null;
+              const foundNo = found && found.memberNo;
+              return foundNo != null && Number(foundNo) > 0 ? String(foundNo) : "";
+            })
+            .catch(() => "")
+        : Promise.resolve(no);
+      lookup.then((resolvedNo) => {
+        if (!this.data.visible) return;
+        this.setData({
+          step: "celebrate",
+          sheetTitle: this.titleForStep("celebrate"),
+          stepSub: "",
+          loading: false,
+          submitting: false,
+          phoneBinding: false,
+          registerDonePendingLogin: false,
+          error: "",
+          celebrateMemberNo: resolvedNo || "?",
+          celebrateMember: member || null
+        });
       });
     },
 
@@ -873,7 +763,11 @@ Component({
 
     finishSuccess(member) {
       const cached = member && member.memberId ? member : memberCache.getMember();
-      if (cached && cached.memberId) {
+      const activeId = session.getMemberId();
+      const activePhone = session.normalizePhone(session.getPhone());
+      const cachedPhone = session.normalizePhone(cached && cached.profile && cached.profile.phone);
+      if (cached && cached.memberId && (!activeId || cached.memberId === activeId) &&
+          (!activePhone || !cachedPhone || activePhone === cachedPhone)) {
         this._completeLoginSuccess(cached);
         return;
       }
